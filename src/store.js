@@ -18,9 +18,9 @@ export const seedMenu = [
   { id: 'pulihora', name: 'Pulihora', desc: 'Classic tamarind rice (Tiger Rice)', price: 70, image: 'tiger-rice-pulihora.jpg' },
   { id: 'masala-maggie', name: 'Masala Maggie', desc: 'Classic masala noodles with vegetables', price: 40, image: null, section: 'maggie' },
   { id: 'cheese-maggie', name: 'Cheese Maggie', desc: 'Creamy noodles finished with cheese', price: 50, image: null, section: 'maggie' },
-  { id: 'oreo-shake', name: 'Oreo Shake', desc: 'Creamy chocolate cookie shake', price: 60, image: null, section: 'juices' },
-  { id: 'banana-shake', name: 'Banana Shake', desc: 'Smooth banana milkshake', price: 50, image: null, section: 'juices' },
-  { id: 'cold-coffee', name: 'Cold Coffee', desc: 'Chilled creamy coffee blend', price: 50, image: null, section: 'juices' },
+  { id: 'oreo-shake', name: 'Oreo Shake', desc: 'Creamy chocolate cookie shake', price: 60, image: 'generated/oreo-shake.png', section: 'juices' },
+  { id: 'banana-shake', name: 'Banana Shake', desc: 'Smooth banana milkshake', price: 50, image: 'generated/banana-shake.png', section: 'juices' },
+  { id: 'cold-coffee', name: 'Cold Coffee', desc: 'Chilled creamy coffee blend', price: 50, image: 'generated/cold-coffee.png', section: 'juices' },
 ].map((i, n) => ({ ...i, section: i.section || 'rice', available: n === 0, stock: null }));
 
 function load() {
