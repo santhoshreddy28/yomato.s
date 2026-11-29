@@ -119,6 +119,7 @@ export async function deleteMenuItem(id) {
   fail(await sb.from('menu_items').delete().eq('id', id).eq('business', state.business || 'food')); dropPhoto(old);
 }
 export async function setTodayMeal(id) { fail(await sb.rpc('set_today_meal', { p_id: id })); }
+export async function setSectionItemAvailable(id, available) { fail(await sb.rpc('set_section_item_available', { p_id: id, p_available: available })); }
 export async function patchItem(id, patch) {
   const update = Object.hasOwn(patch, 'stock') ? { ...patch, daily_stock_limit: patch.stock } : patch;
   fail(await sb.from('menu_items').update(update).eq('id', id).eq('business', state.business || 'food'));

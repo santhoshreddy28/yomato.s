@@ -140,7 +140,7 @@ function juiceBakeryPage() {
   const section = state.sections.find(s => s.section === 'juices');
   const items = state.menu.filter(item => (item.section || 'rice') === 'juices' && item.available && item.stock !== 0);
   if (section?.enabled === false) return `<section class="juice-page juice-closed"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Freshly made treats,<br><em>coming your way.</em></h1><p>Juices, coffee, popcorn and bakery favourites will be available when this section opens.</p><div class="juice-status-pill">Bookings are currently closed</div></div></section>`;
-  return `<section class="juice-page"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Bright sips,<br><em>crunchy delights.</em></h1><p>Pick your favourite drink or snack. Each item is prepared fresh for the next delivery round.</p><div class="juice-hero-tags"><span>🥤 Fresh drinks</span><span>🍿 Popcorn</span><span>☕ Cozy coffee</span></div></div><div class="juice-showcase"><div class="juice-orbit"></div><div class="juice-showcase-card"><span>Today’s picks</span><strong>Made for your break</strong></div></div><div class="juice-toolbar"><div><span class="juice-kicker">The counter</span><h2>Choose your treat</h2></div><span class="juice-note">Direct booking · No shift wait</span></div><div class="juice-grid">${items.length ? items.map(item => `<article class="juice-card"><div class="juice-card-art">${juicePhoto(item)}<span class="juice-card-badge">Fresh pick</span></div><div class="juice-card-body"><span class="juice-card-type">${esc(item.name.toLowerCase().includes('popcorn') ? 'Popcorn' : item.name.toLowerCase().includes('coffee') || item.name.toLowerCase().includes('chocolate') ? 'Café' : 'Drinks')}</span><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="juice-card-foot"><strong>${money(item.price)}</strong><button class="juice-book-btn" data-action="juice-book" data-id="${esc(item.id)}">Book now <span>↗</span></button></div></div></article>`).join('') : `<div class="juice-empty"><span>✦</span><h3>Fresh picks are being prepared</h3><p>Check back soon for today’s juice and bakery menu.</p></div>`}</div></section>`;
+  return `<section class="juice-page"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Bright sips,<br><em>crunchy delights.</em></h1><p>Pick your favourite drink or snack. Each item is prepared fresh for the next delivery round.</p><div class="juice-hero-tags"><span>🥤 Fresh drinks</span><span>🍿 Popcorn</span><span>☕ Cozy coffee</span></div></div><div class="juice-showcase"><div class="juice-orbit"></div><div class="juice-showcase-card"><span>Today’s picks</span><strong>Made for your break</strong></div></div><div class="juice-toolbar"><div><span class="juice-kicker">The counter</span><h2>Choose your treat</h2></div><span class="juice-note">Add several items · One booking</span></div><div class="juice-grid">${items.length ? items.map(item => `<article class="juice-card"><div class="juice-card-art">${juicePhoto(item)}<span class="juice-card-badge">Fresh pick</span></div><div class="juice-card-body"><span class="juice-card-type">${esc(item.name.toLowerCase().includes('popcorn') ? 'Popcorn' : item.name.toLowerCase().includes('coffee') || item.name.toLowerCase().includes('chocolate') ? 'Café' : 'Drinks')}</span><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="juice-card-foot"><strong>${money(item.price)}</strong><button class="juice-book-btn" data-action="juice-add" data-id="${esc(item.id)}">Add to basket <span>＋</span></button></div></div></article>`).join('') : `<div class="juice-empty"><span>✦</span><h3>Fresh picks are being prepared</h3><p>Check back soon for today’s juice and bakery menu.</p></div>`}</div>${cartEntries().length ? `<div class="juice-basket-bar"><span><b>${cartCount()}</b> item${cartCount() === 1 ? '' : 's'} in your basket · ${money(subtotal())}</span><button class="juice-book-btn" data-action="checkout">Review & book ↗</button></div>` : ''}</section>`;
 }
 function orderCard(o, allowCancel = false) {
   return `<div class="order-card"><div class="order-head"><span class="order-id">Ref. ${esc(o.id)}</span><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
@@ -462,10 +462,10 @@ document.addEventListener('click', async e => {
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'close-modal': closeModal(); break;
-    case 'juice-book': {
+    case 'juice-add': {
       const item = state.menu.find(x => x.id === id && (x.section || 'rice') === 'juices' && x.available && x.stock !== 0);
       if (!item) { showToast('This item is no longer available'); break; }
-      state.section = 'juices'; state.cart = { [item.id]: 1 }; closeModal(); checkoutModal(); break;
+      state.section = 'juices'; const next = Math.min(maxQty(item), (state.cart[item.id] || 0) + 1); state.cart = { ...state.cart, [item.id]: next }; persist(); render(); showToast(`${item.name} added to basket`); break;
     }
     case 'checkout': if (state.section === 'rice' && !bookingShift()) { showToast('Booking is closed right now'); refreshCart(); break; } closeModal(); checkoutModal(); break;
     case 'skip-game': if (readCheckout()) { state.challengeId = null; state.cloudGame = null; reviewModal(); } break;
@@ -479,8 +479,8 @@ document.addEventListener('click', async e => {
     case 'toggle-food': {
       const f = activeMenu().find(x => x.id === id); if (!f) break;
       const on = !f.available; state.cart = {};
-      if (CLOUD) { await run(() => cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
-      state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
+      if (CLOUD) { await run(() => state.section === 'juices' ? cloud.setSectionItemAvailable(id, on) : cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
+      if (state.section !== 'juices') state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
     case 'admin-filter': adminFilter = b.dataset.filter; render(); break;
