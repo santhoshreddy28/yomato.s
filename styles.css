@@ -245,7 +245,7 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 @media (max-width:760px){.juice-page{padding-top:34px}.juice-showcase{height:108px;margin:28px 0 38px}.juice-toolbar h2{font-size:34px}.juice-grid{gap:18px}.juice-card-art{height:280px}}
 .juice-page{overflow-x:hidden}
 .juice-counter-marquee{width:100%;margin:24px 0 22px;overflow:hidden;border-top:1px solid rgba(183,67,53,.28);border-bottom:1px solid rgba(183,67,53,.28);background:#f2cb62;color:#342820;white-space:nowrap}
-.juice-counter-marquee-track{display:flex;width:max-content;align-items:center;gap:20px;padding:9px 0;font:800 11px/1.2 'DM Sans Variable',Arial,sans-serif;letter-spacing:1px;animation:juice-counter-roll 22s linear infinite}
+.juice-counter-marquee-track{display:flex;width:max-content;align-items:center;gap:20px;padding:9px 0;font:800 11px/1.2 'DM Sans Variable',Arial,sans-serif;letter-spacing:1px;animation:juice-counter-roll 13.75s linear infinite}
 .juice-counter-marquee-track i{color:#b74335;font-style:normal;font-size:14px}
 @keyframes juice-counter-roll{to{transform:translateX(-50%)}}
 @media (max-width:760px){
