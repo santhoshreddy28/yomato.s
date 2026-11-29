@@ -289,7 +289,11 @@ function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const activeMobileSection = document.querySelector('.mobile-section-nav .active');
-  if (activeMobileSection) requestAnimationFrame(() => activeMobileSection.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }));
+  if (activeMobileSection) requestAnimationFrame(() => {
+    const strip = activeMobileSection.parentElement;
+    const target = activeMobileSection.offsetLeft - (strip.clientWidth - activeMobileSection.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, Math.min(target, strip.scrollWidth - strip.clientWidth)), behavior: 'smooth' });
+  });
   window.scrollTo(0, 0);
 }
 function refreshCart() {
