@@ -43,6 +43,11 @@ const navItems = () => {
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
     return [NAV.admin[0], NAV.admin[1], ...sectionLinks, NAV.admin[2], NAV.admin[3]];
   }
+  if (PORTAL === 'student') {
+    const pages = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
+    const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
+    return [...sectionLinks, NAV.student[1]];
+  }
   return NAV[PORTAL] || NAV[state.role];
 };
 // The Student/Admin/Delivery preview switch exists only for local demo use (npm run dev, or add ?demo to the address). Students never see it.
