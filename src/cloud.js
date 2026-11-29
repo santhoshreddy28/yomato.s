@@ -25,7 +25,25 @@ export async function loadProfile() {
 }
 
 /* ---- reading ---- */
-const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: m.image, section: m.section || 'rice' });
+const juiceArtwork = name => {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('oreo')) return 'generated/oreo-shake.png';
+  if (n.includes('banana')) return 'generated/banana-shake.png';
+  if (n.includes('hot chocolate')) return 'generated/hot-chocolate.png';
+  if (n.includes('black salt')) return 'generated/black-salt-lemonade.png';
+  if (n.includes('sugar lemonade')) return 'generated/sugar-lemonade.png';
+  if (n.includes('jeera water')) return 'generated/jeera-water.png';
+  if (n.includes('chilli') && n.includes('popcorn')) return 'generated/chilli-popcorn.png';
+  if (n.includes('butter') && n.includes('popcorn')) return 'generated/butter-popcorn.png';
+  if ((n.includes('salt') || n.includes('salty')) && n.includes('popcorn')) return 'generated/salt-popcorn.png';
+  if (n.includes('butterscotch')) return 'generated/butterscotch-coffee.png';
+  if (n.includes('hazelnut')) return 'generated/hazelnut-coffee.png';
+  if (n.includes('vanilla') && n.includes('coffee')) return 'generated/vanilla-coffee.png';
+  if (n.includes('classic') && n.includes('coffee')) return 'generated/classic-coffee.png';
+  if (n.includes('cold coffee')) return 'generated/cold-coffee.png';
+  return null;
+};
+const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || m.image, section: m.section || (m.business === 'drinks' ? 'juices' : 'rice') });
 const mapOrder = (o, otps = {}) => {
   const business = 'food';
   return {
@@ -55,7 +73,9 @@ export async function refreshData() {
   setShifts([{ open: tm(info.open_t), close: tm(info.close_t), dStart: tm(info.deliver_start), dEnd: tm(info.deliver_end) }]);
   fail(shifts);
   const menuItems = fail(menu).map(m => ({ ...mapItem(m), business: m.business || 'food' }));
-  state.menu = menuItems.filter(item => item.business === 'food');
+  // Drinks are delivered through the same student menu, even though older rows
+  // use business='drinks'. Normalize both businesses into the food storefront.
+  state.menu = menuItems.filter(item => item.business === 'food' || item.business === 'drinks').map(item => ({ ...item, business: 'food', section: item.section === 'bakery' ? 'juices' : item.section }));
   const sectionConfig = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   if (sectionConfig.length) {
     const fallback = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];

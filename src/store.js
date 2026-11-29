@@ -21,6 +21,10 @@ export const seedMenu = [
   { id: 'oreo-shake', name: 'Oreo Shake', desc: 'Creamy chocolate cookie shake', price: 60, image: 'generated/oreo-shake.png', section: 'juices' },
   { id: 'banana-shake', name: 'Banana Shake', desc: 'Smooth banana milkshake', price: 50, image: 'generated/banana-shake.png', section: 'juices' },
   { id: 'cold-coffee', name: 'Cold Coffee', desc: 'Chilled creamy coffee blend', price: 50, image: 'generated/cold-coffee.png', section: 'juices' },
+  { id: 'butterscotch-coffee', name: 'Butterscotch Coffee', desc: 'Creamy iced coffee with butterscotch', price: 55, image: 'generated/butterscotch-coffee.png', section: 'juices' },
+  { id: 'hazelnut-coffee', name: 'Hazelnut Coffee', desc: 'Creamy iced coffee with roasted hazelnut', price: 55, image: 'generated/hazelnut-coffee.png', section: 'juices' },
+  { id: 'vanilla-coffee', name: 'Vanilla Coffee', desc: 'Smooth vanilla iced coffee', price: 55, image: 'generated/vanilla-coffee.png', section: 'juices' },
+  { id: 'classic-coffee', name: 'Classic Coffee', desc: 'A classic hot coffee', price: 35, image: 'generated/classic-coffee.png', section: 'juices' },
 ].map((i, n) => ({ ...i, section: i.section || 'rice', available: n === 0, stock: null }));
 
 function load() {

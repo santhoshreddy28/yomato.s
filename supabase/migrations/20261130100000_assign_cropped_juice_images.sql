@@ -1,5 +1,15 @@
 -- Use the individually cropped artwork supplied for the Fresh juice / Bakery menu.
 -- The files live under public/images/juices/generated/ and have the watermark area removed.
+insert into public.menu_items (name, description, price, stock, daily_stock_limit, is_available, business, section)
+select v.name, v.description, v.price, 20, 20, false, 'food', 'juices'
+from (values
+  ('Butterscotch Coffee', 'Creamy iced coffee with butterscotch', 55),
+  ('Hazelnut Coffee', 'Creamy iced coffee with roasted hazelnut', 55),
+  ('Vanilla Coffee', 'Smooth vanilla iced coffee', 55),
+  ('Classic Coffee', 'A classic hot coffee', 35)
+) as v(name, description, price)
+where not exists (select 1 from public.menu_items m where lower(m.name) = lower(v.name));
+
 update public.menu_items set image = 'generated/jeera-water.png'
 where business = 'drinks' and lower(name) = 'jeera water';
 update public.menu_items set image = 'generated/hot-chocolate.png'
