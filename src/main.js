@@ -58,7 +58,8 @@ function mobileNav() {
 function pageHead(title, sub = '', right = '') { return `<div class="page-head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`; }
 const empty = msg => `<div class="empty-state">${msg}</div>`;
 const sectionName = s => ({ rice: 'Rice', maggie: 'Maggie', juices: 'Juices' }[s] || s);
-const orderedSections = () => [...state.sections].filter(s => s.enabled !== false).sort((a, b) => a.position - b.position);
+const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }];
+const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].filter(s => s.enabled !== false).sort((a, b) => a.position - b.position);
 const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
 const activeMenu = () => state.menu.filter(x => (x.section || 'rice') === state.section);
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
