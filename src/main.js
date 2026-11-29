@@ -63,6 +63,10 @@ function header() {
   <div class="top-actions">${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
 </div></header>`;
 }
+function developmentNotice() {
+  if (PORTAL !== 'student') return '';
+  return `<div class="development-notice" role="status"><span>Website currently in development</span><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong></div>`;
+}
 function mobileNav() {
   if (PORTAL === 'student') return '';
   const items = navItems().map(([id, label, ic]) => `<button class="${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${ico(ic)}<span>${label}</span></button>`);
@@ -302,7 +306,7 @@ function pageContent() {
 let lastMobileNavKey = '';
 function render() {
   const hero = '';
-  app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
+  app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const activeMobileSection = document.querySelector('.mobile-section-nav .active');
   const mobileNavKey = `${state.page}:${state.section}`;
   const shouldMoveMobileNav = mobileNavKey !== lastMobileNavKey;
