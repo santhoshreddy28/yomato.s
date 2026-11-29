@@ -58,7 +58,7 @@ export async function refreshData() {
   state.menu = menuItems.filter(item => item.business === 'food');
   const sectionConfig = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   if (sectionConfig.length) {
-    const fallback = ['rice', 'maggie', 'juices', 'bakery'].map((section, i) => ({ section, position: i + 1, discount_step: 10, order_step: 10, enabled: true }));
+    const fallback = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
     state.sections = fallback.map(base => ({ ...base, ...(sectionConfig.find(x => x.section === base.section) || {}) }));
   }
   const otpMap = Object.fromEntries(fail(otpResult).map(x => [x.order_id, x.otp]));
