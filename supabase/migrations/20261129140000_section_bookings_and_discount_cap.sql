@@ -3,8 +3,8 @@ update public.menu_items set section = 'juices' where section = 'bakery';
 update public.orders set section = 'juices' where section = 'bakery';
 
 alter table public.section_config drop constraint if exists section_config_section_check;
+delete from public.section_config where section not in ('rice','maggie','juices');
 alter table public.section_config add constraint section_config_section_check check (section in ('rice','maggie','juices'));
-delete from public.section_config where section = 'bakery';
 insert into public.section_config(section, position, discount_step, order_step, enabled)
 values ('rice', 1, 0, 10, true), ('maggie', 2, 0, 10, false), ('juices', 3, 0, 10, false)
 on conflict (section) do update set discount_step = 0, enabled = excluded.enabled;
