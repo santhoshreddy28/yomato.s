@@ -57,7 +57,10 @@ function mobileNav() {
 }
 function pageHead(title, sub = '', right = '') { return `<div class="page-head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`; }
 const empty = msg => `<div class="empty-state">${msg}</div>`;
-const activeMenu = () => state.menu;
+const sectionName = s => ({ rice: 'Rice', maggie: 'Maggie', juices: 'Juices' }[s] || s);
+const orderedSections = () => [...state.sections].filter(s => s.enabled !== false).sort((a, b) => a.position - b.position);
+const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
+const activeMenu = () => state.menu.filter(x => (x.section || 'rice') === state.section);
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
 /* ---------------- student ---------------- */
@@ -67,7 +70,7 @@ function photo(item) {
     ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" decoding="async" fetchpriority="high">`
     : `<span class="ph">${esc(item.name[0])}</span>`;
 }
-const todayItem = () => state.menu.find(item => item.available);
+const todayItem = () => state.menu.find(item => (item.section || 'rice') === state.section && item.available);
 function counterHTML(nextOnly = false) {
   const st = shiftState(), s = st.open || st.next;
   return `<div class="status-card ${st.open && !nextOnly ? 'live' : ''}"><div><span class="k">${st.open && !nextOnly ? 'Reservations close in' : 'Reservations open in'}</span><b id="counter" data-mode="${nextOnly ? 'next' : 'shift'}">${hms(nextOnly ? nextBookingIn() : st.open ? st.closesIn : st.opensIn)}</b></div>
@@ -92,12 +95,13 @@ setInterval(() => {
   el.textContent = hms(el.dataset.mode === 'next' ? nextBookingIn() : st.open ? st.closesIn : st.opensIn);
 }, 1000);
 function menuPage() {
+  const tabs = sectionTabs();
   const item = todayItem();
-  if (!item) return `<section class="today closed"><div class="today-body"><p class="eyebrow"><span>Today</span></p><h1>We’re updating today’s menu.</h1><p class="desc">Please check back soon while we prepare the menu.</p></div></section>`;
+  if (!item) return `${tabs}<section class="today closed"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)}</span></p><h1>We’re updating this section.</h1><p class="desc">Please check back soon while we prepare today’s ${sectionName(state.section).toLowerCase()} menu.</p></div></section>`;
   if (item.stock === 0) return `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>Today · Fully booked</span></p><h1>All available plates have been booked.</h1><p class="desc">Thank you for your interest. The next booking window opens in:</p>${counterHTML(true)}</div></section>`;
   state.cart = { [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
-  return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
+  return `${tabs}<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
   <div class="today-body"><p class="eyebrow"><span>Today’s meal · ${day}</span></p><h1>${esc(item.name)}</h1><p class="desc">${esc(item.desc)}</p><div class="orn" aria-hidden="true"><i></i></div>
   <div id="order-box">${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
 }
@@ -160,8 +164,10 @@ function adminOrders() {
     <td><select class="select-small" data-agent="${o.id}">${AGENTS.map(a => `<option ${o.agent === a ? 'selected' : ''}>${a}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>` : empty('No orders to show.')}`;
 }
 function adminMenu() {
-  const items = activeMenu(), itemLabel = 'food item';
-  return `${pageHead('Menu', 'Edit photos, prices, stock — and choose the one meal served today', `<button class="primary-btn" data-action="add-food">+ Add ${itemLabel}</button>`)}
+  const items = activeMenu(), itemLabel = sectionName(state.section).toLowerCase() + ' item';
+  const cfg = state.sections.find(s => s.section === state.section) || { position: 1, order_step: 10, discount_step: 10 };
+  return `${pageHead('Menu', 'Edit each section, rotate the order, and set its growing discount', `<button class="primary-btn" data-action="add-food">+ Add ${itemLabel}</button>`)}
+  ${sectionTabs()}<div class="panel section-settings"><strong>${sectionName(state.section)} discount growth</strong><span>Increase by ₹</span><input type="number" min="0" step="1" value="${cfg.discount_step}" data-section-discount="${state.section}"><span>every</span><input type="number" min="1" step="1" value="${cfg.order_step}" data-section-step="${state.section}"><span>orders</span><button class="secondary-btn" data-action="section-move" data-direction="up">Move up</button><button class="secondary-btn" data-action="section-move" data-direction="down">Move down</button></div>
   <div class="table-wrap"><table class="data-table menu-table"><thead><tr><th>Dish</th><th>Price</th><th>Stock</th><th>Available today</th><th></th></tr></thead><tbody>${items.map(item => `<tr>
     <td><div class="dish-cell"><button class="thumb thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${photo(item)}<span class="thumb-cam">${ico('image')}</span></button><div><strong>${esc(item.name)}</strong><br><span class="muted">${esc(item.desc)}</span></div></div></td>
     <td data-label="Price"><label class="inline-input">₹<input aria-label="Price for ${esc(item.name)}" type="number" min="1" value="${item.price}" data-price="${item.id}"></label></td>
@@ -391,6 +397,12 @@ document.addEventListener('click', async e => {
       state.business = 'food';
       state.page = page; state.query = ''; render(); break;
     }
+    case 'section-select': state.section = b.dataset.section; state.cart = {}; render(); break;
+    case 'section-move': {
+      const list = orderedSections(), i = list.findIndex(s => s.section === state.section), j = b.dataset.direction === 'up' ? i - 1 : i + 1;
+      if (i >= 0 && j >= 0 && j < list.length) { [list[i].position, list[j].position] = [list[j].position, list[i].position]; state.sections = [...state.sections]; if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Section order saved'); else { persist(); render(); showToast('Section order saved'); } }
+      break;
+    }
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'close-modal': closeModal(); break;
@@ -407,7 +419,7 @@ document.addEventListener('click', async e => {
       const f = activeMenu().find(x => x.id === id); if (!f) break;
       const on = !f.available; state.cart = {};
       if (CLOUD) { await run(() => cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
-      state.menu.forEach(x => x.available = false);
+      state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
     case 'admin-filter': adminFilter = b.dataset.filter; render(); break;
@@ -432,6 +444,8 @@ app.addEventListener('change', async e => {
   if (t.dataset.orderStatus) { if (CLOUD) await run(() => cloud.setStatus(t.dataset.orderStatus, t.value)); else { updateOrder(t.dataset.orderStatus, { status: t.value }); render(); } }
   if (t.dataset.agent) { if (CLOUD) await run(() => cloud.setAgent(t.dataset.agent, t.value), 'Agent assigned'); else { updateOrder(t.dataset.agent, { agent: t.value }); showToast('Agent assigned'); } }
   if (t.dataset.price) { const item = activeMenu().find(x => x.id === t.dataset.price), v = Number(t.value); if (item && v > 0) { if (CLOUD) await run(() => cloud.patchItem(item.id, { price: v }), 'Price updated'); else { item.price = v; persist(); showToast('Price updated'); } } else render(); }
+  if (t.dataset.sectionDiscount) { const s = state.sections.find(x => x.section === t.dataset.sectionDiscount); if (s) { s.discount_step = Math.max(0, Number(t.value) || 0); if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Discount growth saved'); else { persist(); render(); } } return; }
+  if (t.dataset.sectionStep) { const s = state.sections.find(x => x.section === t.dataset.sectionStep); if (s) { s.order_step = Math.max(1, Math.floor(Number(t.value) || 1)); if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Order step saved'); else { persist(); render(); } } return; }
   if (t.dataset.stock !== undefined && CLOUD) { const item = activeMenu().find(x => x.id === t.dataset.stock); if (item) await run(() => cloud.patchItem(item.id, { stock: t.value === '' ? null : Math.max(0, Math.floor(Number(t.value))) }), 'Stock updated'); return; }
   if (t.dataset.stock !== undefined) { const item = activeMenu().find(x => x.id === t.dataset.stock); if (item) { item.stock = t.value === '' ? null : Math.max(0, Math.floor(Number(t.value))); if (item.stock != null && state.cart[item.id] > item.stock) { item.stock ? state.cart[item.id] = item.stock : delete state.cart[item.id]; } persist(); render(); showToast('Stock updated'); } }
 });
@@ -439,7 +453,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f).entries());
   if (f.id === 'checkout-form') { if (readCheckout()) launchGame(); }
   else if (f.id === 'food-form') {
-    const data = { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))) };
+    const data = { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))), section: state.section };
     const editing = f.dataset.id, photo = pendingImage === undefined ? undefined : (pendingImage === null ? null : pendingBlob);
     if (CLOUD) { closeModal(); showToast('Saving…'); run(() => editing ? cloud.saveMenuItem(editing, data, photo) : cloud.addMenuItem(data, photo), editing ? 'Saved' : 'Added — switch it on to serve it today'); return; }
     if (editing) { if (pendingImage !== undefined) data.image = pendingImage; saveItem(editing, data); closeModal(); render(); showToast('Saved'); }

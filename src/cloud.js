@@ -25,11 +25,11 @@ export async function loadProfile() {
 }
 
 /* ---- reading ---- */
-const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: m.image });
+const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: m.image, section: m.section || 'rice' });
 const mapOrder = (o, otps = {}) => {
   const business = 'food';
   return {
-  id: o.code, uuid: o.id, key: o.idempotency_key, business, createdAt: Date.parse(o.created_at),
+  id: o.code, uuid: o.id, key: o.idempotency_key, business, section: o.section || 'rice', createdAt: Date.parse(o.created_at),
   deliveryOtp: otps[o.id],
   shift: o.shift ? { id: o.shift, label: 'Shift ' + o.shift, delivery: SHIFTS.find(s => s.id === o.shift)?.del || '' } : null,
   customer: { name: o.customer_name, phone: o.phone, block: o.block, floor: String(o.floor), room: o.room },
@@ -40,7 +40,7 @@ const mapOrder = (o, otps = {}) => {
 /** Loads menu, shift times and orders into `state`. Returns a signature so callers can tell if anything changed. */
 export async function refreshData() {
   fail(await sb.rpc('sync_daily_stock'));
-  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult] = await Promise.all([
+  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult] = await Promise.all([
     sb.from('menu_items').select('*').order('created_at').order('name'),
     sb.from('shift_config').select('*').order('id'),
     sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(300),
@@ -48,6 +48,7 @@ export async function refreshData() {
     state.role === 'student' ? sb.rpc('get_my_delivery_otps') : Promise.resolve({ data: [], error: null }),
     sb.rpc('get_game_config'),
     state.role === 'student' ? sb.rpc('get_my_game_reward') : Promise.resolve({ data: null, error: null }),
+    sb.rpc('get_section_config'),
   ]);
   const info = fail(booking);
   setServerClock(Date.parse(info.server_now) - Date.now());
@@ -55,13 +56,14 @@ export async function refreshData() {
   fail(shifts);
   const menuItems = fail(menu).map(m => ({ ...mapItem(m), business: m.business || 'food' }));
   state.menu = menuItems.filter(item => item.business === 'food');
+  state.sections = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   const otpMap = Object.fromEntries(fail(otpResult).map(x => [x.order_id, x.otp]));
   state.orders = fail(orders).map(o => mapOrder(o, otpMap));
   state.gameConfig = fail(gameConfigResult);
   state.gamePlayed = !!state.gameConfig.played;
   const reward = fail(gameRewardResult);
   state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: Number(reward.discount) } : null;
-  return JSON.stringify([state.menu, state.orders, state.gameConfig, state.pendingGameReward, SHIFTS.map(s => s.book + s.del)]);
+  return JSON.stringify([state.menu, state.orders, state.sections, state.gameConfig, state.pendingGameReward, SHIFTS.map(s => s.book + s.del)]);
 }
 
 /* ---- ordering ---- */
@@ -73,7 +75,7 @@ export const submitGame = (id, { shots, playMs, shotData }) => sb.rpc('submit_ga
 export async function placeOrder({ key, items, customer, challengeId }) {
   return fail(await sb.rpc('place_order', {
     p_key: key, p_items: items.map(({ id, qty }) => ({ id, qty })),
-    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, business: state.business || 'food' }, p_challenge: challengeId || null,
+    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, business: state.business || 'food', section: state.section || 'rice' }, p_challenge: challengeId || null,
   }));
 }
 
@@ -97,16 +99,16 @@ async function uploadPhoto(blob) {
 }
 const dropPhoto = url => { const m = String(url || '').match(new RegExp(`/${PHOTO_BUCKET}/([^/?]+)$`)); if (m) sb.storage.from(PHOTO_BUCKET).remove([m[1]]); };
 /** photo: undefined = keep, null = remove, Blob = new upload */
-export async function saveMenuItem(id, { name, desc, price, stock }, photo) {
-  const patch = { name, description: desc, price, stock, daily_stock_limit: stock };
+export async function saveMenuItem(id, { name, desc, price, stock, section }, photo) {
+  const patch = { name, description: desc, price, stock, daily_stock_limit: stock, section };
   const old = findMenuItem(id)?.image;
   if (photo !== undefined) { patch.image = photo ? await uploadPhoto(photo) : null; }
   fail(await sb.from('menu_items').update(patch).eq('id', id).eq('business', state.business || 'food'));
   if (photo !== undefined) dropPhoto(old);
 }
-export async function addMenuItem({ name, desc, price, stock }, photo) {
+export async function addMenuItem({ name, desc, price, stock, section }, photo) {
   const image = photo ? await uploadPhoto(photo) : null;
-  fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: state.business || 'food' }));
+  fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: state.business || 'food', section }));
 }
 export async function deleteMenuItem(id) {
   const old = state.menu.find(x => x.id === id)?.image;
@@ -121,3 +123,4 @@ export async function saveShifts(list) {
   const x = list[0];
   fail(await sb.from('shift_config').update({ open_t: hhmm(x.open), close_t: hhmm(x.close), deliver_start: hhmm(x.dStart), deliver_end: hhmm(x.dEnd) }).eq('id', 1));
 }
+export async function saveSections(sections) { fail(await sb.rpc('save_section_config', { p_sections: sections })); }

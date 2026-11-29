@@ -8,7 +8,7 @@ export const AGENTS = ['Unassigned', 'Delivery 1', 'Delivery 2', 'Delivery 3'];
 const CHALLENGE_TTL = 3 * 60 * 1000;
 
 export const seedMenu = [
-  { id: 'pudina', name: 'Pudina Rice', desc: 'Fresh mint, herbs and aromatic rice', price: 70, image: 'pudina-rice.jpg' },
+  { id: 'pudina', name: 'Pudina Rice', desc: 'Fresh mint, herbs and aromatic rice', price: 70, image: 'pudina-rice.jpg', section: 'rice' },
   { id: 'tomato', name: 'Tomato Rice', desc: 'Tangy tomato masala with rice', price: 70, image: 'tomato-rice.jpg' },
   { id: 'jeera', name: 'Jeera Rice', desc: 'Cumin, ghee and fragrant basmati', price: 70, image: 'jeera-rice.jpg' },
   { id: 'aloo', name: 'Aloo Rice', desc: 'Spiced potato tossed with rice', price: 70, image: 'aloo-rice.jpg' },
@@ -16,7 +16,12 @@ export const seedMenu = [
   { id: 'gongura', name: 'Gongura Rice', desc: 'A bold Andhra-style tangy favourite', price: 70, image: 'gongura-rice.jpg' },
   { id: 'curd', name: 'Curd Rice', desc: 'Cooling, creamy and lightly tempered', price: 70, image: 'curd-rice.jpg' },
   { id: 'pulihora', name: 'Pulihora', desc: 'Classic tamarind rice (Tiger Rice)', price: 70, image: 'tiger-rice-pulihora.jpg' },
-].map((i, n) => ({ ...i, available: n === 0, stock: null }));   // exactly one meal is served per day
+  { id: 'masala-maggie', name: 'Masala Maggie', desc: 'Classic masala noodles with vegetables', price: 40, image: null, section: 'maggie' },
+  { id: 'cheese-maggie', name: 'Cheese Maggie', desc: 'Creamy noodles finished with cheese', price: 50, image: null, section: 'maggie' },
+  { id: 'oreo-shake', name: 'Oreo Shake', desc: 'Creamy chocolate cookie shake', price: 60, image: null, section: 'juices' },
+  { id: 'banana-shake', name: 'Banana Shake', desc: 'Smooth banana milkshake', price: 50, image: null, section: 'juices' },
+  { id: 'cold-coffee', name: 'Cold Coffee', desc: 'Chilled creamy coffee blend', price: 50, image: null, section: 'juices' },
+].map((i, n) => ({ ...i, section: i.section || 'rice', available: n === 0, stock: null }));
 
 function load() {
   try {
@@ -46,7 +51,8 @@ let live = false;
 for (const m of menu) { if (m.available) { if (live) m.available = false; live = true; } }
 
 export const state = {
-  role: 'student', page: 'menu', menuTab: 'all', query: '', business: 'food', ordersTab: 'food',
+  role: 'student', page: 'menu', menuTab: 'all', query: '', business: 'food', section: 'rice', ordersTab: 'food',
+  sections: saved.sections || [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }],
   menu, orders: saved.orders || [], cart: saved.cart || {},
   profile: saved.profile || { name: '', phone: '', block: 'A', floor: '1', room: '' },
   challenges: saved.challenges || {},
@@ -60,7 +66,7 @@ export const state = {
   placing: false,
 };
 
-const snapshot = () => JSON.stringify(CLOUD ? { cart: state.cart } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, cart: state.cart, profile: state.profile, challenges: state.challenges, gamePlayed: state.gamePlayed, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
+const snapshot = () => JSON.stringify(CLOUD ? { cart: state.cart } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, cart: state.cart, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
 let persistTimer = 0;
 export function persist() {
   clearTimeout(persistTimer);
@@ -125,7 +131,7 @@ export function placeOrder({ key, customer, challengeId }) {
   const discount = challengeId ? (state.pendingGameReward?.id === challengeId && state.pendingGameReward.discount != null ? Math.min(sub, state.pendingGameReward.discount) : previewDiscount(challengeId)) : 0;   // never taken from the client
   if (challengeId && state.challenges[challengeId]) state.challenges[challengeId].used = true;
   const order = {
-    id: 'AN-' + String(Date.now()).slice(-6), key, business: state.business || 'food', shift: { id: shift.id, label: shift.label, delivery: shift.del }, createdAt: Date.now(), customer, gameChallengeId: challengeId || null,
+    id: 'AN-' + String(Date.now()).slice(-6), key, business: state.business || 'food', section: state.section || 'rice', shift: { id: shift.id, label: shift.label, delivery: shift.del }, createdAt: Date.now(), customer, gameChallengeId: challengeId || null,
     items: entries.map(({ item, qty }) => ({ id: item.id, name: item.name, qty, price: item.price })),
     subtotal: sub, discount, total: Math.max(0, sub - discount), status: 'Placed', agent: 'Unassigned',
   };
@@ -156,7 +162,7 @@ export function saveItem(id, patch) {
   persist(); return m;
 }
 export function addItem(data) {
-  const m = { id: 'custom-' + uid(), available: false, business: state.business || 'food', ...data };
+  const m = { id: 'custom-' + uid(), available: false, business: state.business || 'food', section: state.section || 'rice', ...data };
   state.menu.push({ ...m, business: 'food' }); persist(); return m;
 }
 export function removeItem(id) {
