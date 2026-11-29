@@ -64,8 +64,13 @@ function header() {
 </div></header>`;
 }
 function mobileNav() {
+  if (PORTAL === 'student') return '';
   const items = navItems().map(([id, label, ic]) => `<button class="${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${ico(ic)}<span>${label}</span></button>`);
   return `<nav class="mobile-nav" style="--n:${items.length}">${items.join('')}</nav>`;
+}
+function mobileSectionNav() {
+  if (PORTAL !== 'student') return '';
+  return `<nav class="mobile-section-nav" aria-label="Student sections">${navItems().map(([id, label]) => `<button class="${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>`;
 }
 function pageHead(title, sub = '', right = '') { return `<div class="page-head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`; }
 const empty = msg => `<div class="empty-state">${msg}</div>`;
@@ -282,7 +287,7 @@ function pageContent() {
 }
 function render() {
   const hero = '';
-  app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
+  app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   window.scrollTo(0, 0);
 }
 function refreshCart() {

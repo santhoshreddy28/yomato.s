@@ -80,6 +80,7 @@ h1,h2,h3,.brand,.stat .value{font-family:var(--head)}
 .tabs{display:flex;gap:6px;margin-bottom:16px}
 .tab{border:1px solid var(--line2);background:none;color:var(--muted);border-radius:99px;padding:8px 16px;font-size:13px;font-weight:600}.tab.active{color:#fff;background:var(--text);border-color:var(--text)}
 .section-tabs{margin:0 auto 22px;max-width:var(--max);padding:0 24px;display:flex;gap:8px;flex-wrap:wrap}.section-settings{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 20px}.section-settings input{width:64px;padding:8px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--text)}.section-settings .secondary-btn{margin-left:auto;padding:8px 12px}.section-settings .secondary-btn+.secondary-btn{margin-left:0}
+.mobile-section-nav{display:none}
 .table-wrap{border:1px solid var(--line);border-radius:var(--r);overflow:auto;background:var(--surface)}
 .data-table{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
 .data-table th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
@@ -165,6 +166,8 @@ h1,h2,h3,.brand,.stat .value{font-family:var(--head)}
 @media (max-width:1100px){.stat-grid{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:760px){
   .topbar{height:56px;padding:var(--safe-t) 16px 0;gap:12px}.top-links{display:none}.top-actions{margin-left:auto}
+  .mobile-section-nav{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-behavior:smooth;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(12,36,29,.96);-webkit-overflow-scrolling:touch;scrollbar-width:none}.mobile-section-nav::-webkit-scrollbar{display:none}.mobile-section-nav button{flex:0 0 auto;border:1px solid rgba(246,238,219,.2);background:transparent;color:#b9c0b7;border-radius:999px;padding:9px 15px;font:600 13px var(--head);white-space:nowrap}.mobile-section-nav button.active{background:var(--gold);border-color:var(--gold);color:#10251c}
+  .role-student .mobile-nav{display:none}
   .page{padding:20px 16px calc(100px + var(--safe-b))}.role-student .page{padding:0}
   .wrap{padding:76px 16px calc(110px + var(--safe-b))}
   .mobile-nav{display:grid;grid-template-columns:repeat(var(--n),1fr);position:fixed;left:16px;right:16px;bottom:calc(14px + var(--safe-b));z-index:30;background:var(--text);border-radius:99px;padding:6px}
