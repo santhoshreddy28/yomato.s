@@ -9,6 +9,8 @@ import * as cloud from './cloud.js';
 import { staffUnlocked, staffLock, staffLogin } from './staff.js';
 
 const app = document.querySelector('#app');
+const DEV_TICKER_STARTED = performance.now();
+const DEV_TICKER_SECONDS = 18.67;
 /** Juice is paused; only the food portals remain active. */
 const PORTAL_OVERRIDE = import.meta.env.VITE_NATIVE_PORTAL || '';
 const PORTAL = ['admin', 'delivery'].includes(window.ANNAM_PORTAL) ? window.ANNAM_PORTAL
@@ -65,7 +67,8 @@ function header() {
 }
 function developmentNotice() {
   if (PORTAL !== 'student') return '';
-  return `<div class="development-notice" role="status"><div class="development-notice-track"><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong><b>✦</b><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong></div></div>`;
+  const phase = ((performance.now() - DEV_TICKER_STARTED) / 1000) % DEV_TICKER_SECONDS;
+  return `<div class="development-notice" role="status"><div class="development-notice-track" style="animation-delay:-${phase.toFixed(3)}s"><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong><b>✦</b><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong></div></div>`;
 }
 function mobileNav() {
   if (PORTAL === 'student') return '';
