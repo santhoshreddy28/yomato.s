@@ -83,10 +83,17 @@ const activeOrders = () => state.orders.filter(o => (o.business || 'food') === s
 
 /* ---------------- student ---------------- */
 const imgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : IMG_BASE + im);
+const JUICE_IMG_BASE = ROOT + 'images/juices/';
+const juiceImgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : JUICE_IMG_BASE + im);
 function photo(item) {
   return item.image
     ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" decoding="async" fetchpriority="high">`
     : `<span class="ph">${esc(item.name[0])}</span>`;
+}
+function juicePhoto(item) {
+  return item.image
+    ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async">`
+    : `<span class="juice-fallback">${esc(item.name[0] || '✦')}</span>`;
 }
 const todayItem = () => state.menu.find(item => (item.section || 'rice') === state.section && item.available);
 function counterHTML(nextOnly = false) {
@@ -114,6 +121,7 @@ setInterval(() => {
   el.textContent = hms(el.dataset.mode === 'next' ? nextBookingIn() : st.open ? st.closesIn : st.opensIn);
 }, 1000);
 function menuPage() {
+  if (state.section === 'juices') return juiceBakeryPage();
   const item = todayItem();
   if (!item || state.sections.find(s => s.section === state.section)?.enabled === false) {
     const foodOpen = state.section === 'rice' && state.sections.find(s => s.section === 'rice')?.enabled !== false;
@@ -127,6 +135,12 @@ function menuPage() {
   return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
   <div class="today-body"><p class="eyebrow"><span>Today’s meal · ${day}</span></p><h1>${esc(item.name)}</h1><p class="desc">${esc(item.desc)}</p><div class="orn" aria-hidden="true"><i></i></div>
   <div id="order-box">${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
+}
+function juiceBakeryPage() {
+  const section = state.sections.find(s => s.section === 'juices');
+  const items = state.menu.filter(item => (item.section || 'rice') === 'juices' && item.available && item.stock !== 0);
+  if (section?.enabled === false) return `<section class="juice-page juice-closed"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Freshly made treats,<br><em>coming your way.</em></h1><p>Juices, coffee, popcorn and bakery favourites will be available when this section opens.</p><div class="juice-status-pill">Bookings are currently closed</div></div></section>`;
+  return `<section class="juice-page"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Bright sips,<br><em>crunchy delights.</em></h1><p>Pick your favourite drink or snack. Each item is prepared fresh for the next delivery round.</p><div class="juice-hero-tags"><span>🥤 Fresh drinks</span><span>🍿 Popcorn</span><span>☕ Cozy coffee</span></div></div><div class="juice-showcase"><div class="juice-orbit"></div><div class="juice-showcase-card"><span>Today’s picks</span><strong>Made for your break</strong></div></div><div class="juice-toolbar"><div><span class="juice-kicker">The counter</span><h2>Choose your treat</h2></div><span class="juice-note">Direct booking · No shift wait</span></div><div class="juice-grid">${items.length ? items.map(item => `<article class="juice-card"><div class="juice-card-art">${juicePhoto(item)}<span class="juice-card-badge">Fresh pick</span></div><div class="juice-card-body"><span class="juice-card-type">${esc(item.name.toLowerCase().includes('popcorn') ? 'Popcorn' : item.name.toLowerCase().includes('coffee') || item.name.toLowerCase().includes('chocolate') ? 'Café' : 'Drinks')}</span><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="juice-card-foot"><strong>${money(item.price)}</strong><button class="juice-book-btn" data-action="juice-book" data-id="${esc(item.id)}">Book now <span>↗</span></button></div></div></article>`).join('') : `<div class="juice-empty"><span>✦</span><h3>Fresh picks are being prepared</h3><p>Check back soon for today’s juice and bakery menu.</p></div>`}</div></section>`;
 }
 function orderCard(o, allowCancel = false) {
   return `<div class="order-card"><div class="order-head"><span class="order-id">Ref. ${esc(o.id)}</span><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
@@ -448,7 +462,12 @@ document.addEventListener('click', async e => {
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'close-modal': closeModal(); break;
-    case 'checkout': if (!bookingShift()) { showToast('Booking is closed right now'); refreshCart(); break; } closeModal(); checkoutModal(); break;
+    case 'juice-book': {
+      const item = state.menu.find(x => x.id === id && (x.section || 'rice') === 'juices' && x.available && x.stock !== 0);
+      if (!item) { showToast('This item is no longer available'); break; }
+      state.section = 'juices'; state.cart = { [item.id]: 1 }; closeModal(); checkoutModal(); break;
+    }
+    case 'checkout': if (state.section === 'rice' && !bookingShift()) { showToast('Booking is closed right now'); refreshCart(); break; } closeModal(); checkoutModal(); break;
     case 'skip-game': if (readCheckout()) { state.challengeId = null; state.cloudGame = null; reviewModal(); } break;
     case 'place-order': submitOrder(b); break;
     case 'trial-game': if (PORTAL_ROLE === 'admin') launchTrialGame(); break;
