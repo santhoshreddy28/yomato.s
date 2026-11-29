@@ -285,11 +285,15 @@ function pageContent() {
   if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'shifts-admin' ? adminShifts() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return deliveryPage();
 }
+let lastMobileNavKey = '';
 function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const activeMobileSection = document.querySelector('.mobile-section-nav .active');
-  if (activeMobileSection) requestAnimationFrame(() => {
+  const mobileNavKey = `${state.page}:${state.section}`;
+  const shouldMoveMobileNav = mobileNavKey !== lastMobileNavKey;
+  lastMobileNavKey = mobileNavKey;
+  if (activeMobileSection && shouldMoveMobileNav) requestAnimationFrame(() => {
     const strip = activeMobileSection.parentElement;
     const target = activeMobileSection.offsetLeft - (strip.clientWidth - activeMobileSection.offsetWidth) / 2;
     strip.scrollTo({ left: Math.max(0, Math.min(target, strip.scrollWidth - strip.clientWidth)), behavior: 'smooth' });
