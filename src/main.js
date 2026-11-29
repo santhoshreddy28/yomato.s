@@ -34,10 +34,17 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 /* ---------------- navigation ---------------- */
 const NAV = {
   student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
-  admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['food-menu', 'Food', 'menu'], ['maggie-menu', 'Maggie', 'menu'], ['juice-menu', 'Juice / Bakery', 'menu'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
+  admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Active', 'bike'], ['delivery-history', 'Completed', 'clock']],
 };
-const navItems = () => NAV[PORTAL] || NAV[state.role];
+const navItems = () => {
+  if (PORTAL === 'admin') {
+    const pages = { rice: 'food-menu', maggie: 'maggie-menu', juices: 'juice-menu' };
+    const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
+    return [NAV.admin[0], NAV.admin[1], ...sectionLinks, NAV.admin[2], NAV.admin[3]];
+  }
+  return NAV[PORTAL] || NAV[state.role];
+};
 // The Student/Admin/Delivery preview switch exists only for local demo use (npm run dev, or add ?demo to the address). Students never see it.
 const HOME = { student: 'menu', admin: 'overview', delivery: 'active-deliveries' };
 state.business = BUSINESS;
