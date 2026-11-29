@@ -121,7 +121,7 @@ export function placeOrder({ key, customer, challengeId }) {
   if (existing) return { ok: true, order: existing, duplicate: true };
   const entries = cartEntries();
   if (!entries.length) return { ok: false, error: 'Your cart is empty' };
-  const shift = bookingShift();
+  const shift = state.section === 'rice' ? bookingShift() : { id: null, label: 'Direct booking', del: '' };
   if (!shift) return { ok: false, error: 'Booking is closed right now' };
   for (const { item, qty } of entries) {
     if (!item.available) return { ok: false, error: `${item.name} is no longer available` };

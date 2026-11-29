@@ -46,7 +46,7 @@ const navItems = () => {
   if (PORTAL === 'student') {
     const pages = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
-    return [...sectionLinks, NAV.student[1]];
+    return [...sectionLinks, NAV.student.find(x => x[0] === 'orders')];
   }
   return NAV[PORTAL] || NAV[state.role];
 };
@@ -90,13 +90,13 @@ function counterHTML(nextOnly = false) {
   <i class="sep"></i><div><span class="k">Delivered between</span><b class="t">${s.del}</b></div></div>`;
 }
 function orderBox(item) {
-  const qty = state.cart[item.id] || 1, can = !!bookingShift();
+  const qty = state.cart[item.id] || 1, foodShift = bookingShift(), can = state.section !== 'rice' || !!foodShift;
   const sectionOpen = state.sections.find(s => s.section === state.section)?.enabled !== false;
-  const shift = shiftState(), completed = !shift.open && shift.key === 'n1t' && !DEMO;
+  const shift = shiftState(), completed = state.section === 'rice' && !shift.open && shift.key === 'n1t' && !DEMO;
   const closedMessage = completed ? `<p class="booking-complete" role="status">Today’s booking is completed. Please check back during the next shift.</p>` : '';
   const gamePromo = state.gameConfig.enabled && !state.gamePlayed
     ? `<p class="game-promo-note">Play the game for a chance to get up to ${money(state.gameConfig.maxDiscount)} off!</p>` : '';
-  return `${counterHTML()}<div class="today-row"><div class="price-wrap"><span class="price">${money(item.price * qty)}</span><small>${qty > 1 ? qty + ' plates' : 'One plate'}</small></div><div class="qty-control"><button data-action="qty" data-id="${item.id}" data-delta="-1" aria-label="One less" ${qty <= 1 ? 'disabled' : ''}>−</button><span>${qty}</span><button data-action="qty" data-id="${item.id}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>+</button></div></div>
+  return `${state.section === 'rice' ? counterHTML() : ''}<div class="today-row"><div class="price-wrap"><span class="price">${money(item.price * qty)}</span><small>${qty > 1 ? qty + ' plates' : 'One plate'}</small></div><div class="qty-control"><button data-action="qty" data-id="${item.id}" data-delta="-1" aria-label="One less" ${qty <= 1 ? 'disabled' : ''}>−</button><span>${qty}</span><button data-action="qty" data-id="${item.id}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>+</button></div></div>
   ${closedMessage}<button class="primary-btn full big" data-action="checkout" ${can && sectionOpen ? '' : 'disabled'}>${can && sectionOpen ? 'Book this item' : completed ? 'Booking completed' : sectionOpen ? 'Bookings closed' : 'Section currently closed'}</button>${gamePromo}`;
 }
 // Live counter: ticks every second; the section re-renders only when a booking window opens or closes.
