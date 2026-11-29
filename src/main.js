@@ -65,7 +65,7 @@ function header() {
 }
 function developmentNotice() {
   if (PORTAL !== 'student') return '';
-  return `<div class="development-notice" role="status"><span>Website currently in development</span><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong></div>`;
+  return `<div class="development-notice" role="status"><div class="development-notice-track"><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong><b>✦</b><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong></div></div>`;
 }
 function mobileNav() {
   if (PORTAL === 'student') return '';
