@@ -457,9 +457,21 @@ document.addEventListener('click', async e => {
       state.business = 'food';
       const nextSection = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
       state.section = nextSection;
-      state.page = page; state.query = ''; if (CLOUD) { try { lastSig = await cloud.refreshData(); } catch {} } render(); break;
+      state.page = page; state.query = ''; render();
+      if (CLOUD) {
+        const requestedSection = state.section;
+        cloud.refreshData().then(sig => { if (state.section === requestedSection) { lastSig = sig; render(); } }).catch(() => {});
+      }
+      break;
     }
-    case 'section-select': state.section = b.dataset.section; if (CLOUD) { try { lastSig = await cloud.refreshData(); } catch {} } render(); break;
+    case 'section-select': {
+      state.section = b.dataset.section; render();
+      if (CLOUD) {
+        const requestedSection = state.section;
+        cloud.refreshData().then(sig => { if (state.section === requestedSection) { lastSig = sig; render(); } }).catch(() => {});
+      }
+      break;
+    }
     case 'section-toggle': {
       const s = state.sections.find(x => x.section === (b.dataset.section || state.section));
       if (s) { s.enabled = !s.enabled; if (CLOUD) await run(() => cloud.saveSections(state.sections), `${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); else { persist(); render(); showToast(`${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); } }
