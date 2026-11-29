@@ -417,3 +417,13 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .brand-word .bw-mato{color:var(--mato)}
 .role-student .brand{font-size:24px}
 .auth-card .brand{justify-content:center;font-size:28px}
+
+/* Juice/Bakery uses the same standard dark header as Food and Maggie. */
+.role-student:has(.juice-page) .topbar{background:#0d2a20!important;border-bottom-color:rgba(244,239,226,.12)!important;color:#f6eedb!important}
+.role-student:has(.juice-page) .brand{color:#f6eedb!important}
+.role-student:has(.juice-page) .brand-word .bw-yo{color:#ff6a4d!important}
+.role-student:has(.juice-page) .brand-word .bw-mato{color:#f6eedb!important}
+.role-student:has(.juice-page) .top-links .nav-btn{background:transparent!important;color:#aab8ad!important;box-shadow:none!important}
+.role-student:has(.juice-page) .top-links .nav-btn.active{background:transparent!important;color:#efc24b!important;box-shadow:inset 0 -2px #efc24b!important}
+.role-student:has(.juice-page) .top-links .nav-btn:hover{color:#f6eedb!important}
+.role-student:has(.juice-page) .mobile-section-nav{background:#0d2a20!important;border-bottom-color:rgba(244,239,226,.12)!important}
