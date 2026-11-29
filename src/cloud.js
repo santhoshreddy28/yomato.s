@@ -64,8 +64,8 @@ export async function refreshData() {
     sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(300),
     sb.rpc('get_booking_info'),
     state.role === 'student' ? sb.rpc('get_my_delivery_otps') : Promise.resolve({ data: [], error: null }),
-    sb.rpc('get_game_config'),
-    state.role === 'student' ? sb.rpc('get_my_game_reward') : Promise.resolve({ data: null, error: null }),
+    sb.rpc('get_game_config', { p_section: state.section || 'rice' }),
+    state.role === 'student' ? sb.rpc('get_my_game_reward', { p_section: state.section || 'rice' }) : Promise.resolve({ data: null, error: null }),
     sb.rpc('get_section_config'),
   ]);
   const info = fail(booking);
@@ -86,12 +86,12 @@ export async function refreshData() {
   state.gameConfig = fail(gameConfigResult);
   state.gamePlayed = !!state.gameConfig.played;
   const reward = fail(gameRewardResult);
-  state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: Number(reward.discount) } : null;
+  state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), scorePercent: Number(reward.score_percent ?? Number(reward.accuracy) * 100), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: reward.discount == null ? null : Number(reward.discount) } : null;
   return JSON.stringify([state.menu, state.orders, state.sections, state.gameConfig, state.pendingGameReward, SHIFTS.map(s => s.book + s.del)]);
 }
 
 /* ---- ordering ---- */
-export async function startGame() { return fail(await sb.rpc('start_game')); }
+export async function startGame(section = state.section || 'rice') { return fail(await sb.rpc('start_game', { p_section: section })); }
 export async function saveGameConfig(config) { return fail(await sb.rpc('save_game_config', { p_enabled: config.enabled, p_min_discount: config.minDiscount, p_max_discount: config.maxDiscount, p_target_speed: config.targetSpeed })); }
 export async function grantGameReplay(phone) { return fail(await sb.rpc('grant_game_replay', { p_phone: phone })); }
 export async function grantGameReplayAll() { return fail(await sb.rpc('grant_game_replay_all')); }

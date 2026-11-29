@@ -63,17 +63,21 @@ export const state = {
   set cart(value) { this.carts[this.section] = value || {}; },
   profile: saved.profile || { name: '', phone: '', block: 'A', floor: '1', room: '' },
   challenges: saved.challenges || {},
-  gamePlayed: saved.gameCycleKey ? saved.gameCycleKey === initialGameCycleKey && !!saved.gamePlayed : !!saved.gamePlayed || Object.keys(saved.challenges || {}).length > 0,
+  gamePlayedBySection: saved.gamePlayedBySection || { rice: saved.gameCycleKey ? saved.gameCycleKey === initialGameCycleKey && !!saved.gamePlayed : !!saved.gamePlayed || Object.keys(saved.challenges || {}).length > 0 },
+  get gamePlayed() { return !!this.gamePlayedBySection[this.section]; },
+  set gamePlayed(value) { this.gamePlayedBySection[this.section] = !!value; },
   gameCycleKey: initialGameCycleKey,
   gameConfig: saved.gameConfig ? { ...saved.gameConfig, minDiscount: savedGameMin, maxDiscount: savedGameMax } : { enabled: true, minDiscount: 4, maxDiscount: 9, targetSpeed: 2.4 },
-  pendingGameReward: null,
+  pendingGameRewards: saved.pendingGameRewards || {},
+  get pendingGameReward() { return this.pendingGameRewards[this.section] || null; },
+  set pendingGameReward(value) { if (value) this.pendingGameRewards[this.section] = value; else delete this.pendingGameRewards[this.section]; },
   checkout: null,        // delivery details of the order being placed
   checkoutKey: null,     // idempotency key for the order being placed
   challengeId: null,     // game challenge for the order being placed
   placing: false,
 };
 
-const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
+const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
 let persistTimer = 0;
 export function persist() {
   clearTimeout(persistTimer);
@@ -118,7 +122,8 @@ export function submitGameResult(id, raw) {
 export function previewDiscount(id) {
   const c = state.challenges[id];
   if (!c || c.used || !c.result) return 0;
-  return computeDiscount({ subtotal: subtotal(), ...c.result, minDiscount: c.minDiscount ?? state.gameConfig.minDiscount, maxDiscount: c.maxDiscount ?? state.gameConfig.maxDiscount });
+  const score = Math.max(0, Math.min(1, Number(c.result.accuracy || 0)));
+  return Math.min(subtotal(), cartCount() * 10, 30, Math.round(cartCount() * 10 * score));
 }
 
 // ---- Orders ---------------------------------------------------------------------------------------------
@@ -178,6 +183,6 @@ export function removeItem(id) {
 export function syncGameCycle() {
   const key = localGameCycleKey();
   if (key === state.gameCycleKey) return false;
-  state.gameCycleKey = key; state.gamePlayed = false; persist(); return true;
+  state.gameCycleKey = key; state.gamePlayedBySection = {}; state.pendingGameRewards = {}; persist(); return true;
 }
 export function updateShifts(list) { setShifts(list); syncGameCycle(); persist(); }
