@@ -34,7 +34,7 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 /* ---------------- navigation ---------------- */
 const NAV = {
   student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
-  admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['menu-admin', 'Menu', 'menu'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
+  admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['food-menu', 'Food', 'menu'], ['maggie-menu', 'Maggie', 'menu'], ['juice-menu', 'Juice / Bakery', 'menu'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Active', 'bike'], ['delivery-history', 'Completed', 'clock']],
 };
 const navItems = () => NAV[PORTAL] || NAV[state.role];
@@ -169,7 +169,7 @@ function adminMenu() {
   const items = activeMenu(), itemLabel = sectionName(state.section).toLowerCase() + ' item';
   const cfg = state.sections.find(s => s.section === state.section) || { position: 1, order_step: 10, discount_step: 0, enabled: false };
   return `${pageHead('Menu', 'Edit each section, rotate the order, and set its growing discount', `<button class="primary-btn" data-action="add-food">+ Add ${itemLabel}</button>`)}
-  ${sectionTabs()}<div class="panel section-settings"><strong>${sectionName(state.section)} bookings</strong><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button><span>Move section:</span><button class="secondary-btn" data-action="section-move" data-direction="up">Up</button><button class="secondary-btn" data-action="section-move" data-direction="down">Down</button></div>
+  <div class="panel section-settings"><strong>${sectionName(state.section)} bookings</strong><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button><span>Move section:</span><button class="secondary-btn" data-action="section-move" data-direction="up">Up</button><button class="secondary-btn" data-action="section-move" data-direction="down">Down</button></div>
   <div class="table-wrap"><table class="data-table menu-table"><thead><tr><th>Dish</th><th>Price</th><th>Stock</th><th>Available today</th><th></th></tr></thead><tbody>${items.map(item => `<tr>
     <td><div class="dish-cell"><button class="thumb thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${photo(item)}<span class="thumb-cam">${ico('image')}</span></button><div><strong>${esc(item.name)}</strong><br><span class="muted">${esc(item.desc)}</span></div></div></td>
     <td data-label="Price"><label class="inline-input">₹<input aria-label="Price for ${esc(item.name)}" type="number" min="1" value="${item.price}" data-price="${item.id}"></label></td>
@@ -260,7 +260,7 @@ function deliveryPage() {
 /* ---------------- shell ---------------- */
 function pageContent() {
   if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'profile' ? profilePage() : menuPage();
-  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : state.page === 'menu-admin' ? adminMenu() : state.page === 'shifts-admin' ? adminShifts() : state.page === 'game-admin' ? adminGame() : adminOverview();
+  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'shifts-admin' ? adminShifts() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return deliveryPage();
 }
 function render() {
@@ -398,7 +398,7 @@ document.addEventListener('click', async e => {
     case 'nav': {
       const page = b.dataset.page;
       state.business = 'food';
-      state.section = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery' }[page] || state.section);
+      state.section = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
       state.page = page; state.query = ''; render(); break;
     }
     case 'section-select': state.section = b.dataset.section; state.cart = {}; render(); break;
