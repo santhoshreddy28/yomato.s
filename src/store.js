@@ -38,7 +38,8 @@ function load() {
   } catch { /* ignore */ }
   return {};
 }
-const saved = CLOUD ? { cart: load().cart } : load();   // cloud mode: menu/orders come from the server, never from this device
+const loaded = load();
+const saved = CLOUD ? { cart: loaded.cart, carts: loaded.carts } : loaded;   // cloud mode: menu/orders come from the server, never from this device
 if (Array.isArray(saved.shifts) && saved.shifts.length) { try { setShifts(saved.shifts); } catch { /* keep defaults */ } }
 const allMenu = CLOUD ? [] : (saved.menu || seedMenu).map(m => {
   const seed = seedMenu.find(s => s.id === m.id);
@@ -57,7 +58,9 @@ for (const m of menu) { if (m.available) { if (live) m.available = false; live =
 export const state = {
   role: 'student', page: 'menu', menuTab: 'all', query: '', business: 'food', section: 'rice', ordersTab: 'food',
   sections: saved.sections || [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }, { section: 'bakery', position: 4, discount_step: 10, order_step: 10, enabled: true }],
-  menu, orders: saved.orders || [], cart: saved.cart || {},
+  menu, orders: saved.orders || [], carts: saved.carts || { rice: saved.cart || {}, maggie: {}, juices: {}, bakery: {} },
+  get cart() { return this.carts[this.section] || (this.carts[this.section] = {}); },
+  set cart(value) { this.carts[this.section] = value || {}; },
   profile: saved.profile || { name: '', phone: '', block: 'A', floor: '1', room: '' },
   challenges: saved.challenges || {},
   gamePlayed: saved.gameCycleKey ? saved.gameCycleKey === initialGameCycleKey && !!saved.gamePlayed : !!saved.gamePlayed || Object.keys(saved.challenges || {}).length > 0,
@@ -70,7 +73,7 @@ export const state = {
   placing: false,
 };
 
-const snapshot = () => JSON.stringify(CLOUD ? { cart: state.cart } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, cart: state.cart, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
+const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
 let persistTimer = 0;
 export function persist() {
   clearTimeout(persistTimer);

@@ -248,6 +248,10 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-counter-marquee-track{display:flex;width:max-content;align-items:center;gap:20px;padding:9px 0;font:800 11px/1.2 'DM Sans Variable',Arial,sans-serif;letter-spacing:1px;animation:juice-counter-roll 12.94s linear infinite}
 .juice-counter-marquee-track::after{content:"YOMATO LITTLE JOYS   ✳   오늘의 작은 행복 · LITTLE HAPPINESS   ✳   చిన్న ఆనందాలు · LITTLE JOYS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   좋은 하루 보내세요 · HAVE A LOVELY DAY   ✳   సంతోషంగా ఆస్వాదించండి · ENJOY YOUR BREAK   ✳   YOMATO LITTLE JOYS   ✳";display:block;flex:none;white-space:nowrap}
 .juice-counter-marquee-track i{color:#b74335;font-style:normal;font-size:14px}
+.juice-qty{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;color:#18394c;font-size:11px;font-weight:800}
+.juice-qty button{width:28px;height:28px;padding:0;border:1px solid rgba(24,57,76,.35);border-radius:50%;background:#fffaf0;color:#18394c;font-size:17px;line-height:1;cursor:pointer}
+.juice-qty button:hover{background:#b74335;color:#fff7e8;border-color:#b74335}
+.juice-qty span{min-width:52px;text-align:center}
 @keyframes juice-counter-roll{to{transform:translateX(-50%)}}
 @media (max-width:760px){
   .juice-page{min-height:calc(100dvh - 56px);padding:28px 14px calc(132px + var(--safe-b))}
