@@ -252,6 +252,12 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-qty button{width:28px;height:28px;padding:0;border:1px solid rgba(24,57,76,.35);border-radius:50%;background:#fffaf0;color:#18394c;font-size:17px;line-height:1;cursor:pointer}
 .juice-qty button:hover{background:#b74335;color:#fff7e8;border-color:#b74335}
 .juice-qty span{min-width:52px;text-align:center}
+.juice-order-control{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:4px 7px;border:1px solid rgba(24,57,76,.28);border-radius:8px;background:#fffaf0;color:#18394c;font-weight:800}
+.juice-order-control button{width:30px;height:30px;padding:0;border:0;border-radius:5px;background:#18394c;color:#fff7e8;font-size:18px;line-height:1;cursor:pointer}
+.juice-order-control button:hover{background:#b74335}
+.juice-order-control span{min-width:18px;text-align:center;font-size:13px}
+.role-student:has(.juice-page) .page{animation:none!important}
+@media (max-width:760px){.juice-order-control{min-height:40px}.juice-order-control button{width:28px;height:28px}.juice-card-art img{object-position:center center!important}}
 @keyframes juice-counter-roll{to{transform:translateX(-50%)}}
 @media (max-width:760px){
   .juice-page{min-height:calc(100dvh - 56px);padding:28px 14px calc(132px + var(--safe-b))}
