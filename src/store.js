@@ -123,7 +123,8 @@ export function previewDiscount(id) {
   const c = state.challenges[id];
   if (!c || c.used || !c.result) return 0;
   const score = Math.max(0, Math.min(1, Number(c.result.accuracy || 0)));
-  return Math.min(subtotal(), Math.round(cartCount() * 10 * score));
+  const allowance = cartCount() > 0 ? 10 + (cartCount() - 1) * 5 : 0;
+  return Math.min(subtotal(), Math.round(allowance * score));
 }
 
 // ---- Orders ---------------------------------------------------------------------------------------------

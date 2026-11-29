@@ -363,7 +363,8 @@ const discountNow = () => {
     const reward = state.cloudGame;
     if (!reward) return 0;
     const score = Math.max(0, Math.min(1, Number(reward.accuracy || 0)));
-    return Math.min(subtotal(), Math.round(cartCount() * 10 * score));
+    const allowance = cartCount() > 0 ? 10 + (cartCount() - 1) * 5 : 0;
+    return Math.min(subtotal(), Math.round(allowance * score));
   }
   const challengeId = state.challengeId;
   return challengeId ? previewDiscount(challengeId) : 0;
@@ -384,7 +385,7 @@ async function launchGame() {
     frame.querySelector('.game-back').remove();
     const scorePercent = Math.round(Number(state.cloudGame?.accuracy ?? result.accuracy ?? 0) * 100);
     const arrowPercent = (result.ringScores || []).map((ring, i) => `Arrow ${i + 1}: ${Math.round(Math.max(0, Math.min(5, Number(ring) || 0)) * 20)}%`).join(' · ');
-    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">${arrowPercent}<br>Combined score: ${scorePercent}% · ₹10 per item</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
+    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">${arrowPercent}<br>Combined score: ${scorePercent}% · Score-based discount applied</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
     frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); reviewModal(); });
   }, { targetSpeed: state.gameConfig.targetSpeed });
   layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; reviewModal(); });
