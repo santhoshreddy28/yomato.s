@@ -288,6 +288,8 @@ function pageContent() {
 function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
+  const activeMobileSection = document.querySelector('.mobile-section-nav .active');
+  if (activeMobileSection) requestAnimationFrame(() => activeMobileSection.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }));
   window.scrollTo(0, 0);
 }
 function refreshCart() {
