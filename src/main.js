@@ -347,11 +347,10 @@ const modalHead = t => `<div class="modal-head"><h2>${t}</h2><button class="clos
 /* ---------------- cart & checkout ---------------- */
 function checkoutModal() {
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
-  const previousScore = state.pendingGameReward ? Math.round(Number(state.pendingGameReward.scorePercent ?? Number(state.pendingGameReward.accuracy || 0) * 100)) : 0;
   const canPlayNow = state.gameConfig.enabled;
-  const playLabel = state.pendingGameReward ? `Play again · previous score ${previousScore}%` : !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Play for a surprise discount';
+  const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Play for a surprise discount';
   openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile)}<p class="audience-note full-width">Available only for BS-13 residents.</p>
-  <div class="field full-width">${state.pendingGameReward && canPlayNow ? `<p class="previous-reward-note">Previous score: ${previousScore}%. You can play again, or continue with that score.</p>` : ''}<button class="primary-btn full" type="submit" ${canPlayNow ? '' : 'disabled'}>${playLabel}</button><button class="secondary-btn full" type="button" data-action="skip-game">${state.pendingGameReward ? `Continue with previous score (${previousScore}%)` : 'Continue without playing'}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+  <div class="field full-width"><button class="primary-btn full" type="submit" ${canPlayNow ? '' : 'disabled'}>${playLabel}</button><button class="secondary-btn full" type="button" data-action="skip-game">Continue without playing</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
   const d = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
@@ -361,12 +360,12 @@ function readCheckout() {
 }
 const discountNow = () => {
   if (CLOUD) {
-    const reward = state.cloudGame || state.pendingGameReward;
+    const reward = state.cloudGame;
     if (!reward) return 0;
     const score = Math.max(0, Math.min(1, Number(reward.accuracy || 0)));
     return Math.min(subtotal(), cartCount() * 5, 25, Math.round(cartCount() * 5 * score));
   }
-  const challengeId = state.challengeId || state.pendingGameReward?.id;
+  const challengeId = state.challengeId;
   return challengeId ? previewDiscount(challengeId) : 0;
 };
 async function launchGame() {
@@ -421,7 +420,7 @@ async function submitOrder(btn) {
   if (CLOUD) {   // the server recomputes prices, stock, shift and discount; a retry with the same key returns the same order
     const label = btn.dataset.label;
     try {
-      await cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: state.checkout, challengeId: state.challengeId || state.pendingGameReward?.id || null });
+      await cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: state.checkout, challengeId: state.challengeId || null });
       state.cart = {}; state.challengeId = null; state.cloudGame = null; state.pendingGameReward = null; state.challengeMinDiscount = null; state.challengeMaxDiscount = null; state.checkoutKey = null; state.profile = { ...state.profile, ...state.checkout }; persist();
       lastSig = await cloud.refreshData(); state.placing = false; closeModal(); state.page = 'orders'; render(); showToast('Your meal is reserved. Thank you.');
     } catch (e) { state.placing = false; btn.disabled = false; btn.textContent = label; showToast(e.message); }

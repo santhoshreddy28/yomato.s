@@ -99,7 +99,7 @@ export const submitGame = (id, { shots, playMs, shotData }) => sb.rpc('submit_ga
 export async function placeOrder({ key, items, customer, challengeId }) {
   return fail(await sb.rpc('place_order', {
     p_key: key, p_items: items.map(({ id, qty }) => ({ id, qty })),
-    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, business: state.business || 'food', section: state.section || 'rice' }, p_challenge: challengeId || null,
+    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, business: state.business || 'food', section: state.section || 'rice' }, p_challenge: challengeId || '00000000-0000-0000-0000-000000000000',
   }));
 }
 
