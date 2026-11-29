@@ -348,10 +348,10 @@ const modalHead = t => `<div class="modal-head"><h2>${t}</h2><button class="clos
 function checkoutModal() {
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
   const previousScore = state.pendingGameReward ? Math.round(Number(state.pendingGameReward.scorePercent ?? Number(state.pendingGameReward.accuracy || 0) * 100)) : 0;
-  const canPlayNow = !state.gamePlayed && state.gameConfig.enabled;
-  const playLabel = state.pendingGameReward && !canPlayNow ? `Use previous game score · ${previousScore}%` : state.gamePlayed ? 'Your game chance has been used' : !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Play for a surprise discount';
+  const canPlayNow = state.gameConfig.enabled;
+  const playLabel = state.pendingGameReward ? `Play again · previous score ${previousScore}%` : !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Play for a surprise discount';
   openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile)}<p class="audience-note full-width">Available only for BS-13 residents.</p>
-  <div class="field full-width">${state.pendingGameReward && canPlayNow ? `<p class="previous-reward-note">Your previous game score (${previousScore}%) is saved. It will calculate a fresh item-based discount for this order.</p>` : ''}<button class="primary-btn full" type="submit" ${canPlayNow ? '' : 'disabled'}>${playLabel}</button><button class="secondary-btn full" type="button" data-action="skip-game">${state.pendingGameReward ? `Continue with previous game score (${previousScore}%)` : 'Continue without playing'}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+  <div class="field full-width">${state.pendingGameReward && canPlayNow ? `<p class="previous-reward-note">Previous score: ${previousScore}%. You can play again, or continue with that score.</p>` : ''}<button class="primary-btn full" type="submit" ${canPlayNow ? '' : 'disabled'}>${playLabel}</button><button class="secondary-btn full" type="button" data-action="skip-game">${state.pendingGameReward ? `Continue with previous score (${previousScore}%)` : 'Continue without playing'}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
   const d = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
@@ -364,13 +364,13 @@ const discountNow = () => {
     const reward = state.cloudGame || state.pendingGameReward;
     if (!reward) return 0;
     const score = Math.max(0, Math.min(1, Number(reward.accuracy || 0)));
-    return Math.min(subtotal(), cartCount() * 10, 30, Math.round(cartCount() * 10 * score));
+    return Math.min(subtotal(), cartCount() * 5, 25, Math.round(cartCount() * 5 * score));
   }
   const challengeId = state.challengeId || state.pendingGameReward?.id;
   return challengeId ? previewDiscount(challengeId) : 0;
 };
 async function launchGame() {
-  if (state.gamePlayed || !state.gameConfig.enabled) { showToast(state.gamePlayed ? 'You have already used your game chance.' : 'The game is temporarily unavailable.'); reviewModal(); return; }
+  if (!state.gameConfig.enabled) { showToast('The game is temporarily unavailable.'); reviewModal(); return; }
   closeModal(); state.cloudGame = null;
   if (CLOUD) { try { const challenge = await cloud.startGame(state.section); state.challengeId = challenge.id; state.challengeMinDiscount = Number(challenge.min_discount); state.challengeMaxDiscount = Number(challenge.max_discount); state.gamePlayed = true; state.gameConfig = { ...state.gameConfig, minDiscount: challenge.min_discount, maxDiscount: challenge.max_discount, targetSpeed: challenge.target_speed }; } catch (e) { showToast(e.message); if (/already used/i.test(e.message)) state.gamePlayed = true; reviewModal(); return; } } else { try { issueChallenge(); } catch (e) { showToast(e.message); reviewModal(); return; } }
   const layer = document.createElement('div'); layer.className = 'game-screen';
@@ -383,9 +383,8 @@ async function launchGame() {
     if (CLOUD) { try { const r = await cloud.submitGame(state.challengeId, result); state.cloudGame = r.hit == null ? null : { hit: r.hit, bullseye: r.bullseye, accuracy: r.accuracy, arrows: r.arrows, ringScores: result.ringScores, arrowRewards: (r.arrow_rewards || []).map(Number), discount: Number(r.reward_amount), minDiscount: state.challengeMinDiscount ?? state.gameConfig.minDiscount, maxDiscount: state.challengeMaxDiscount ?? state.gameConfig.maxDiscount }; } catch { state.cloudGame = null; } earned = discountNow(); }
     else earned = submitGameResult(state.challengeId, result);
     frame.querySelector('.game-back').remove();
-    const payouts = (state.cloudGame?.arrowRewards?.length ? state.cloudGame.arrowRewards : arrowRewardsForScores(result.ringScores, state.challengeMinDiscount ?? state.gameConfig.minDiscount, state.challengeMaxDiscount ?? state.gameConfig.maxDiscount));
-    const payoutLines = Array.from({ length: 4 }, (_, i) => `Arrow ${i + 1}: ${money2(payouts[i] || 0)}`).join(' · ');
-    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">${payoutLines}<br>Arrow payouts added to your reservation</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
+    const scorePercent = Math.round(Number(state.cloudGame?.accuracy ?? result.accuracy ?? 0) * 100);
+    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">Game score: ${scorePercent}% · ₹5 per item · maximum ₹25</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
     frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); reviewModal(); });
   }, { targetSpeed: state.gameConfig.targetSpeed });
   layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; reviewModal(); });

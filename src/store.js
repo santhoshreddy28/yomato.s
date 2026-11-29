@@ -101,7 +101,7 @@ export function isAvailable(item) { return item.available && (item.stock == null
 
 // ---- Game challenge ledger (trusted side) -------------------------------------------------------------
 export function issueChallenge() {
-  if (state.gamePlayed || !state.gameConfig.enabled) throw new Error(state.gamePlayed ? 'You have already used your game chance.' : 'The game is temporarily unavailable.');
+  if (!state.gameConfig.enabled) throw new Error('The game is temporarily unavailable.');
   const now = Date.now();
   for (const [k, c] of Object.entries(state.challenges)) if (now - c.issuedAt > 24 * 3600e3) delete state.challenges[k];
   const id = uid();
@@ -123,7 +123,7 @@ export function previewDiscount(id) {
   const c = state.challenges[id];
   if (!c || c.used || !c.result) return 0;
   const score = Math.max(0, Math.min(1, Number(c.result.accuracy || 0)));
-  return Math.min(subtotal(), cartCount() * 10, 30, Math.round(cartCount() * 10 * score));
+  return Math.min(subtotal(), cartCount() * 5, 25, Math.round(cartCount() * 5 * score));
 }
 
 // ---- Orders ---------------------------------------------------------------------------------------------
