@@ -125,7 +125,7 @@ setInterval(() => {
   el.textContent = hms(el.dataset.mode === 'next' ? nextBookingIn() : st.open ? st.closesIn : st.opensIn);
 }, 1000);
 function menuPage() {
-  if (state.section === 'juices') return juiceBakeryPage();
+  if (state.section === 'juices' || state.page === 'juices' || state.page === 'juice-menu') return juiceBakeryPage();
   const item = todayItem();
   if (!item || state.sections.find(s => s.section === state.section)?.enabled === false) {
     const foodOpen = state.section === 'rice' && state.sections.find(s => s.section === 'rice')?.enabled !== false;
