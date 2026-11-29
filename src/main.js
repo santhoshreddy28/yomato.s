@@ -111,7 +111,9 @@ setInterval(() => {
 function menuPage() {
   const item = todayItem();
   if (!item || state.sections.find(s => s.section === state.section)?.enabled === false) return `<section class="today closed"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)}</span></p><h1>This section is currently closed.</h1><p class="desc">Please check back when bookings open for ${sectionName(state.section).toLowerCase()}.</p></div></section>`;
-  if (item.stock === 0) return `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>Today · Fully booked</span></p><h1>All available plates have been booked.</h1><p class="desc">Thank you for your interest. The next booking window opens in:</p>${counterHTML(true)}</div></section>`;
+  if (item.stock === 0) return state.section === 'rice'
+    ? `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>Today · Fully booked</span></p><h1>All available plates have been booked.</h1><p class="desc">Thank you for your interest. The next booking window opens in:</p>${counterHTML(true)}</div></section>`
+    : `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)} · Sold out</span></p><h1>This item is sold out.</h1><p class="desc">Please check back when the section is updated.</p></div></section>`;
   state.cart = { [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
   return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
