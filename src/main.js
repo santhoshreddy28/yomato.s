@@ -439,7 +439,9 @@ function changeQty(id, d) {
   const item = findMenuItem(id); if (!item) return;
   const next = Math.min(maxQty(item), Math.max(0, (state.cart[id] || 0) + d));
   if (next) state.cart = { ...state.cart, [id]: next }; else { const cart = { ...state.cart }; delete cart[id]; state.cart = cart; }
-  persist(); refreshCart();
+  persist();
+  if (state.section === 'juices') { const scrollY = window.scrollY; render(); requestAnimationFrame(() => window.scrollTo(0, scrollY)); }
+  else refreshCart();
 }
 /** Runs a server action, then reloads data and redraws. Errors are shown and the screen is re-synced from the server. */
 async function run(fn, okMsg) {
