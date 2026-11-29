@@ -451,7 +451,9 @@ document.addEventListener('click', async e => {
     case 'nav': {
       const page = b.dataset.page;
       state.business = 'food';
-      state.section = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
+      const nextSection = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
+      if (nextSection !== state.section) state.cart = {};
+      state.section = nextSection;
       state.page = page; state.query = ''; render(); break;
     }
     case 'section-select': state.section = b.dataset.section; state.cart = {}; render(); break;
@@ -472,12 +474,12 @@ document.addEventListener('click', async e => {
     case 'juice-add': {
       const item = state.menu.find(x => x.id === id && (x.section || 'rice') === 'juices' && x.available && x.stock !== 0);
       if (!item) { showToast('This item is no longer available'); break; }
-      state.section = 'juices'; const next = Math.min(maxQty(item), (state.cart[item.id] || 0) + 1); state.cart = { ...state.cart, [item.id]: next }; persist(); const scrollY = window.scrollY; render(); requestAnimationFrame(() => window.scrollTo(0, scrollY)); showToast(`${item.name} added to basket`); break;
+      state.section = 'juices'; const juiceCart = Object.fromEntries(Object.entries(state.cart).filter(([cartId]) => state.menu.find(x => x.id === cartId)?.section === 'juices')); const next = Math.min(maxQty(item), (juiceCart[item.id] || 0) + 1); state.cart = { ...juiceCart, [item.id]: next }; persist(); const scrollY = window.scrollY; render(); requestAnimationFrame(() => window.scrollTo(0, scrollY)); showToast(`${item.name} added to basket`); break;
     }
     case 'juice-select': {
       const item = state.menu.find(x => x.id === id && (x.section || 'rice') === 'juices' && x.available && x.stock !== 0);
       if (!item) break;
-      state.section = 'juices'; const cart = { ...state.cart };
+      state.section = 'juices'; const cart = Object.fromEntries(Object.entries(state.cart).filter(([cartId]) => state.menu.find(x => x.id === cartId)?.section === 'juices'));
       if (cart[id]) delete cart[id]; else cart[id] = 1;
       state.cart = cart; persist(); render(); break;
     }
