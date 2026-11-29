@@ -52,7 +52,7 @@ for (const m of menu) { if (m.available) { if (live) m.available = false; live =
 
 export const state = {
   role: 'student', page: 'menu', menuTab: 'all', query: '', business: 'food', section: 'rice', ordersTab: 'food',
-  sections: saved.sections || [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }],
+  sections: saved.sections || [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }, { section: 'bakery', position: 4, discount_step: 10, order_step: 10, enabled: true }],
   menu, orders: saved.orders || [], cart: saved.cart || {},
   profile: saved.profile || { name: '', phone: '', block: 'A', floor: '1', room: '' },
   challenges: saved.challenges || {},

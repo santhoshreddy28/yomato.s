@@ -33,7 +33,7 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 
 /* ---------------- navigation ---------------- */
 const NAV = {
-  student: [['menu', 'Food', 'menu'], ['orders', 'My orders', 'orders']],
+  student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice', 'menu'], ['bakery', 'Bakery', 'menu'], ['orders', 'My orders', 'orders']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['menu-admin', 'Menu', 'menu'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Active', 'bike'], ['delivery-history', 'Completed', 'clock']],
 };
@@ -57,8 +57,8 @@ function mobileNav() {
 }
 function pageHead(title, sub = '', right = '') { return `<div class="page-head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`; }
 const empty = msg => `<div class="empty-state">${msg}</div>`;
-const sectionName = s => ({ rice: 'Rice', maggie: 'Maggie', juices: 'Juices' }[s] || s);
-const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }];
+const sectionName = s => ({ rice: 'Rice', maggie: 'Maggie', juices: 'Fresh juice', bakery: 'Bakery' }[s] || s);
+const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }, { section: 'bakery', position: 4, discount_step: 10, order_step: 10, enabled: true }];
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].filter(s => s.enabled !== false).sort((a, b) => a.position - b.position);
 const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
 const activeMenu = () => state.menu.filter(x => (x.section || 'rice') === state.section);
@@ -89,20 +89,19 @@ function orderBox(item) {
 // Live counter: ticks every second; the section re-renders only when a booking window opens or closes.
 let lastShiftKey = shiftState().key;
 setInterval(() => {
-  if (!CLOUD && syncGameCycle()) { lastShiftKey = shiftState().key; if (state.page === 'menu') refreshCart(); else render(); }
+  if (!CLOUD && syncGameCycle()) { lastShiftKey = shiftState().key; if (['menu', 'maggie', 'juices', 'bakery'].includes(state.page)) refreshCart(); else render(); }
   const el = document.getElementById('counter'); if (!el) return;
   const st = shiftState();
   if (st.key !== lastShiftKey) { lastShiftKey = st.key; refreshCart(); return; }
   el.textContent = hms(el.dataset.mode === 'next' ? nextBookingIn() : st.open ? st.closesIn : st.opensIn);
 }, 1000);
 function menuPage() {
-  const tabs = sectionTabs();
   const item = todayItem();
-  if (!item) return `${tabs}<section class="today closed"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)}</span></p><h1>We’re updating this section.</h1><p class="desc">Please check back soon while we prepare today’s ${sectionName(state.section).toLowerCase()} menu.</p></div></section>`;
+  if (!item) return `<section class="today closed"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)}</span></p><h1>We’re updating this section.</h1><p class="desc">Please check back soon while we prepare today’s ${sectionName(state.section).toLowerCase()} menu.</p></div></section>`;
   if (item.stock === 0) return `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>Today · Fully booked</span></p><h1>All available plates have been booked.</h1><p class="desc">Thank you for your interest. The next booking window opens in:</p>${counterHTML(true)}</div></section>`;
   state.cart = { [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
-  return `${tabs}<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
+  return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
   <div class="today-body"><p class="eyebrow"><span>Today’s meal · ${day}</span></p><h1>${esc(item.name)}</h1><p class="desc">${esc(item.desc)}</p><div class="orn" aria-hidden="true"><i></i></div>
   <div id="order-box">${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
 }
@@ -396,6 +395,7 @@ document.addEventListener('click', async e => {
     case 'nav': {
       const page = b.dataset.page;
       state.business = 'food';
+      state.section = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery' }[page] || state.section);
       state.page = page; state.query = ''; render(); break;
     }
     case 'section-select': state.section = b.dataset.section; state.cart = {}; render(); break;
