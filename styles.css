@@ -713,7 +713,7 @@ img[data-media].media-ready{opacity:1}
 
 /* Final presentation pass: keep the original card dimensions while making
    every image fully visible and the controls deliberately premium and quiet. */
-.juice-page .juice-card-art img{object-fit:contain!important;object-position:50% 50%!important;max-width:100%!important;max-height:100%!important;background:#161015!important}
+.juice-page .juice-card-art img{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;object-fit:contain!important;object-position:50% 50%!important;background:#161015!important}
 .juice-page .juice-filter,
 .juice-page .juice-order-control,
 .juice-page .juice-order-control button,
