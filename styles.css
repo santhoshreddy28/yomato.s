@@ -725,6 +725,16 @@ img[data-media].media-ready{opacity:1}
 .juice-page .juice-counter-marquee-track{animation-delay:var(--ticker-delay,0s)!important}
 .juice-page .juice-showcase-ticker-track{animation-duration:16s!important;animation-delay:var(--ticker-delay,0s)!important}
 
+/* Maggie add-on: make the ₹10 choice and live total unmistakable. */
+.maggie-option-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid rgba(239,194,75,.45);border-radius:7px;background:rgba(255,250,241,.72)}
+.maggie-option-wrap .option-check{display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink);font-weight:600}
+.maggie-option-wrap .option-check input{width:18px;height:18px;accent-color:#18394c}
+.maggie-option-wrap .option-check span{display:flex;flex-direction:column;gap:3px}
+.maggie-option-wrap .option-check b{color:#b74335;font-size:12px}
+.maggie-option-wrap .option-check small{color:var(--muted);font-size:11px;font-weight:400}
+.maggie-option-wrap #maggie-price-preview{font:500 25px/1 'Fraunces Variable',Georgia,serif;color:var(--ink);white-space:nowrap}
+@media (max-width:760px){.maggie-option-wrap{padding:10px 11px}.maggie-option-wrap #maggie-price-preview{font-size:22px}}
+
 
 /* The reference uses the cream paper tone across the entire viewport. */
 html:has(.juice-page),

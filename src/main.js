@@ -190,12 +190,12 @@ function studentOrders() {
   const mine = CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone);
   return `<div class="wrap">${pageHead('My orders', 'Your meals, from our kitchen to your door.')}${mine.length ? mine.map(o => orderCard(o, true).replace(/<\/div>$/, tracker(o) + '</div>')).join('') : empty('Your reservations will appear here.')}</div>`;
 }
-function fields(p, showMaggieOption = false) {
+function fields(p, showMaggieOption = false, maggieTotals = null) {
   return `<div class="field full-width"><label>Full name</label><input name="name" value="${esc(p.name)}" placeholder="Your name" autocomplete="name" required></div>
   <div class="field full-width"><label>Mobile number</label><input name="phone" value="${esc(p.phone)}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
   <div class="field"><label>Block</label><select name="block"><option value="A" ${p.block === 'A' ? 'selected' : ''}>Block A</option><option value="B" ${p.block === 'B' ? 'selected' : ''}>Block B</option></select></div>
   <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="Enter your room number" required></div>
-  ${showMaggieOption ? `<label class="field full-width option-check"><input type="checkbox" name="maggieVegetables" value="1" checked> <span>Add vegetables <small>(included)</small></span></label>` : ''}`;
+  ${showMaggieOption ? `<div class="field full-width maggie-option-wrap"><label class="option-check"><input type="checkbox" name="maggieVegetables" value="1" checked> <span>Add vegetables <b>+ ₹10</b><small>Fresh vegetables added to your Maggie</small></span></label><strong id="maggie-price-preview" data-with="${maggieTotals?.withVeg || 0}" data-without="${maggieTotals?.withoutVeg || 0}">${money(maggieTotals?.withVeg || 0)}</strong></div>` : ''}`;
 }
 /** Room 612 → floor 6, 1012 → floor 10, 1121 → floor 11. */
 const floorOf = room => Math.floor((parseInt(String(room).replace(/\D/g, ''), 10) || 0) / 100);
@@ -394,7 +394,8 @@ function checkoutModal() {
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
   const canPlayNow = state.gameConfig.enabled;
   const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Continue to booking confirmation';
-  openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile, state.section === 'maggie')}<p class="audience-note full-width">Available only for BS-13 residents.</p>
+  const maggieTotals = state.section === 'maggie' ? { withVeg: subtotal(), withoutVeg: Math.max(0, subtotal() - 10 * cartCount()) } : null;
+  openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile, state.section === 'maggie', maggieTotals)}<p class="audience-note full-width">Available only for BS-13 residents.</p>
   <div class="field full-width"><button class="primary-btn full" type="submit">${playLabel}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
@@ -606,6 +607,12 @@ document.addEventListener('change', e => {   // the photo picker lives inside a 
   const t = e.target; if (t.id !== 'photo-input') return;
   const f = t.files[0]; if (!f) return;
   readPhoto(f).then(({ url, blob }) => { pendingImage = url; pendingBlob = blob; document.getElementById('photo-preview').innerHTML = `<img src="${url}" alt="">`; }).catch(() => showToast('Could not read that image'));
+});
+document.addEventListener('change', e => {
+  if (e.target.name !== 'maggieVegetables') return;
+  const preview = document.querySelector('#maggie-price-preview');
+  if (!preview) return;
+  preview.textContent = money(e.target.checked ? preview.dataset.with : preview.dataset.without);
 });
 app.addEventListener('change', async e => {
   const t = e.target;
