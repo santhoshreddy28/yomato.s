@@ -635,7 +635,7 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 /* Final juice/bakery copy: keep the section English-only and avoid legacy pseudo-text. */
 .juice-page:after{content:"✳"!important;writing-mode:horizontal-tb!important}
 .juice-showcase:before{content:none!important}
-.juice-counter-marquee-track::after{content:"Fresh sips   ✳   Crunchy bites   ✳   Order your favourites   ✳   오늘도 맛있게   ✳"!important}
+.juice-counter-marquee-track::after{content:"Fresh sips   ✳   Crunchy bites   ✳   Order your favourites   ✳   오늘도 맛있게   ✳   సంతోషం   ✳"!important}
 
 /* Match the supplied reference card sequence and editorial card type. */
 .juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}

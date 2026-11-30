@@ -335,7 +335,7 @@ function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const juicePage = document.querySelector('.juice-page');
-  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Fresh juice and bakery message"><div class="juice-counter-marquee-track" ${tickerStyle(8.63)}><span>Fresh sips</span><i>✳</i><span>Crunchy bites</span><i>✳</i><span>Order your favourites</span><i>✳</i><span>오늘도 맛있게</span><i>✳</i></div></div>`);
+  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Fresh juice and bakery message"><div class="juice-counter-marquee-track" ${tickerStyle(8.63)}><span>Fresh sips</span><i>✳</i><span>Crunchy bites</span><i>✳</i><span>Order your favourites</span><i>✳</i><span>오늘도 맛있게</span><i>✳</i><span>సంతోషం</span><i>✳</i></div></div>`);
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');
