@@ -572,4 +572,11 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card-foot{margin-top:11px;padding-top:10px}
 .juice-page .juice-card-foot strong{font-size:21px!important}
 .juice-page .juice-order-control{min-height:36px!important;padding:3px 5px!important;gap:6px!important}.juice-page .juice-order-control button{width:27px!important;height:27px!important;font-size:16px!important}
-@media (max-width:760px){.juice-page .juice-card-art{height:175px!important}.juice-page .juice-card-body{min-height:148px!important;padding:12px!important}.juice-page .juice-card h3{font-size:20px!important}.juice-page .juice-card p{font-size:12px!important}.juice-page .juice-card-foot{margin-top:8px;padding-top:8px}}
+@media (max-width:760px){.juice-page .juice-card{width:min(100%,342px)!important;margin-inline:auto}.juice-page .juice-card-art{height:150px!important}.juice-page .juice-card-body{min-height:132px!important;padding:11px!important}.juice-page .juice-card h3{font-size:19px!important}.juice-page .juice-card p{font-size:11.5px!important}.juice-page .juice-card-foot{margin-top:7px;padding-top:7px}.juice-page .juice-card-foot strong{font-size:20px!important}}
+
+/* Softer premium lighting: a warm editorial glow and restrained surface highlights. */
+.juice-page{background-image:radial-gradient(ellipse at 24% 12%,rgba(255,255,255,.92),transparent 34%),radial-gradient(ellipse at 78% 44%,rgba(235,178,86,.13),transparent 36%),linear-gradient(180deg,rgba(255,255,255,.18),transparent 42%),radial-gradient(rgba(88,68,47,.04) .7px,transparent .7px)!important;background-size:auto,auto,auto,7px 7px!important}
+.juice-page .juice-hero-copy:before{content:"";position:absolute;left:-80px;top:-90px;width:310px;height:220px;z-index:-1;border-radius:50%;background:rgba(255,255,255,.46);filter:blur(28px);pointer-events:none}
+.juice-page .juice-showcase:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 34%,rgba(0,0,0,.13));mix-blend-mode:screen}
+.juice-page .juice-card{position:relative;box-shadow:0 12px 30px rgba(72,51,35,.11),inset 0 1px 0 rgba(255,255,255,.42)!important}
+.juice-page .juice-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 28%,transparent 72%,rgba(105,67,34,.05))}
