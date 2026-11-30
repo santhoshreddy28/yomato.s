@@ -643,6 +643,16 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card:nth-child(10n+8){background:#fffaf1!important}
 .juice-page .juice-card:nth-child(10n+9){background:#f2c1ad!important}
 .juice-page .juice-card:nth-child(10n){background:#f5d978!important}
+
+/* The reference uses the cream paper tone across the entire viewport. */
+html:has(.juice-page),
+body:has(.juice-page),
+#app:has(.juice-page),
+.role-student:has(.juice-page){
+  background-color:#f5efe4!important;
+  background-image:radial-gradient(rgba(88,68,47,.055) .7px,transparent .7px)!important;
+  background-size:7px 7px!important
+}
 .juice-page .juice-card h3{font-weight:500!important;letter-spacing:-.025em!important}
 
 /* Keep the reference hierarchy: display serif for headlines, humanist sans
