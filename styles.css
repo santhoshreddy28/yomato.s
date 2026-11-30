@@ -563,3 +563,13 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-showcase-ticker{background:linear-gradient(180deg,#f6d979,#eec55e)!important;box-shadow:0 4px 12px rgba(145,96,27,.12),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(138,86,24,.2)}
 .juice-page .juice-card{box-shadow:0 10px 26px rgba(75,54,36,.09),inset 0 1px 0 rgba(255,255,255,.35)!important}
 .juice-page .juice-card-art{box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+
+/* Compact small-to-medium product cards. */
+.juice-page .juice-card-art{height:185px!important}
+.juice-page .juice-card-body{min-height:172px!important;padding:14px 15px 15px!important}
+.juice-page .juice-card h3{font-size:22px!important}
+.juice-page .juice-card p{font-size:12.5px!important;min-height:28px!important}
+.juice-page .juice-card-foot{margin-top:11px;padding-top:10px}
+.juice-page .juice-card-foot strong{font-size:21px!important}
+.juice-page .juice-order-control{min-height:36px!important;padding:3px 5px!important;gap:6px!important}.juice-page .juice-order-control button{width:27px!important;height:27px!important;font-size:16px!important}
+@media (max-width:760px){.juice-page .juice-card-art{height:190px!important}.juice-page .juice-card-body{min-height:160px!important;padding:13px!important}.juice-page .juice-card h3{font-size:21px!important}}
