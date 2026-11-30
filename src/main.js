@@ -402,12 +402,20 @@ function bookingConfirmationModal() {
   openModal(`${modalHead('Confirm your booking details')}<div class="booking-lock-box"><strong>Please verify your details before continuing.</strong><div class="booking-lock-details"><span>${esc(customer.name || '')}</span><span>Block ${esc(customer.block || '')} · Room ${esc(customer.room || '')}</span><span>${esc(customer.phone || '')}</span></div></div><div class="field full-width"><button class="primary-btn full" data-action="confirm-booking-warning">Confirm booking</button><button class="secondary-btn full" data-action="back-to-checkout">Go back</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function bookingWarningModal() {
-  openModal(`${modalHead('Important booking notice')}<div class="booking-lock-box"><strong>Sorry, there is no cancellation after booking.</strong><p>Once you continue, this order is locked. You can play the game once for a surprise discount, and the order will be submitted after the game.</p></div><div class="field full-width"><button class="primary-btn full" data-action="confirm-booking">I understand &amp; play game</button><button class="secondary-btn full" data-action="back-to-checkout">Go back</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+  openModal(`${modalHead('Important booking notice')}<div class="booking-lock-box"><strong>Sorry, there is no cancellation after booking.</strong><p>Once you continue, this order is locked. Do you want to continue?</p></div><div class="field full-width"><button class="primary-btn full" data-action="booking-warning-yes">Yes, confirm</button><button class="secondary-btn full" data-action="back-to-checkout">No, go back</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+}
+function gameChoiceModal() {
+  openModal(`${modalHead('Play for a surprise discount?')}<div class="booking-lock-box"><strong>Your booking is confirmed.</strong><p>Choose whether you want to play the game. If you choose No, the order will be confirmed immediately without a game discount.</p></div><div class="field full-width"><button class="primary-btn full" data-action="play-game-yes">Yes, play the game</button><button class="secondary-btn full" data-action="play-game-no">No, confirm order</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+}
+function confirmOrderAutomatically() {
+  finalOrderModal();
+  const button = document.querySelector('#place-order');
+  if (button) submitOrder(button);
 }
 async function launchGame() {
-  if (!state.gameConfig.enabled) { showToast('The game is temporarily unavailable.'); finalOrderModal(); return; }
+  if (!state.gameConfig.enabled) { showToast('The game is temporarily unavailable.'); confirmOrderAutomatically(); return; }
   closeModal(); state.cloudGame = null;
-  if (CLOUD) { try { const challenge = await cloud.startGame(state.section); state.challengeId = challenge.id; state.challengeMinDiscount = Number(challenge.min_discount); state.challengeMaxDiscount = Number(challenge.max_discount); state.gamePlayed = true; state.gameConfig = { ...state.gameConfig, minDiscount: challenge.min_discount, maxDiscount: challenge.max_discount, targetSpeed: challenge.target_speed }; } catch (e) { showToast(e.message); if (/already used/i.test(e.message)) state.gamePlayed = true; finalOrderModal(); return; } } else { try { issueChallenge(); } catch (e) { showToast(e.message); finalOrderModal(); return; } }
+  if (CLOUD) { try { const challenge = await cloud.startGame(state.section); state.challengeId = challenge.id; state.challengeMinDiscount = Number(challenge.min_discount); state.challengeMaxDiscount = Number(challenge.max_discount); state.gamePlayed = true; state.gameConfig = { ...state.gameConfig, minDiscount: challenge.min_discount, maxDiscount: challenge.max_discount, targetSpeed: challenge.target_speed }; } catch (e) { showToast(e.message); if (/already used/i.test(e.message)) state.gamePlayed = true; confirmOrderAutomatically(); return; } } else { try { issueChallenge(); } catch (e) { showToast(e.message); confirmOrderAutomatically(); return; } }
   const layer = document.createElement('div'); layer.className = 'game-screen';
   layer.innerHTML = `<div class="game-frame"><div class="game-stage"></div><button class="game-back" aria-label="Exit game">${ico('back')}</button></div>`;
   document.body.append(layer);
@@ -421,9 +429,9 @@ async function launchGame() {
     const scorePercent = Math.round(Number(state.cloudGame?.accuracy ?? result.accuracy ?? 0) * 100);
     const arrowPercent = (result.ringScores || []).map((ring, i) => `Arrow ${i + 1}: ${Math.round(Math.max(0, Math.min(5, Number(ring) || 0)) * 20)}%`).join(' · ');
     frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">${arrowPercent}<br>Combined score: ${scorePercent}% · Score-based discount applied</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
-    frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); finalOrderModal(); });
+    frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); confirmOrderAutomatically(); });
   }, { targetSpeed: state.gameConfig.targetSpeed });
-  layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; finalOrderModal(); });
+  layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; confirmOrderAutomatically(); });
 }
 function launchTrialGame() {
   const config = { ...state.gameConfig };
@@ -544,7 +552,9 @@ document.addEventListener('click', async e => {
       state.cart = cart; persist(); render(); break;
     }
     case 'checkout': if (state.section === 'rice' && !bookingShift()) { showToast('Booking is closed right now'); refreshCart(); break; } closeModal(); checkoutModal(); break;
-    case 'confirm-booking': closeModal(); state.bookingConfirmed = true; launchGame(); break;
+    case 'booking-warning-yes': closeModal(); state.bookingConfirmed = true; gameChoiceModal(); break;
+    case 'play-game-yes': closeModal(); launchGame(); break;
+    case 'play-game-no': closeModal(); confirmOrderAutomatically(); break;
     case 'confirm-booking-warning': closeModal(); bookingWarningModal(); break;
     case 'back-to-checkout': closeModal(); checkoutModal(); break;
     case 'place-order': submitOrder(b); break;
@@ -629,7 +639,7 @@ function studentStartupError(message) {
 }
 function studentStartupSplash() {
   startupSplashStartedAt = performance.now();
-  app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="startup-splash-card"><div class="startup-house" aria-hidden="true">⌂</div><span class="startup-kicker">Fresh juice · Bakery</span><h1>Fresh sips<br><em>are joining Yomato.</em></h1><p>오늘의 작은 행복 · A little happiness is on the way.</p><small>Play the game to claim a discount.</small><div class="startup-loading-pill"><i aria-hidden="true"></i><span>Preparing your menu</span></div></div></div>`;
+  app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="startup-splash-card"><div class="startup-house" aria-hidden="true"><img src="./images/juices/juice-temple-bg.jpg" alt="Yomato house"></div><span class="startup-kicker">Fresh juice · Bakery</span><h1>Fresh sips<br><em>are joining Yomato.</em></h1><p>오늘의 작은 행복 · A little happiness is on the way.</p><small>Play the game to claim a discount.</small><div class="startup-loading-pill"><i aria-hidden="true"></i><span>Preparing your menu</span></div></div></div>`;
 }
 function authScreen() {
   const staff = PORTAL !== 'student', su = !staff && authMode === 'signup';
