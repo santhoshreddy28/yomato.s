@@ -735,6 +735,11 @@ img[data-media].media-ready{opacity:1}
 .maggie-option-wrap #maggie-price-preview{font:500 25px/1 'Fraunces Variable',Georgia,serif;color:var(--ink);white-space:nowrap}
 @media (max-width:760px){.maggie-option-wrap{padding:10px 11px}.maggie-option-wrap #maggie-price-preview{font-size:22px}}
 
+/* Booking modal action: premium, compact corners instead of a full pill. */
+.role-student .modal .primary-btn{min-height:52px;border-radius:10px!important;padding:14px 18px;letter-spacing:.1px;box-shadow:0 10px 22px rgba(12,36,29,.16)}
+.role-student .modal .primary-btn:hover{transform:translateY(-1px);box-shadow:0 13px 26px rgba(12,36,29,.22)}
+.role-student .modal .primary-btn:active{transform:translateY(0) scale(.99)}
+
 
 /* The reference uses the cream paper tone across the entire viewport. */
 html:has(.juice-page),
