@@ -188,7 +188,7 @@ function tracker(o) {
 }
 function studentOrders() {
   const mine = CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone);
-  return `<div class="wrap">${pageHead('My orders', 'Your meals, from our kitchen to your door.')}${mine.length ? mine.map(o => orderCard(o, true).replace(/<\/div>$/, tracker(o) + '</div>')).join('') : empty('Your reservations will appear here.')}</div>`;
+  return `<div class="wrap">${pageHead('My orders', 'Your meals, from our kitchen to your door.')}${mine.length ? mine.map(o => orderCard(o, false).replace(/<\/div>$/, tracker(o) + '</div>')).join('') : empty('Your reservations will appear here.')}</div>`;
 }
 function fields(p, showMaggieOption = false, maggieTotals = null) {
   return `<div class="field full-width"><label>Full name</label><input name="name" value="${esc(p.name)}" placeholder="Your name" autocomplete="name" required></div>
@@ -512,7 +512,7 @@ function changeQty(id, d) {
   const next = Math.min(maxQty(item), Math.max(0, (state.cart[id] || 0) + d));
   if (next) state.cart = { ...state.cart, [id]: next }; else { const cart = { ...state.cart }; delete cart[id]; state.cart = cart; }
   persist();
-  if (state.section === 'juices') { const scrollY = window.scrollY; render(); requestAnimationFrame(() => window.scrollTo(0, scrollY)); }
+  if (state.section === 'juices') { const scrollY = window.scrollY; const selectedFilter = juiceFilter; render(); requestAnimationFrame(() => { window.scrollTo(0, scrollY); filterJuiceCatalog(selectedFilter); }); }
   else refreshCart();
 }
 /** Runs a server action, then reloads data and redraws. Errors are shown and the screen is re-synced from the server. */
