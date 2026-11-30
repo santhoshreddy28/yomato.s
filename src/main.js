@@ -335,7 +335,7 @@ function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const juicePage = document.querySelector('.juice-page');
-  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Fresh juice and bakery message"><div class="juice-counter-marquee-track" ${tickerStyle(8.63)}><span>స్వాగతం</span><i>✳</i><span>Fresh sips</span><i>✳</i><span>Crunchy bites</span><i>✳</i><span>Order your favourites</span><i>✳</i><span>오늘도 맛있게</span><i>✳</i><span>శుభదినం</span><i>✳</i></div></div>`);
+  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Fresh juice and bakery message"><div class="juice-counter-marquee-track" ${tickerStyle(14.12)}><span>HAPPINESS</span><i>✳</i><span>FRESH SIPS &amp; CRUNCHY BITES</span><i>✳</i><span>좋은 하루 보내세요 · HAVE A LOVELY DAY</span><i>✳</i><span>MADE FOR YOUR BREAK</span><i>✳</i><span>YOMATO LITTLE JOYS</span><i>✳</i><span>오늘의 작은 행복 · LITTLE HAPPINESS</span><i>✳</i><span>FRESH SIPS &amp; CRUNCHY BITES</span><i>✳</i><span>좋은 하루 보내세요 · HAVE A LOVELY DAY</span><i>✳</i><span>MADE FOR YOUR BREAK</span><i>✳</i></div></div>`);
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');

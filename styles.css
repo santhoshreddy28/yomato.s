@@ -635,7 +635,7 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 /* Final juice/bakery copy: keep the section English-only and avoid legacy pseudo-text. */
 .juice-page:after{content:"✳"!important;writing-mode:horizontal-tb!important}
 .juice-showcase:before{content:none!important}
-.juice-counter-marquee-track::after{content:"స్వాగతం   ✳   Fresh sips   ✳   Crunchy bites   ✳   Order your favourites   ✳   오늘도 맛있게   ✳   శుభదినం   ✳"!important}
+.juice-counter-marquee-track::after{content:"HAPPINESS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   좋은 하루 보내세요 · HAVE A LOVELY DAY   ✳   MADE FOR YOUR BREAK   ✳   YOMATO LITTLE JOYS   ✳   오늘의 작은 행복 · LITTLE HAPPINESS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   좋은 하루 보내세요 · HAVE A LOVELY DAY   ✳   MADE FOR YOUR BREAK   ✳"!important}
 
 /* Match the supplied reference card sequence and editorial card type. */
 .juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}
@@ -721,7 +721,7 @@ img[data-media].media-ready{opacity:1}
 .juice-page .juice-counter-marquee-track,
 .juice-page .juice-showcase-ticker-track,
 .development-notice-track .notice-unit{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
-.juice-page .juice-counter-marquee-track{animation-duration:8.63s!important}
+.juice-page .juice-counter-marquee-track{animation-duration:14.12s!important}
 .juice-page .juice-counter-marquee-track{animation-delay:var(--ticker-delay,0s)!important}
 .juice-page .juice-showcase-ticker-track{animation-duration:16s!important;animation-delay:var(--ticker-delay,0s)!important}
 
