@@ -489,3 +489,12 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-order-control{box-shadow:0 2px 0 rgba(24,57,76,.08);transition:box-shadow .2s ease,transform .2s ease}.juice-page .juice-order-control:focus-within{box-shadow:0 0 0 3px rgba(217,77,62,.16)}
 .mobile-section-nav{scroll-behavior:smooth;scroll-snap-type:x proximity}.mobile-section-nav button{scroll-snap-align:center;transition:background-color .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}.mobile-section-nav button:active{transform:scale(.97)}
 @media (max-width:760px){.juice-page .juice-card-body{min-height:176px}.juice-page .juice-card h3{font-size:22px!important}.juice-page .juice-card p{font-size:13px!important}.juice-page .juice-hero-copy h1{letter-spacing:-1.4px!important}}
+
+/* Match the reference composition: generous top breathing room, a wider
+   editorial copy block, and compact squared feature chips. */
+.juice-page{padding-top:118px!important}
+.juice-page .juice-hero-copy{max-width:760px!important}
+.juice-page .juice-hero-copy p{max-width:620px!important;white-space:nowrap}
+.juice-page .juice-hero-tags{gap:10px;margin-top:25px}
+.juice-page .juice-hero-tags span{border-radius:4px!important;padding:10px 16px!important}
+@media (max-width:760px){.juice-page{padding-top:58px!important}.juice-page .juice-hero-copy p{white-space:normal;max-width:100%!important}.juice-page .juice-hero-tags span{padding:9px 12px!important}}
