@@ -635,7 +635,7 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 /* Final juice/bakery copy: keep the section English-only and avoid legacy pseudo-text. */
 .juice-page:after{content:"✳"!important;writing-mode:horizontal-tb!important}
 .juice-showcase:before{content:none!important}
-.juice-counter-marquee-track::after{content:"HAVE A LOVELY DAY   ✳   ENJOY YOUR BREAK   ✳   YOMATO LITTLE JOYS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   오늘의 작은 행복 · LITTLE HAPPINESS   ✳   좋은 하루 보내세요   ✳"!important}
+.juice-counter-marquee-track::after{content:"HAVE A LOVELY DAY   ✳   ENJOY YOUR BREAK   ✳   YOMATO LITTLE JOYS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   오늘의 작은 행복   ✳"!important}
 
 /* Match the supplied reference card sequence and editorial card type. */
 .juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}
@@ -713,7 +713,7 @@ img[data-media].media-ready{opacity:1}
 
 /* Final presentation pass: keep the original card dimensions while making
    every image fully visible and the controls deliberately premium and quiet. */
-.juice-page .juice-card-art img{object-fit:contain!important;object-position:50% 50%!important}
+.juice-page .juice-card-art img{object-fit:contain!important;object-position:50% 50%!important;max-width:100%!important;max-height:100%!important;background:#161015!important}
 .juice-page .juice-filter,
 .juice-page .juice-order-control,
 .juice-page .juice-order-control button,
