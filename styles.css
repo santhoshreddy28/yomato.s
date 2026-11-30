@@ -701,7 +701,7 @@ img[data-media].media-ready{opacity:1}
 .juice-page .juice-card-art{display:grid!important;place-items:center!important;background:#161015!important;contain:layout paint}
 .juice-page .juice-card-art img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:50% 50%!important;margin:0!important;transform:none!important}
 .juice-page .juice-card-art .stock-warning{position:absolute;right:12px;bottom:12px;z-index:3;margin:0;padding:5px 8px;border-radius:6px;background:#fffaf1;color:#a8342e;font:800 10px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:.04em}
-@media (max-width:760px){.juice-page .juice-card-art{height:170px!important}.juice-page .juice-card-art img{object-position:center center!important}.juice-page .juice-card-body{min-height:150px!important}}
+@media (max-width:760px){.juice-page .juice-card-art img{object-position:center center!important}}
 
 /* Launch notice: one consistent typeface and a seamless 1.5x continuous loop. */
 .development-notice-track{gap:0!important;padding-left:0!important;animation-duration:12.45s!important;animation-timing-function:linear!important;will-change:transform}
@@ -709,6 +709,19 @@ img[data-media].media-ready{opacity:1}
 .development-notice-track .notice-unit span,.development-notice-track .notice-unit strong,.development-notice-track .notice-unit b{font:inherit!important;color:#fff4e2!important;letter-spacing:.02em!important}
 .development-notice-track .notice-unit b{color:#f2cb62!important}
 @media (max-width:760px){.development-notice-track .notice-unit{gap:12px;padding-right:12px;font-size:10px!important}}
+
+/* Final presentation pass: keep the original card dimensions while making
+   every image fully visible and the controls deliberately premium and quiet. */
+.juice-page .juice-card-art img{object-fit:contain!important;object-position:50% 50%!important}
+.juice-page .juice-filter,
+.juice-page .juice-order-control,
+.juice-page .juice-order-control button,
+.juice-page .juice-book-btn{border-radius:6px!important}
+.juice-page .juice-counter-marquee-track,
+.juice-page .juice-showcase-ticker-track,
+.development-notice-track .notice-unit{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
+.juice-page .juice-counter-marquee-track{animation-duration:8.63s!important}
+.juice-page .juice-showcase-ticker-track{animation-duration:16s!important}
 
 
 /* The reference uses the cream paper tone across the entire viewport. */
