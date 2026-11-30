@@ -376,9 +376,9 @@ const modalHead = t => `<div class="modal-head"><h2>${t}</h2><button class="clos
 function checkoutModal() {
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
   const canPlayNow = state.gameConfig.enabled;
-  const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Play for a surprise discount';
+  const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Continue to booking confirmation';
   openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile)}<p class="audience-note full-width">Available only for BS-13 residents.</p>
-  <div class="field full-width"><button class="primary-btn full" type="submit" ${canPlayNow ? '' : 'disabled'}>${playLabel}</button><button class="secondary-btn full" type="button" data-action="skip-game">Continue without playing</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+  <div class="field full-width"><button class="primary-btn full" type="submit">${playLabel}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
   const d = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
@@ -397,10 +397,17 @@ const discountNow = () => {
   const challengeId = state.challengeId;
   return challengeId ? previewDiscount(challengeId) : 0;
 };
+function bookingConfirmationModal() {
+  const customer = state.checkout || {};
+  openModal(`${modalHead('Confirm your booking details')}<div class="booking-lock-box"><strong>Please verify your details before continuing.</strong><div class="booking-lock-details"><span>${esc(customer.name || '')}</span><span>Block ${esc(customer.block || '')} · Room ${esc(customer.room || '')}</span><span>${esc(customer.phone || '')}</span></div></div><div class="field full-width"><button class="primary-btn full" data-action="confirm-booking-warning">Confirm booking</button><button class="secondary-btn full" data-action="back-to-checkout">Go back</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+}
+function bookingWarningModal() {
+  openModal(`${modalHead('Important booking notice')}<div class="booking-lock-box"><strong>Sorry, there is no cancellation after booking.</strong><p>Once you continue, this order is locked. You can play the game once for a surprise discount, and the order will be submitted after the game.</p></div><div class="field full-width"><button class="primary-btn full" data-action="confirm-booking">I understand &amp; play game</button><button class="secondary-btn full" data-action="back-to-checkout">Go back</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
+}
 async function launchGame() {
-  if (!state.gameConfig.enabled) { showToast('The game is temporarily unavailable.'); reviewModal(); return; }
+  if (!state.gameConfig.enabled) { showToast('The game is temporarily unavailable.'); finalOrderModal(); return; }
   closeModal(); state.cloudGame = null;
-  if (CLOUD) { try { const challenge = await cloud.startGame(state.section); state.challengeId = challenge.id; state.challengeMinDiscount = Number(challenge.min_discount); state.challengeMaxDiscount = Number(challenge.max_discount); state.gamePlayed = true; state.gameConfig = { ...state.gameConfig, minDiscount: challenge.min_discount, maxDiscount: challenge.max_discount, targetSpeed: challenge.target_speed }; } catch (e) { showToast(e.message); if (/already used/i.test(e.message)) state.gamePlayed = true; reviewModal(); return; } } else { try { issueChallenge(); } catch (e) { showToast(e.message); reviewModal(); return; } }
+  if (CLOUD) { try { const challenge = await cloud.startGame(state.section); state.challengeId = challenge.id; state.challengeMinDiscount = Number(challenge.min_discount); state.challengeMaxDiscount = Number(challenge.max_discount); state.gamePlayed = true; state.gameConfig = { ...state.gameConfig, minDiscount: challenge.min_discount, maxDiscount: challenge.max_discount, targetSpeed: challenge.target_speed }; } catch (e) { showToast(e.message); if (/already used/i.test(e.message)) state.gamePlayed = true; finalOrderModal(); return; } } else { try { issueChallenge(); } catch (e) { showToast(e.message); finalOrderModal(); return; } }
   const layer = document.createElement('div'); layer.className = 'game-screen';
   layer.innerHTML = `<div class="game-frame"><div class="game-stage"></div><button class="game-back" aria-label="Exit game">${ico('back')}</button></div>`;
   document.body.append(layer);
@@ -414,9 +421,9 @@ async function launchGame() {
     const scorePercent = Math.round(Number(state.cloudGame?.accuracy ?? result.accuracy ?? 0) * 100);
     const arrowPercent = (result.ringScores || []).map((ring, i) => `Arrow ${i + 1}: ${Math.round(Math.max(0, Math.min(5, Number(ring) || 0)) * 20)}%`).join(' · ');
     frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">${arrowPercent}<br>Combined score: ${scorePercent}% · Score-based discount applied</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
-    frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); reviewModal(); });
+    frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); finalOrderModal(); });
   }, { targetSpeed: state.gameConfig.targetSpeed });
-  layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; reviewModal(); });
+  layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; finalOrderModal(); });
 }
 function launchTrialGame() {
   const config = { ...state.gameConfig };
@@ -443,6 +450,16 @@ function reviewModal() {
   <div class="summary-line"><span>Discount</span><strong class="accent">−${money(discount)}</strong></div>
   <div class="summary-line total"><span>Total</span><strong>${money(total - discount)}</strong></div>
   <button class="primary-btn full" id="place-order" data-action="place-order" data-label="${actionLabel} · ${money(total - discount)}">${actionLabel} · ${money(total - discount)}</button><p class="footer-note">Payment is settled directly with the hostel kitchen.</p>`, state.section === 'juices' ? 'juice-review' : 'review');
+}
+function finalOrderModal() {
+  const total = subtotal(), discount = discountNow();
+  const actionLabel = 'Confirm booking';
+  openModal(`${modalHead('Booking ready')}<div class="review-lines">${cartEntries().map(({ item, qty }) => `<div class="cart-row"><strong>${qty} × ${esc(item.name)}</strong><b>${money(qty * item.price)}</b></div>`).join('')}</div>
+  <div class="summary-line"><span>Subtotal</span><strong>${money(total)}</strong></div>
+  <div class="summary-line"><span>Game discount</span><strong class="accent">−${money(discount)}</strong></div>
+  <div class="summary-line total"><span>Amount to pay</span><strong>${money(total - discount)}</strong></div>
+  <p class="booking-final-note">This booking is locked and cannot be cancelled.</p>
+  <button class="primary-btn full" id="place-order" data-action="place-order" data-label="${actionLabel} · ${money(total - discount)}">${actionLabel} · ${money(total - discount)}</button>`, state.section === 'juices' ? 'juice-review' : 'review');
 }
 async function submitOrder(btn) {
   if (state.placing) return;
@@ -527,7 +544,9 @@ document.addEventListener('click', async e => {
       state.cart = cart; persist(); render(); break;
     }
     case 'checkout': if (state.section === 'rice' && !bookingShift()) { showToast('Booking is closed right now'); refreshCart(); break; } closeModal(); checkoutModal(); break;
-    case 'skip-game': if (readCheckout()) { state.challengeId = null; state.cloudGame = null; reviewModal(); } break;
+    case 'confirm-booking': closeModal(); state.bookingConfirmed = true; launchGame(); break;
+    case 'confirm-booking-warning': closeModal(); bookingWarningModal(); break;
+    case 'back-to-checkout': closeModal(); checkoutModal(); break;
     case 'place-order': submitOrder(b); break;
     case 'trial-game': if (PORTAL_ROLE === 'admin') launchTrialGame(); break;
     case 'replay-all-students': if (PORTAL_ROLE === 'admin') { if (CLOUD) run(() => cloud.grantGameReplayAll(), count => count ? `Another chance granted to ${count} student${count === 1 ? '' : 's'}` : 'No played students need another chance'); else showToast('Student game access requires the connected portal.'); } break;
@@ -571,7 +590,7 @@ app.addEventListener('change', async e => {
 });
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f).entries());
-  if (f.id === 'checkout-form') { if (readCheckout()) launchGame(); }
+  if (f.id === 'checkout-form') { if (readCheckout()) bookingConfirmationModal(); }
   else if (f.id === 'food-form') {
     const data = { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))), section: state.section };
     const editing = f.dataset.id, photo = pendingImage === undefined ? undefined : (pendingImage === null ? null : pendingBlob);
