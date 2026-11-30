@@ -705,6 +705,7 @@ img[data-media].media-ready{opacity:1}
 
 /* Launch notice: one consistent typeface and a seamless 1.5x continuous loop. */
 .development-notice-track{gap:0!important;padding-left:0!important;animation-duration:12.45s!important;animation-timing-function:linear!important;will-change:transform}
+.development-notice-track{animation-delay:var(--ticker-delay,0s)!important}
 .development-notice-track .notice-unit{display:flex;align-items:center;gap:18px;flex:none;padding-right:18px;white-space:nowrap;font:700 12px/1.35 'DM Sans Variable','DM Sans',Arial,sans-serif!important}
 .development-notice-track .notice-unit span,.development-notice-track .notice-unit strong,.development-notice-track .notice-unit b{font:inherit!important;color:#fff4e2!important;letter-spacing:.02em!important}
 .development-notice-track .notice-unit b{color:#f2cb62!important}
@@ -721,7 +722,8 @@ img[data-media].media-ready{opacity:1}
 .juice-page .juice-showcase-ticker-track,
 .development-notice-track .notice-unit{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
 .juice-page .juice-counter-marquee-track{animation-duration:8.63s!important}
-.juice-page .juice-showcase-ticker-track{animation-duration:16s!important}
+.juice-page .juice-counter-marquee-track{animation-delay:var(--ticker-delay,0s)!important}
+.juice-page .juice-showcase-ticker-track{animation-duration:16s!important;animation-delay:var(--ticker-delay,0s)!important}
 
 
 /* The reference uses the cream paper tone across the entire viewport. */
