@@ -40,8 +40,7 @@ const juiceArtwork = name => {
   if (n.includes('butterscotch')) return 'generated/butterscotch-coffee.jpg';
   if (n.includes('hazelnut')) return 'generated/hazelnut-coffee.jpg';
   if (n.includes('vanilla') && n.includes('coffee')) return 'generated/vanilla-coffee.jpg';
-  if (n.includes('black coffee')) return 'generated/black-coffee.png';
-  if (n.includes('classic') && n.includes('coffee')) return 'generated/classic-coffee.jpg';
+  if (n.includes('black coffee') || (n.includes('classic') && n.includes('coffee'))) return 'generated/black-coffee.png';
   if (n.includes('cold coffee')) return 'generated/cold-coffee.jpg';
   return null;
 };
