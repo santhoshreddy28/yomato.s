@@ -91,7 +91,12 @@ const activeOrders = () => state.orders.filter(o => (o.business || 'food') === s
 /* ---------------- student ---------------- */
 const imgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : IMG_BASE + im);
 const JUICE_IMG_BASE = ROOT + 'images/juices/';
-const juiceImgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : JUICE_IMG_BASE + im);
+const juiceImgSrc = im => {
+  if (/^(data:|https?:|blob:)/.test(im || '')) return im;
+  const raw = String(im || '');
+  const relative = raw.replace(/^.*?generated\//i, 'generated/').replace(/\.png$/i, '.jpg');
+  return JUICE_IMG_BASE + relative;
+};
 function photo(item) {
   return item.image
     ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" decoding="async" fetchpriority="high">`
