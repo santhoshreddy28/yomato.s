@@ -588,3 +588,16 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-kicker,.juice-page .juice-hero-tags span,.juice-page .juice-showcase-ticker,.juice-page .juice-note{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
 .juice-page .juice-toolbar h2,.juice-page .juice-showcase-card strong{font-family:'DM Serif Display'!important;font-weight:400!important}
 .juice-page .juice-card h3,.juice-page .juice-card-foot strong{font-family:'DM Serif Display'!important;font-weight:400!important}
+
+/* Final editorial type system from the supplied specification. */
+.juice-page .juice-hero-copy h1,.juice-page .juice-showcase-card strong,.juice-page .juice-toolbar h2,.juice-page .juice-card h3,.juice-page .juice-card-foot strong{font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;font-weight:700!important;letter-spacing:-.045em!important}
+.juice-page .juice-hero-copy h1{font-size:clamp(54px,7.4vw,88px)!important;line-height:1.05!important;color:#22201e!important}
+.juice-page .juice-hero-copy h1 em{color:#d9553b!important}
+.juice-page .juice-showcase-card strong{font-size:27px!important;line-height:1.06!important;color:#fffaf1!important;letter-spacing:-.025em!important}
+.juice-page .juice-toolbar h2{font-size:42px!important;line-height:1.06!important;color:#22201e!important}
+.juice-page .juice-kicker{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;font-size:11px!important;font-weight:700!important;letter-spacing:2.6px!important;color:#d9553b!important}
+.juice-page .juice-note,.juice-page .juice-hero-copy p,.juice-page .juice-card p{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;color:#5c5852!important;font-weight:400!important}
+.juice-page .juice-hero-copy p{font-size:15px!important;line-height:1.65!important;letter-spacing:0!important}
+.juice-page .juice-hero-tags span{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;font-weight:600!important;color:#5c5852!important}
+.juice-page .juice-card-type{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;font-weight:700!important;letter-spacing:2px!important;color:#d9553b!important}
+@media (max-width:760px){.juice-page .juice-hero-copy h1{font-size:clamp(44px,12.5vw,62px)!important;line-height:1.05!important}.juice-page .juice-toolbar h2{font-size:33px!important}}
