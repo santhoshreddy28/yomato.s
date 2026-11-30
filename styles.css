@@ -512,3 +512,28 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card-body{min-height:210px!important;padding:16px 16px 17px!important}
 .juice-page .juice-card-foot strong{font-size:23px!important}
 @media (max-width:760px){.juice-page .juice-hero-copy h1{font-size:clamp(46px,13vw,64px)!important;letter-spacing:-1.2px!important}.juice-page .juice-toolbar h2{font-size:34px!important}.juice-page .juice-card h3{font-size:25px!important}.juice-page .juice-card-body{min-height:190px!important}}
+
+/* Premium motion from the redesign: soft editorial arrivals, restrained
+   stagger, and the same easing on cards, controls, and navigation. */
+@keyframes juiceEditorialIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes juiceCardIn{from{opacity:0;transform:translateY(20px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes juiceTicker{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:no-preference){
+  .juice-page .juice-hero-copy{animation:juiceEditorialIn .7s cubic-bezier(.2,.7,.2,1) both}
+  .juice-page .juice-showcase{animation:juiceEditorialIn .75s .08s cubic-bezier(.2,.7,.2,1) both}
+  .juice-page .juice-counter-marquee{animation:juiceEditorialIn .6s .14s cubic-bezier(.2,.7,.2,1) both}
+  .juice-page .juice-toolbar{animation:juiceEditorialIn .6s .18s cubic-bezier(.2,.7,.2,1) both}
+  .juice-page .juice-card{animation:juiceCardIn .55s cubic-bezier(.2,.7,.2,1) both}
+  .juice-page .juice-card:nth-child(2){animation-delay:.05s}.juice-page .juice-card:nth-child(3){animation-delay:.1s}
+  .juice-page .juice-card:nth-child(4){animation-delay:.15s}.juice-page .juice-card:nth-child(5){animation-delay:.2s}
+  .juice-page .juice-card:nth-child(6){animation-delay:.25s}.juice-page .juice-card:nth-child(7){animation-delay:.3s}
+  .juice-page .juice-card:nth-child(8){animation-delay:.35s}.juice-page .juice-card:nth-child(9){animation-delay:.4s}
+  .juice-page .juice-counter-marquee-track{animation-duration:12.94s}
+  .juice-page .juice-card-art img{transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+  .juice-page .juice-card:hover .juice-card-art img{transform:scale(1.045)!important}
+}
+::view-transition-old(root){animation:juiceViewOut .18s ease both}
+::view-transition-new(root){animation:juiceViewIn .32s cubic-bezier(.2,.7,.2,1) both}
+@keyframes juiceViewOut{to{opacity:0;transform:translateY(-4px)}}
+@keyframes juiceViewIn{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}}
