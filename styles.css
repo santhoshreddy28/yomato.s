@@ -588,9 +588,11 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page{margin-top:0!important}
 
 /* Final hero balance: smaller display type with a calm top cushion. */
-.juice-page{padding-top:58px!important}
-.juice-page .juice-hero-copy h1{font-size:clamp(46px,6.4vw,76px)!important;line-height:1.04!important}
-@media (max-width:760px){.juice-page{padding-top:44px!important}.juice-page .juice-hero-copy h1{font-size:clamp(42px,11.5vw,58px)!important;line-height:1.04!important}}
+.juice-page{padding-top:140px!important}
+.juice-page .juice-hero-copy h1{font-size:clamp(64px,7.2vw,90px)!important;line-height:1.02!important;margin-top:22px!important;margin-bottom:28px!important}
+.juice-page .juice-hero-copy p{font-size:16px!important;line-height:1.6!important}
+.juice-page .juice-hero-tags{margin-top:28px!important}
+@media (max-width:760px){.juice-page{padding-top:72px!important}.juice-page .juice-hero-copy h1{font-size:clamp(46px,12vw,62px)!important;line-height:1.03!important;margin-top:16px!important;margin-bottom:20px!important}.juice-page .juice-hero-copy p{font-size:14px!important}.juice-page .juice-hero-tags{margin-top:20px!important}}
 
 /* Exact front typography from yomato-menu-redesign.html. */
 .juice-page .juice-hero-copy h1{font-family:'DM Serif Display'!important;font-weight:400!important;letter-spacing:-2.5px!important;line-height:.94!important;font-synthesis:none}
