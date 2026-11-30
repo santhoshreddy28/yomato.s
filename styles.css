@@ -664,7 +664,7 @@ img[data-media].media-ready{opacity:1}
 @keyframes juice-side-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
 
 /* Startup card: informative, compact, and free of a generic loading label. */
-.startup-splash{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#f5efe4;background-image:radial-gradient(rgba(88,68,47,.055) .7px,transparent .7px);background-size:7px 7px;color:#28231f}
+.startup-splash{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#0d2a20;background-image:radial-gradient(rgba(230,184,76,.12) .7px,transparent .7px),linear-gradient(145deg,#12382a,#0b2119);background-size:18px 18px,100% 100%;color:#fffaf1}
 .startup-splash-card{position:relative;width:min(430px,calc(100vw - 40px));padding:42px 34px 36px;text-align:center;border:1px solid rgba(70,50,30,.14);border-radius:24px 24px 8px 24px;background:#fffaf1;box-shadow:0 18px 45px rgba(75,54,36,.12);overflow:hidden;animation:startup-rise .55s cubic-bezier(.2,.7,.2,1) both}
 .startup-splash-card::before{content:'';position:absolute;inset:0 0 auto;height:8px;background:#d9553b}
 .startup-house{width:64px;height:64px;margin:0 auto 18px;display:grid;place-items:center;border-radius:50%;background:#d6dfc9;color:#18394c;font:500 44px/1 Georgia,serif;animation:startup-house 2.4s ease-in-out infinite}
