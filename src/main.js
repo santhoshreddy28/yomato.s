@@ -97,8 +97,10 @@ const JUICE_IMG_BASE = ROOT + 'images/juices/';
 const juiceImgSrc = im => {
   if (/^(data:|https?:|blob:)/.test(im || '')) return im;
   const raw = String(im || '');
-  const relative = raw.replace(/^.*?generated\//i, 'generated/').replace(/\.png$/i, '.jpg');
-  return JUICE_IMG_BASE + relative;
+  const relative = raw.replace(/^.*?generated\//i, 'generated/');
+  if (/black-coffee\.png$/i.test(relative)) return JUICE_IMG_BASE + relative;
+  const imagePath = relative.replace(/\.png$/i, '.jpg');
+  return JUICE_IMG_BASE + imagePath;
 };
 function photo(item) {
   return item.image
@@ -333,7 +335,7 @@ function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const juicePage = document.querySelector('.juice-page');
-  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Yomato fresh sips"><div class="juice-counter-marquee-track" ${tickerStyle(14.12)}><span>YOMATO</span><span>FRESH SIPS</span><span>MADE FOR YOUR BREAK</span><span>환영합니다</span></div></div>`);
+  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Yomato fresh sips"><div class="juice-counter-marquee-track" style="--ticker-delay:0s"><span>YOMATO</span><span>FRESH SIPS</span><span>MADE FOR YOUR BREAK</span><span>환영합니다</span></div></div>`);
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');
