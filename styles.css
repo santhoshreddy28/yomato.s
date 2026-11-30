@@ -552,3 +552,14 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-showcase-ticker-track{display:inline-block;min-width:100%;padding-left:100%;animation:juice-showcase-roll 24s linear infinite}
 @keyframes juice-showcase-roll{to{transform:translateX(-100%)}}
 @media (max-width:760px){.juice-showcase-ticker{top:-34px;height:32px;padding:8px 0;font-size:9px}.juice-showcase-ticker-track{animation-duration:24s}}
+
+/* Premium lighting pass: warm paper illumination, soft depth, and controlled
+   highlights instead of flat blocks of color. */
+.role-student:has(.juice-page){background:#eee6d7!important}
+.juice-page{background-image:radial-gradient(ellipse at 18% 8%,rgba(255,255,255,.9),transparent 38%),radial-gradient(ellipse at 88% 30%,rgba(244,202,113,.18),transparent 32%),radial-gradient(rgba(88,68,47,.045) .7px,transparent .7px)!important;background-size:auto,auto,7px 7px!important}
+.juice-page:after{filter:drop-shadow(0 2px 6px rgba(217,77,62,.16))}
+.role-student:has(.juice-page) .development-notice{background:linear-gradient(180deg,#873a35,#712b29)!important;box-shadow:0 3px 12px rgba(92,36,32,.18);text-shadow:0 1px 0 rgba(55,18,16,.3)}
+.juice-page .juice-showcase{background:linear-gradient(105deg,rgba(23,20,19,.72),rgba(56,39,24,.24)),url('/images/juices/popcorn-delights.jpg') center/cover!important;box-shadow:0 20px 48px rgba(76,53,35,.16),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.juice-showcase-ticker{background:linear-gradient(180deg,#f6d979,#eec55e)!important;box-shadow:0 4px 12px rgba(145,96,27,.12),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(138,86,24,.2)}
+.juice-page .juice-card{box-shadow:0 10px 26px rgba(75,54,36,.09),inset 0 1px 0 rgba(255,255,255,.35)!important}
+.juice-page .juice-card-art{box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
