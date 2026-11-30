@@ -673,8 +673,11 @@ img[data-media].media-ready{opacity:1}
 .startup-splash-card h1 em{font-style:normal;color:#d9553b}
 .startup-splash-card p{margin:0;color:#5c5852;font:15px/1.5 Georgia,serif}
 .startup-splash-card small{display:block;margin-top:22px;color:#8a6b3c;font:700 11px/1.4 'DM Sans Variable',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.startup-loading-pill{display:inline-flex;align-items:center;gap:9px;margin-top:24px;padding:10px 16px;border:1px solid rgba(24,57,76,.18);border-radius:999px;background:#18394c;color:#fffaf1;font:600 11px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:.04em}
+.startup-loading-pill i{width:10px;height:10px;border:2px solid rgba(255,250,241,.45);border-top-color:#e6b84c;border-radius:50%;animation:startup-spin .8s linear infinite}
 @keyframes startup-rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes startup-house{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes startup-spin{to{transform:rotate(360deg)}}
 @media (max-width:760px){
   .juice-page .juice-side-note{position:relative;top:auto;width:auto;margin:0 auto 12px;font-size:8px;letter-spacing:.12em;display:flex;align-items:center;justify-content:center;gap:10px;transform:none!important;animation:none}
   .juice-page .juice-side-note span{margin:0;font-size:12px}
@@ -683,7 +686,7 @@ img[data-media].media-ready{opacity:1}
   .startup-splash-card{padding:34px 24px 30px;border-radius:20px 20px 8px 20px}
   .startup-splash-card h1{font-size:31px}
 }
-@media (prefers-reduced-motion:reduce){.juice-page .juice-side-note,.startup-house,.startup-splash-card{animation:none}}
+@media (prefers-reduced-motion:reduce){.juice-page .juice-side-note,.startup-house,.startup-splash-card,.startup-loading-pill i{animation:none}}
 
 /* The reference uses the cream paper tone across the entire viewport. */
 html:has(.juice-page),
