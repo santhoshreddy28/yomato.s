@@ -99,12 +99,12 @@ const juiceImgSrc = im => {
 };
 function photo(item) {
   return item.image
-    ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" decoding="async" fetchpriority="high">`
+    ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" decoding="async" fetchpriority="high">`
     : `<span class="ph">${esc(item.name[0])}</span>`;
 }
 function juicePhoto(item) {
   return item.image
-    ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async">`
+    ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" loading="lazy" decoding="async">`
     : `<span class="juice-fallback">${esc(item.name[0] || '✦')}</span>`;
 }
 const todayItem = () => state.menu.find(item => (item.section || 'rice') === state.section && item.available);
@@ -317,6 +317,14 @@ let lastMobileNavKey = '';
 function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
+  document.querySelectorAll('img[data-media]').forEach(img => {
+    const frame = img.parentElement;
+    frame?.classList.add('media-loading');
+    const ready = () => { frame?.classList.remove('media-loading'); img.classList.add('media-ready'); };
+    img.addEventListener('load', ready, { once: true });
+    img.addEventListener('error', () => { frame?.classList.remove('media-loading'); img.classList.add('media-error'); }, { once: true });
+    if (img.complete) img.naturalWidth ? ready() : img.dispatchEvent(new Event('error'));
+  });
   const activeMobileSection = document.querySelector('.mobile-section-nav .active');
   const mobileNavKey = `${state.page}:${state.section}`;
   const shouldMoveMobileNav = mobileNavKey !== lastMobileNavKey;

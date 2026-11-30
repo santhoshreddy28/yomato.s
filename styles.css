@@ -644,6 +644,16 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card:nth-child(10n+9){background:#f2c1ad!important}
 .juice-page .juice-card:nth-child(10n){background:#f5d978!important}
 
+/* Stable media loading: keep the frame in place while the photo arrives. */
+img[data-media]{opacity:0;transition:opacity .22s ease}
+img[data-media].media-ready{opacity:1}
+.media-loading{position:relative;overflow:hidden;background:linear-gradient(110deg,#e8dfcf 8%,#f8f1e5 18%,#e8dfcf 33%)!important;background-size:220% 100%!important;animation:media-skeleton 1.15s linear infinite}
+.media-loading::after{content:'Loading image…';position:absolute;inset:0;display:grid!important;place-items:center;color:rgba(45,41,37,.52);font:600 11px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;z-index:2}
+.media-loading img{position:relative;z-index:1}
+.media-error{opacity:0!important}
+@keyframes media-skeleton{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.media-loading{animation:none}}
+
 /* The reference uses the cream paper tone across the entire viewport. */
 html:has(.juice-page),
 body:has(.juice-page),
