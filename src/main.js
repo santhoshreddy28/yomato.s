@@ -651,7 +651,7 @@ function studentStartupError(message) {
 }
 function studentStartupSplash() {
   startupSplashStartedAt = performance.now();
-  app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="startup-splash-card"><div class="startup-house" aria-hidden="true"><img src="./images/juices/juice-temple-bg.jpg" alt="Yomato house"></div><span class="startup-kicker">Fresh juice · Bakery</span><h1>Fresh sips<br><em>are joining Yomato.</em></h1><p>A little happiness is on the way.</p><small>Play the game to claim a discount.</small><div class="startup-loading-pill"><i aria-hidden="true"></i><span>Preparing your menu</span></div></div></div>`;
+  app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="startup-splash-card"><span class="startup-kicker">Fresh juice · Bakery</span><h1>Fresh sips<br><em>are joining Yomato.</em></h1><p>A little happiness is on the way.</p><small>Play the game to claim a discount.</small><div class="startup-loading-pill"><i aria-hidden="true"></i><span>Preparing your menu</span></div></div></div>`;
 }
 function authScreen() {
   const staff = PORTAL !== 'student', su = !staff && authMode === 'signup';

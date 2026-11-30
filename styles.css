@@ -697,13 +697,6 @@ img[data-media].media-ready{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){.juice-page .juice-side-note,.startup-house,.startup-splash-card,.startup-loading-pill i{animation:none}}
 
-/* Startup loading card: use the same full house artwork as Fresh juice orders. */
-.startup-splash-card{min-height:min(560px,calc(100dvh - 48px));display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate;background:linear-gradient(180deg,rgba(13,42,32,.08) 20%,rgba(13,42,32,.84) 100%),url('/images/juices/juice-temple-bg.jpg') center/cover no-repeat!important;color:#fffaf1!important}
-.startup-splash-card::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(13,42,32,.02) 25%,rgba(13,42,32,.78) 100%);pointer-events:none}
-.startup-house{position:absolute;inset:0;z-index:-2;width:auto;height:auto;margin:0;border-radius:inherit;background:transparent;animation:none!important}
-.startup-house img{width:100%;height:100%;object-fit:cover;object-position:center center;border-radius:inherit;filter:saturate(.9) contrast(1.02)!important}
-.startup-splash-card> :not(.startup-house){position:relative;z-index:1}
-.startup-splash-card h1{color:#fffaf1!important}.startup-splash-card p{color:#f4eadc!important}.startup-splash-card small{color:#f2cb62!important}
 
 /* The reference uses the cream paper tone across the entire viewport. */
 html:has(.juice-page),
