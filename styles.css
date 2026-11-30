@@ -682,7 +682,34 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 }
 .juice-page .juice-hero-copy h1{font-weight:650!important}
 .juice-page .juice-hero-copy h1 em{color:#d9553b!important}
-.juice-page .juice-card h3{font-weight:500!important}
+.juice-page .juice-card h3{font-weight:400!important}
 .juice-page .juice-hero-copy p,
 .juice-page .juice-card p,
 .juice-page .juice-note{color:#5c5852!important}
+
+/* Item typography is intentionally light and book-like, as in the reference. */
+.juice-page .juice-card h3{
+  font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
+  font-weight:400!important;
+  color:#2d2925!important;
+  letter-spacing:-.018em!important;
+  text-shadow:none!important
+}
+.juice-page .juice-card p{
+  font-family:Georgia,'Times New Roman',serif!important;
+  font-size:13px!important;
+  font-weight:400!important;
+  color:#625b53!important
+}
+
+/* One distinct pastel for each item in the reference order. */
+.juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}
+.juice-page .juice-card:nth-child(10n+2){background:#fffaf1!important}
+.juice-page .juice-card:nth-child(10n+3){background:#d6dfc9!important}
+.juice-page .juice-card:nth-child(10n+4){background:#d7c9e7!important}
+.juice-page .juice-card:nth-child(10n+5){background:#fffaf1!important}
+.juice-page .juice-card:nth-child(10n+6){background:#f5d978!important}
+.juice-page .juice-card:nth-child(10n+7){background:#d6dfc9!important}
+.juice-page .juice-card:nth-child(10n+8){background:#fffaf1!important}
+.juice-page .juice-card:nth-child(10n+9){background:#f2c1ad!important}
+.juice-page .juice-card:nth-child(10n){background:#f5d978!important}
