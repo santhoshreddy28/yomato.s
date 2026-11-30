@@ -587,6 +587,11 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page:before{background-color:transparent!important;background-image:radial-gradient(rgba(201,71,59,.12) .8px,transparent .8px)!important;opacity:.24!important;inset:0!important}
 .juice-page{margin-top:0!important}
 
+/* Final hero balance: smaller display type with a calm top cushion. */
+.juice-page{padding-top:58px!important}
+.juice-page .juice-hero-copy h1{font-size:clamp(46px,6.4vw,76px)!important;line-height:1.04!important}
+@media (max-width:760px){.juice-page{padding-top:44px!important}.juice-page .juice-hero-copy h1{font-size:clamp(42px,11.5vw,58px)!important;line-height:1.04!important}}
+
 /* Exact front typography from yomato-menu-redesign.html. */
 .juice-page .juice-hero-copy h1{font-family:'DM Serif Display'!important;font-weight:400!important;letter-spacing:-2.5px!important;line-height:.94!important;font-synthesis:none}
 .juice-page .juice-hero-copy p{font-family:'DM Serif Display'!important;font-weight:400!important;letter-spacing:0!important}
