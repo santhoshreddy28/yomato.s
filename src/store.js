@@ -16,7 +16,7 @@ export const seedMenu = [
   { id: 'gongura', name: 'Gongura Rice', desc: 'A bold Andhra-style tangy favourite', price: 70, image: 'gongura-rice.jpg' },
   { id: 'curd', name: 'Curd Rice', desc: 'Cooling, creamy and lightly tempered', price: 70, image: 'curd-rice.jpg' },
   { id: 'pulihora', name: 'Pulihora', desc: 'Classic tamarind rice (Tiger Rice)', price: 70, image: 'tiger-rice-pulihora.jpg' },
-  { id: 'masala-maggie', name: 'Masala Maggie', desc: 'Classic masala noodles with vegetables', price: 64, image: null, section: 'maggie' },
+  { id: 'masala-maggie', name: 'Masala Maggie', desc: 'Classic masala noodles with vegetables', price: 54, image: null, section: 'maggie' },
   { id: 'cheese-maggie', name: 'Cheese Maggie', desc: 'Creamy noodles finished with cheese', price: 50, image: null, section: 'maggie' },
   { id: 'oreo-shake', name: 'Oreo Shake', desc: 'Creamy chocolate cookie shake', price: 60, image: 'generated/oreo-shake.png', section: 'juices' },
   { id: 'banana-shake', name: 'Banana Shake', desc: 'Smooth banana milkshake', price: 50, image: 'generated/banana-shake.png', section: 'juices' },
@@ -140,12 +140,12 @@ export function placeOrder({ key, customer, challengeId }) {
     if (!item.available) return { ok: false, error: `${item.name} is no longer available` };
     if (item.stock != null && qty > item.stock) return { ok: false, error: `Only ${item.stock} left of ${item.name}` };
   }
-  const sub = subtotal() - (state.section === 'maggie' && customer.maggieVegetables === false ? 10 * entries.reduce((n, e) => n + e.qty, 0) : 0);
+  const sub = subtotal() + (state.section === 'maggie' && customer.maggieVegetables === true ? 10 * entries.reduce((n, e) => n + e.qty, 0) : 0);
   const discount = challengeId ? (state.pendingGameReward?.id === challengeId && state.pendingGameReward.discount != null ? Math.min(sub, state.pendingGameReward.discount) : previewDiscount(challengeId)) : 0;   // never taken from the client
   if (challengeId && state.challenges[challengeId]) state.challenges[challengeId].used = true;
   const order = {
     id: 'AN-' + String(Date.now()).slice(-6), key, business: state.business || 'food', section: state.section || 'rice', shift: { id: shift.id, label: shift.label, delivery: shift.del }, createdAt: Date.now(), customer, gameChallengeId: challengeId || null,
-    items: entries.map(({ item, qty }) => ({ id: item.id, name: item.name, qty, price: item.section === 'maggie' && customer.maggieVegetables === false ? Math.max(0, item.price - 10) : item.price })),
+    items: entries.map(({ item, qty }) => ({ id: item.id, name: item.name, qty, price: item.section === 'maggie' && customer.maggieVegetables === true ? item.price + 10 : item.price })),
     subtotal: sub, discount, total: Math.max(0, sub - discount), status: 'Placed', agent: 'Unassigned',
   };
   for (const { item, qty } of entries) if (item.stock != null) item.stock -= qty;
