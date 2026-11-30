@@ -321,7 +321,6 @@ function render() {
     const target = activeMobileSection.offsetLeft - (strip.clientWidth - activeMobileSection.offsetWidth) / 2;
     strip.scrollTo({ left: Math.max(0, Math.min(target, strip.scrollWidth - strip.clientWidth)), behavior: 'smooth' });
   });
-  window.scrollTo(0, 0);
 }
 function refreshCart() {
   const item = todayItem(), box = document.getElementById('order-box');
@@ -457,18 +456,18 @@ document.addEventListener('click', async e => {
       state.business = 'food';
       const nextSection = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
       state.section = nextSection;
-      state.page = page; state.query = ''; render();
+       state.page = page; state.query = ''; window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); render();
       if (CLOUD) {
         const requestedSection = state.section;
-        cloud.refreshData().then(sig => { if (state.section === requestedSection) { lastSig = sig; render(); } }).catch(() => {});
+         cloud.refreshData().then(sig => { if (state.section === requestedSection) lastSig = sig; }).catch(() => {});
       }
       break;
     }
     case 'section-select': {
-      state.section = b.dataset.section; render();
+       state.section = b.dataset.section; window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); render();
       if (CLOUD) {
         const requestedSection = state.section;
-        cloud.refreshData().then(sig => { if (state.section === requestedSection) { lastSig = sig; render(); } }).catch(() => {});
+         cloud.refreshData().then(sig => { if (state.section === requestedSection) lastSig = sig; }).catch(() => {});
       }
       break;
     }
