@@ -543,3 +543,12 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
    motion remain enabled. */
 .juice-page .juice-hero-copy,.juice-page .juice-showcase,.juice-page .juice-counter-marquee,.juice-page .juice-toolbar,.juice-page .juice-card{animation:none!important}
 ::view-transition-old(root),::view-transition-new(root){animation:none!important}
+
+/* Use the redesign's actual display face and keep the yellow strip stationary
+   while only its text travels inside it. */
+.juice-page .juice-hero-copy h1,.juice-page .juice-toolbar h2,.juice-page .juice-showcase-card strong,.juice-page .juice-card h3,.juice-page .juice-card-foot strong{font-family:'DM Serif Display','Fraunces Variable',Georgia,serif!important}
+.juice-page .juice-showcase:before{content:none!important;animation:none!important}
+.juice-showcase-ticker{position:absolute;left:0;right:0;top:-38px;height:36px;overflow:hidden;z-index:3;padding:9px 0;background:#f2cb62;color:#342820;border-top:1px solid #b74335;border-bottom:1px solid #b74335;font:800 10px 'DM Sans Variable',Arial,sans-serif;letter-spacing:1px;white-space:nowrap}
+.juice-showcase-ticker-track{display:inline-block;min-width:100%;padding-left:100%;animation:juice-showcase-roll 24s linear infinite}
+@keyframes juice-showcase-roll{to{transform:translateX(-100%)}}
+@media (max-width:760px){.juice-showcase-ticker{top:-34px;height:32px;padding:8px 0;font-size:9px}.juice-showcase-ticker-track{animation-duration:24s}}
