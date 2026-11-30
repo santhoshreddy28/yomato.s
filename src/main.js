@@ -104,7 +104,7 @@ function photo(item) {
 }
 function juicePhoto(item) {
   return item.image
-    ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" loading="lazy" decoding="async">`
+    ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" loading="eager" decoding="async">`
     : `<span class="juice-fallback">${esc(item.name[0] || '✦')}</span>`;
 }
 const todayItem = () => state.menu.find(item => (item.section || 'rice') === state.section && item.available);
@@ -594,12 +594,10 @@ document.addEventListener('submit', e => {
 
 /* ---------------- cloud: sign-in, startup, live refresh ---------------- */
 let authMode = 'signin', authMsg = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set();
-let startupSplashStartedAt = 0;
 function studentStartupError(message) {
   app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}<h1>Yomato is starting</h1><p class="auth-sub">${esc(message || 'We could not connect to the student dashboard yet.')}</p><button class="primary-btn full big" data-action="retry-student">Try again</button></div></div>`;
 }
 function studentStartupSplash() {
-  startupSplashStartedAt = performance.now();
   app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="startup-splash-card"><div class="startup-house" aria-hidden="true">⌂</div><span class="startup-kicker">Fresh juice · Bakery</span><h1>Fresh sips<br><em>are joining Yomato.</em></h1><p>오늘의 작은 행복 · A little happiness is on the way.</p><small>Play the game to claim a discount.</small><div class="startup-loading-pill"><i aria-hidden="true"></i><span>Preparing your menu</span></div></div></div>`;
 }
 function authScreen() {
@@ -640,8 +638,6 @@ async function enterApp() {
   state.gamePlayed = p.gamePlayed;
   state.business = BUSINESS; state.role = PORTAL_ROLE; state.page = HOME[PORTAL];
   lastSig = await cloud.refreshData();
-  const remaining = Math.max(0, 3500 - (performance.now() - startupSplashStartedAt));
-  if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
   if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
   render();
   clearInterval(pollTimer); pollTimer = setInterval(poll, 2000);
