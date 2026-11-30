@@ -447,3 +447,32 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .role-student .order-card.juice-order .tracker li{color:#68727a!important}.role-student .order-card.juice-order .tracker li.now{color:#18394c!important}.role-student .order-card.juice-order .tracker li i{background:#b7b2a7!important}.role-student .order-card.juice-order .tracker li.done i,.role-student .order-card.juice-order .tracker li.now i{background:#b74335!important}.role-student .order-card.juice-order .tracker li.done:before,.role-student .order-card.juice-order .tracker li.now:before{background:#b74335!important}
 .role-student .order-card.juice-order{background-image:linear-gradient(180deg,rgba(243,234,215,.78),rgba(243,234,215,.94)),url('/images/juices/juice-temple-bg.jpg')!important;background-size:cover!important;background-position:center 42%!important;background-repeat:no-repeat!important}
 @media (max-width:760px){.role-student .order-card.juice-order{background-position:center top!important}}
+
+/* Final screenshot-matching Juice/Bakery skin. Keep this block last so legacy
+   experimental themes cannot override the redesign. */
+.role-student:has(.juice-page){background:#f5efe4!important}
+.juice-page{position:relative;isolation:isolate;min-height:calc(100dvh - 64px);padding:52px max(20px,calc((100vw - 1180px)/2)) 100px!important;overflow:hidden;background:#f5efe4!important;background-image:radial-gradient(rgba(88,68,47,.055) .7px,transparent .7px)!important;background-size:7px 7px!important;color:#28231f!important}
+.juice-page:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.24;background-image:radial-gradient(rgba(201,71,59,.22) .8px,transparent .8px)!important;background-size:28px 28px!important;mask-image:none!important}
+.juice-page:after{content:"✳";position:absolute;z-index:0;top:46px;right:7%;color:rgba(201,71,59,.3)!important;font:32px Georgia,serif!important;opacity:1!important}
+.juice-page .juice-hero-copy,.juice-page .juice-showcase,.juice-page .juice-counter-marquee,.juice-page .juice-toolbar,.juice-page .juice-grid{position:relative;z-index:1}
+.juice-page .juice-hero-copy{max-width:680px;padding:0!important;border:0!important}
+.juice-page .juice-kicker{color:#d94d3e!important;font:800 10px 'DM Sans Variable',Arial,sans-serif;letter-spacing:2.2px;text-transform:uppercase}
+.juice-page .juice-hero-copy h1{margin:17px 0 14px;font:400 clamp(49px,7.1vw,91px)/.94 'Fraunces Variable',Georgia,serif!important;letter-spacing:-2.5px;color:#28231f!important;text-shadow:none!important}
+.juice-page .juice-hero-copy h1 em{color:#d94d3e!important;font-style:normal}
+.juice-page .juice-hero-copy p{max-width:440px;margin:0;color:#756b60!important;font:15px/1.8 Georgia,serif!important}
+.juice-page .juice-hero-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
+.juice-page .juice-hero-tags span{border:1px solid rgba(57,45,35,.13)!important;border-radius:30px!important;padding:9px 13px;color:#51483e!important;background:rgba(255,250,241,.55)!important;font-size:12px;font-weight:700}
+.juice-page .juice-showcase{height:132px;margin:38px 0 50px;border:0!important;border-radius:24px!important;background:linear-gradient(90deg,rgba(41,35,31,.5),rgba(41,35,31,.12)),url('/images/juices/popcorn-delights.jpg') center/cover!important;box-shadow:0 18px 45px rgba(77,55,37,.12)!important}
+.juice-page .juice-showcase:before{top:-38px;background:#f2cb62!important;color:#342820!important;border-color:rgba(70,50,30,.13)!important;font:800 10px 'DM Sans Variable',Arial,sans-serif!important;letter-spacing:1.1px}
+.juice-page .juice-showcase-card span{color:#f2cb62!important}.juice-page .juice-showcase-card strong{color:#fffaf1!important;font-family:'Fraunces Variable',Georgia,serif!important}
+.juice-page .juice-toolbar{margin-bottom:24px}.juice-page .juice-toolbar h2{margin:8px 0 0;color:#28231f!important;font:400 42px/1 'Fraunces Variable',Georgia,serif!important}.juice-page .juice-note{color:#756b60!important}
+.juice-page .juice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.juice-page .juice-card,.juice-page .juice-card:nth-child(3n+2){transform:none!important;min-width:0;overflow:hidden;border:1px solid rgba(70,50,30,.12)!important;border-radius:18px 18px 6px 18px!important;background:#fffaf1!important;box-shadow:0 7px 22px rgba(75,54,36,.07)!important}
+.juice-page .juice-card:nth-child(3n+1){background:#f2c1ad!important}.juice-page .juice-card:nth-child(3n+2){background:#f5d978!important}.juice-page .juice-card:nth-child(3n){background:#d6dfc9!important}
+.juice-page .juice-card-art{height:205px!important;border:0!important;background:#161015!important;display:block!important;position:relative;overflow:hidden}
+.juice-page .juice-card-art img{width:100%!important;height:100%!important;display:block!important;object-fit:contain!important;object-position:center!important;background:#161015!important;margin:0!important;transform:none!important}
+.juice-page .juice-card-badge{left:12px;top:12px;border-radius:3px 12px 3px 12px!important;background:#fff9ed!important;color:#a8342e!important}
+.juice-page .juice-card-body{padding:15px!important}.juice-page .juice-card-type{color:#d94d3e!important;font-size:8px;letter-spacing:1.4px}.juice-page .juice-card h3{margin:5px 0 4px;color:#28231f!important;font:800 16px/1.2 'DM Sans Variable',Arial,sans-serif!important}.juice-page .juice-card p{min-height:30px;color:#82786c!important;font:12px/1.45 Georgia,serif!important}.juice-page .juice-card-foot{margin-top:14px;padding-top:12px;border-top:1px solid rgba(57,45,35,.13)}.juice-page .juice-card-foot strong{color:#28231f!important;font:400 22px 'Fraunces Variable',Georgia,serif!important}.juice-page .juice-order-control{background:#fffaf1!important;border-color:rgba(57,45,35,.2)!important}.juice-page .juice-order-control button{background:#18394c!important}.juice-page .juice-order-control span{color:#18394c!important}
+.juice-page .juice-basket-bar{background:#fffaf1!important;border-color:rgba(70,50,30,.12)!important;border-radius:12px!important;color:#28231f!important}
+@media (max-width:900px){.juice-page .juice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.juice-page{padding:34px 16px 110px!important}.juice-page .juice-hero-copy h1{font-size:52px!important}.juice-page .juice-showcase{height:108px;margin:28px 0 38px}.juice-page .juice-grid{grid-template-columns:1fr;gap:16px}.juice-page .juice-card-art{height:230px!important}.juice-page .juice-card{border-radius:16px!important}}
