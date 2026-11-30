@@ -631,3 +631,16 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-hero-tags span{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;font-weight:600!important;color:#5c5852!important}
 .juice-page .juice-card-type{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;font-weight:700!important;letter-spacing:2px!important;color:#d9553b!important}
 @media (max-width:760px){.juice-page .juice-hero-copy h1{font-size:clamp(44px,12.5vw,62px)!important;line-height:1.05!important}.juice-page .juice-toolbar h2{font-size:33px!important}}
+
+/* Match the supplied reference card sequence and editorial card type. */
+.juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}
+.juice-page .juice-card:nth-child(10n+2){background:#fffaf1!important}
+.juice-page .juice-card:nth-child(10n+3){background:#d6dfc9!important}
+.juice-page .juice-card:nth-child(10n+4){background:#d7c9e7!important}
+.juice-page .juice-card:nth-child(10n+5){background:#fffaf1!important}
+.juice-page .juice-card:nth-child(10n+6){background:#f5d978!important}
+.juice-page .juice-card:nth-child(10n+7){background:#d6dfc9!important}
+.juice-page .juice-card:nth-child(10n+8){background:#fffaf1!important}
+.juice-page .juice-card:nth-child(10n+9){background:#f2c1ad!important}
+.juice-page .juice-card:nth-child(10n){background:#f5d978!important}
+.juice-page .juice-card h3{font-weight:500!important;letter-spacing:-.025em!important}
