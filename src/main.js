@@ -322,7 +322,18 @@ function render() {
     frame?.classList.add('media-loading');
     const ready = () => { frame?.classList.remove('media-loading'); img.classList.add('media-ready'); };
     img.addEventListener('load', ready, { once: true });
-    img.addEventListener('error', () => { frame?.classList.remove('media-loading'); img.classList.add('media-error'); }, { once: true });
+    img.addEventListener('error', () => {
+      const fallback = img.src.replace(/\.jpg(?=$|[?#])/i, '.png');
+      if (!img.dataset.pngFallback && fallback !== img.src) {
+        img.dataset.pngFallback = '1';
+        img.classList.remove('media-error');
+        img.src = fallback;
+        frame?.classList.add('media-loading');
+        return;
+      }
+      frame?.classList.remove('media-loading');
+      img.classList.add('media-error');
+    });
     if (img.complete) img.naturalWidth ? ready() : img.dispatchEvent(new Event('error'));
   });
   const activeMobileSection = document.querySelector('.mobile-section-nav .active');
