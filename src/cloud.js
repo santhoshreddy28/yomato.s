@@ -27,23 +27,24 @@ export async function loadProfile() {
 /* ---- reading ---- */
 const juiceArtwork = name => {
   const n = String(name || '').toLowerCase();
-  if (n.includes('oreo')) return 'generated/oreo-shake.png';
-  if (n.includes('banana')) return 'generated/banana-shake.png';
-  if (n.includes('hot chocolate')) return 'generated/hot-chocolate.png';
-  if (n.includes('black salt')) return 'generated/black-salt-lemonade.png';
-  if (n.includes('sugar lemonade')) return 'generated/sugar-lemonade.png';
-  if (n.includes('jeera water')) return 'generated/jeera-water.png';
-  if (n.includes('chilli') && n.includes('popcorn')) return 'generated/chilli-popcorn.png';
-  if (n.includes('butter') && n.includes('popcorn')) return 'generated/butter-popcorn.png';
-  if ((n.includes('salt') || n.includes('salty')) && n.includes('popcorn')) return 'generated/salt-popcorn.png';
-  if (n.includes('butterscotch')) return 'generated/butterscotch-coffee.png';
-  if (n.includes('hazelnut')) return 'generated/hazelnut-coffee.png';
-  if (n.includes('vanilla') && n.includes('coffee')) return 'generated/vanilla-coffee.png';
-  if (n.includes('classic') && n.includes('coffee')) return 'generated/classic-coffee.png';
-  if (n.includes('cold coffee')) return 'generated/cold-coffee.png';
+  if (n.includes('oreo')) return 'generated/oreo-shake.jpg';
+  if (n.includes('banana')) return 'generated/banana-shake.jpg';
+  if (n.includes('hot chocolate')) return 'generated/hot-chocolate.jpg';
+  if (n.includes('black salt')) return 'generated/black-salt-lemonade.jpg';
+  if (n.includes('sugar lemonade')) return 'generated/sugar-lemonade.jpg';
+  if (n.includes('jeera water')) return 'generated/jeera-water.jpg';
+  if (n.includes('fresh lemon') || n.includes('lemon water') || n.includes('lemonade')) return 'generated/lemonade-spiced.jpg';
+  if (n.includes('chilli') && n.includes('popcorn')) return 'generated/chilli-popcorn.jpg';
+  if (n.includes('butter') && n.includes('popcorn')) return 'generated/butter-popcorn.jpg';
+  if ((n.includes('salt') || n.includes('salty')) && n.includes('popcorn')) return 'generated/salt-popcorn.jpg';
+  if (n.includes('butterscotch')) return 'generated/butterscotch-coffee.jpg';
+  if (n.includes('hazelnut')) return 'generated/hazelnut-coffee.jpg';
+  if (n.includes('vanilla') && n.includes('coffee')) return 'generated/vanilla-coffee.jpg';
+  if (n.includes('classic') && n.includes('coffee')) return 'generated/classic-coffee.jpg';
+  if (n.includes('cold coffee')) return 'generated/cold-coffee.jpg';
   return null;
 };
-const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || m.image, section: m.section || (m.business === 'drinks' ? 'juices' : 'rice') });
+const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section: m.section || (m.business === 'drinks' ? 'juices' : 'rice') });
 const mapOrder = (o, otps = {}) => {
   const business = 'food';
   return {

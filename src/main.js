@@ -89,9 +89,9 @@ const activeMenu = () => state.menu.filter(x => (x.section || 'rice') === state.
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
 /* ---------------- student ---------------- */
-const imgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : IMG_BASE + im);
+const imgSrc = (im, business = 'food', section = '') => (/^(data:|https?:|blob:)/.test(im) ? im : (String(im || '').startsWith('generated/') || section === 'juices' || business === 'drinks' ? ROOT + 'images/juices/' + String(im || '').replace(/^.*?generated\//, 'generated/') : IMG_BASE + im));
 const JUICE_IMG_BASE = ROOT + 'images/juices/';
-const juiceImgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : JUICE_IMG_BASE + im);
+const juiceImgSrc = im => (/^(data:|https?:|blob:)/.test(im) ? im : JUICE_IMG_BASE + String(im || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'));
 function photo(item) {
   return item.image
     ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" decoding="async" fetchpriority="high">`
@@ -147,12 +147,13 @@ function juiceBakeryPage() {
   const section = state.sections.find(s => s.section === 'juices');
   const juiceOrder = ['fresh lemon', 'jeera water', 'black salt lemonade', 'sugar lemonade', 'banana shake', 'oreo shake', 'cold coffee', 'butterscotch coffee', 'hazelnut coffee', 'vanilla coffee', 'classic coffee', 'hot chocolate', 'salt popcorn', 'butter popcorn', 'chilli popcorn'];
   const items = state.menu.filter(item => (item.section || 'rice') === 'juices' && item.available && item.stock !== 0).sort((a, b) => { const ai = juiceOrder.findIndex(x => a.name.toLowerCase().includes(x)); const bi = juiceOrder.findIndex(x => b.name.toLowerCase().includes(x)); return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.name.localeCompare(b.name); });
-  if (section?.enabled === false) return `<section class="juice-page juice-closed"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Freshly made treats,<br><em>coming your way.</em></h1><p>Juices, coffee, popcorn and bakery favourites will be available when this section opens.</p><div class="juice-status-pill">Bookings are currently closed</div></div></section>`;
-  const cards = items.map(item => { const qty = state.cart[item.id] || 0; return `<article class="juice-card"><div class="juice-card-art">${juicePhoto(item)}<span class="juice-card-badge">Fresh pick</span></div><div class="juice-card-body"><span class="juice-card-type">${esc(item.name.toLowerCase().includes('popcorn') ? 'Popcorn' : item.name.toLowerCase().includes('coffee') || item.name.toLowerCase().includes('chocolate') ? 'Café' : 'Drinks')}</span><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="juice-card-foot"><strong>${money(item.price)}</strong><div class="juice-order-control" aria-label="${esc(item.name)} order quantity"><button type="button" data-action="qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="Remove one ${esc(item.name)}">−</button><span>${qty}</span><button type="button" data-action="juice-add" data-id="${esc(item.id)}" aria-label="Add one ${esc(item.name)}">＋</button></div></div></div></article>`; }).join('');
-  return `<section class="juice-page"><div class="juice-hero-copy"><span class="juice-kicker">Fresh juice · Bakery</span><h1>Bright sips,<br><em>crunchy delights.</em></h1><p>Choose your favourites and add several items to one combined order.</p><div class="juice-hero-tags"><span>🥤 Fresh drinks</span><span>🍿 Popcorn</span><span>☕ Cozy coffee</span></div></div><div class="juice-showcase"><div class="juice-orbit"></div><div class="juice-showcase-card"><span>Today’s picks</span><strong>Made for your break</strong></div></div><div class="juice-counter-marquee" aria-label="Yomato fresh juice messages"><div class="juice-counter-marquee-track"><span>YOMATO LITTLE JOYS</span><i>✳</i><span>오늘의 작은 행복 · LITTLE HAPPINESS</span><i>✳</i><span>చిన్న ఆనందాలు · LITTLE JOYS</span><i>✳</i><span>FRESH SIPS &amp; CRUNCHY BITES</span><i>✳</i><span>좋은 하루 보내세요 · HAVE A LOVELY DAY</span><i>✳</i><span>సంతోషంగా ఆస్వాదించండి · ENJOY YOUR BREAK</span><i>✳</i><span>YOMATO LITTLE JOYS</span><i>✳</i></div></div><div class="juice-toolbar"><div><span class="juice-kicker">The counter</span><h2>Choose your treats</h2></div><span class="juice-note">Add several · One booking</span></div><div class="juice-grid">${cards || `<div class="juice-empty"><span>✦</span><h3>Fresh picks are being prepared</h3><p>Check back soon for today’s juice and bakery menu.</p></div>`}</div>${cartEntries().length ? `<div class="juice-basket-bar"><span><b>${cartCount()}</b> item${cartCount() === 1 ? '' : 's'} added · ${money(subtotal())}</span><button class="juice-book-btn" data-action="checkout">Order now ↗</button></div>` : ''}</section>`;
+  if (section?.enabled === false) return `<section class="juice-v2-page"><div class="juice-v2-hero"><span>Fresh juice · Bakery</span><h1>Freshly made treats,<br><em>coming your way.</em></h1><p>Juices, coffee, popcorn and bakery favourites will be available when this section opens.</p></div></section>`;
+  const cards = items.map(item => { const qty = state.cart[item.id] || 0; return `<article class="juice-v2-card"><div class="juice-v2-media">${juicePhoto(item)}<span>Fresh pick</span></div><div class="juice-v2-body"><small>${esc(item.name.toLowerCase().includes('popcorn') ? 'Popcorn' : item.name.toLowerCase().includes('coffee') || item.name.toLowerCase().includes('chocolate') ? 'Café' : 'Drinks')}</small><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="juice-v2-foot"><strong>${money(item.price)}</strong><div class="juice-order-control"><button type="button" data-action="qty" data-id="${esc(item.id)}" data-delta="-1">−</button><b>${qty}</b><button type="button" data-action="juice-add" data-id="${esc(item.id)}">＋</button></div></div></div></article>`; }).join('');
+  return `<section class="juice-v2-page"><div class="juice-v2-hero"><span>Fresh juice · Bakery</span><h1>Bright sips,<br><em>crunchy delights.</em></h1><p>Choose your favourites and add several items to one combined order.</p></div><div class="juice-v2-marquee">YOMATO LITTLE JOYS　✦　오늘의 작은 행복　✦　చిన్న ఆనందాలు　✦　FRESH SIPS &amp; CRUNCHY BITES</div><div class="juice-v2-heading"><h2>Choose your treats</h2><span>Add several · One booking</span></div><div class="juice-v2-grid">${cards || '<p>Fresh picks are being prepared.</p>'}</div>${cartEntries().length ? `<div class="juice-v2-basket"><span><b>${cartCount()}</b> item${cartCount() === 1 ? '' : 's'} added · ${money(subtotal())}</span><button data-action="checkout">Order now ↗</button></div>` : ''}</section>`;
 }
 function orderCard(o, allowCancel = false) {
-  return `<div class="order-card ${o.section === 'juices' ? 'juice-order' : ''}">${o.section === 'juices' ? '<div class="juice-order-ribbon">Fresh juice · Bakery</div>' : ''}<div class="order-head"><span class="order-id">Ref. ${esc(o.id)}</span><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
+  const juicePhotos = o.section === 'juices' ? o.items.map(i => { const item = findMenuItem(i.id); return item?.image ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(i.name)}" loading="lazy" decoding="async">` : ''; }).join('') : '';
+  return `<div class="order-card ${o.section === 'juices' ? 'juice-order' : ''}">${o.section === 'juices' ? `<div class="juice-order-ribbon">Fresh juice · Bakery</div><div class="juice-order-photos">${juicePhotos}</div>` : ''}<div class="order-head"><span class="order-id">Ref. ${esc(o.id)}</span><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
   <div class="order-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
   ${o.shift ? `<div class="order-shift">Delivery between <b>${esc(o.shift.delivery)}</b></div>` : ''}
   ${o.deliveryOtp ? `<div class="order-otp">Delivery OTP <strong>${esc(o.deliveryOtp)}</strong></div>` : ''}
@@ -262,7 +263,7 @@ function readPhoto(file) {
 }
 function foodModal(id) {
   const item = id ? activeMenu().find(x => x.id === id) : null; pendingImage = undefined; pendingBlob = undefined;
-  const preview = item?.image ? `<img src="${esc(imgSrc(item.image, item.business))}" alt="">` : `<span class="ph">${esc((item?.name || '+')[0])}</span>`;
+  const preview = item?.image ? `<img src="${esc(imgSrc(item.image, item.business, item.section))}" alt="">` : `<span class="ph">${esc((item?.name || '+')[0])}</span>`;
   openModal(`${modalHead(item ? 'Edit food item' : 'Add food item')}<form id="food-form" class="form-grid" data-id="${item ? item.id : ''}">
     <div class="field full-width"><label>Photo</label><div class="photo-edit"><div class="photo-preview" id="photo-preview">${preview}</div>
       <div class="photo-btns"><span class="muted small">Cropped to a portrait frame, so it always fills the picture.</span><label class="secondary-btn file-btn">${ico('image')} ${item?.image ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/*" id="photo-input" hidden></label>${item?.image ? '<button type="button" class="link-btn" data-action="remove-photo">Remove photo</button>' : ''}</div></div></div>
@@ -459,16 +460,14 @@ document.addEventListener('click', async e => {
       state.section = nextSection;
       state.page = page; state.query = ''; render();
       if (CLOUD) {
-        const requestedSection = state.section;
-        cloud.refreshData().then(sig => { if (state.section === requestedSection) { lastSig = sig; render(); } }).catch(() => {});
+        cloud.refreshData().then(sig => { lastSig = sig; }).catch(() => {});
       }
       break;
     }
     case 'section-select': {
       state.section = b.dataset.section; render();
       if (CLOUD) {
-        const requestedSection = state.section;
-        cloud.refreshData().then(sig => { if (state.section === requestedSection) { lastSig = sig; render(); } }).catch(() => {});
+        cloud.refreshData().then(sig => { lastSig = sig; }).catch(() => {});
       }
       break;
     }
