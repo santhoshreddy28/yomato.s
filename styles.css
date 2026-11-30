@@ -492,12 +492,12 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 
 /* Match the reference composition: generous top breathing room, a wider
    editorial copy block, and compact squared feature chips. */
-.juice-page{padding-top:118px!important}
+.juice-page{padding-top:30px!important}
 .juice-page .juice-hero-copy{max-width:760px!important}
 .juice-page .juice-hero-copy p{max-width:620px!important;white-space:nowrap}
 .juice-page .juice-hero-tags{gap:10px;margin-top:25px}
 .juice-page .juice-hero-tags span{border-radius:4px!important;padding:10px 16px!important}
-@media (max-width:760px){.juice-page{padding-top:58px!important}.juice-page .juice-hero-copy p{white-space:normal;max-width:100%!important}.juice-page .juice-hero-tags span{padding:9px 12px!important}}
+@media (max-width:760px){.juice-page{padding-top:34px!important}.juice-page .juice-hero-copy p{white-space:normal;max-width:100%!important}.juice-page .juice-hero-tags span{padding:9px 12px!important}}
 
 /* Reference typography scale: editorial display title, readable card names,
    and the same generous line-height as the supplied redesign. */
