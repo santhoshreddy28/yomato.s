@@ -635,7 +635,7 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 /* Final juice/bakery copy: keep the section English-only and avoid legacy pseudo-text. */
 .juice-page:after{content:"✳"!important;writing-mode:horizontal-tb!important}
 .juice-showcase:before{content:none!important}
-.juice-counter-marquee-track::after{content:"FRESH JUICE / BAKERY SECTION   ✳   DO VISIT   ✳   FRESH JUICE / BAKERY SECTION   ✳   DO VISIT   ✳"!important}
+.juice-counter-marquee-track::after{content:"HAVE A LOVELY DAY   ✳   ENJOY YOUR BREAK   ✳   YOMATO LITTLE JOYS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   오늘의 작은 행복 · LITTLE HAPPINESS   ✳   좋은 하루 보내세요   ✳"!important}
 
 /* Match the supplied reference card sequence and editorial card type. */
 .juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}
@@ -702,6 +702,13 @@ img[data-media].media-ready{opacity:1}
 .juice-page .juice-card-art img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:50% 50%!important;margin:0!important;transform:none!important}
 .juice-page .juice-card-art .stock-warning{position:absolute;right:12px;bottom:12px;z-index:3;margin:0;padding:5px 8px;border-radius:6px;background:#fffaf1;color:#a8342e;font:800 10px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:.04em}
 @media (max-width:760px){.juice-page .juice-card-art{height:170px!important}.juice-page .juice-card-art img{object-position:center center!important}.juice-page .juice-card-body{min-height:150px!important}}
+
+/* Launch notice: one consistent typeface and a seamless 1.5x continuous loop. */
+.development-notice-track{gap:0!important;padding-left:0!important;animation-duration:12.45s!important;animation-timing-function:linear!important;will-change:transform}
+.development-notice-track .notice-unit{display:flex;align-items:center;gap:18px;flex:none;padding-right:18px;white-space:nowrap;font:700 12px/1.35 'DM Sans Variable','DM Sans',Arial,sans-serif!important}
+.development-notice-track .notice-unit span,.development-notice-track .notice-unit strong,.development-notice-track .notice-unit b{font:inherit!important;color:#fff4e2!important;letter-spacing:.02em!important}
+.development-notice-track .notice-unit b{color:#f2cb62!important}
+@media (max-width:760px){.development-notice-track .notice-unit{gap:12px;padding-right:12px;font-size:10px!important}}
 
 
 /* The reference uses the cream paper tone across the entire viewport. */
