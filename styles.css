@@ -654,6 +654,37 @@ img[data-media].media-ready{opacity:1}
 @keyframes media-skeleton{to{background-position:-220% 0}}
 @media (prefers-reduced-motion:reduce){.media-loading{animation:none}}
 
+/* Light Korean-cafe ornaments fill the desktop gutters without affecting the
+   reading column; on phones they become compact inline accents. */
+.juice-page .juice-side-note{position:absolute;z-index:0;top:310px;width:150px;color:rgba(44,39,34,.48);font:700 10px/1.5 'DM Sans Variable',Arial,sans-serif;letter-spacing:.15em;text-transform:uppercase;text-align:center;animation:juice-side-float 4.8s ease-in-out infinite}
+.juice-page .juice-side-note span{display:block;margin-top:8px;color:#d9553b;font:400 13px/1.35 Georgia,serif;letter-spacing:0;text-transform:none}
+.juice-page .juice-side-note-left{left:max(16px,calc(50% - 690px));transform:rotate(-7deg)}
+.juice-page .juice-side-note-right{right:max(16px,calc(50% - 690px));transform:rotate(7deg);animation-delay:-2.1s}
+.juice-page .juice-side-note::before{content:'✳';display:block;margin-bottom:8px;color:#e6b84c;font-size:22px;letter-spacing:0}
+@keyframes juice-side-float{0%,100%{translate:0 0}50%{translate:0 -8px}}
+
+/* Startup card: informative, compact, and free of a generic loading label. */
+.startup-splash{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#f5efe4;background-image:radial-gradient(rgba(88,68,47,.055) .7px,transparent .7px);background-size:7px 7px;color:#28231f}
+.startup-splash-card{position:relative;width:min(430px,calc(100vw - 40px));padding:42px 34px 36px;text-align:center;border:1px solid rgba(70,50,30,.14);border-radius:24px 24px 8px 24px;background:#fffaf1;box-shadow:0 18px 45px rgba(75,54,36,.12);overflow:hidden;animation:startup-rise .55s cubic-bezier(.2,.7,.2,1) both}
+.startup-splash-card::before{content:'';position:absolute;inset:0 0 auto;height:8px;background:#d9553b}
+.startup-house{width:64px;height:64px;margin:0 auto 18px;display:grid;place-items:center;border-radius:50%;background:#d6dfc9;color:#18394c;font:500 44px/1 Georgia,serif;animation:startup-house 2.4s ease-in-out infinite}
+.startup-kicker{font:700 10px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:2.4px;text-transform:uppercase;color:#d9553b}
+.startup-splash-card h1{margin:18px 0 12px;font:600 38px/.98 'Fraunces Variable',Fraunces,Georgia,serif;letter-spacing:-.04em;color:#22201e}
+.startup-splash-card h1 em{font-style:normal;color:#d9553b}
+.startup-splash-card p{margin:0;color:#5c5852;font:15px/1.5 Georgia,serif}
+.startup-splash-card small{display:block;margin-top:22px;color:#8a6b3c;font:700 11px/1.4 'DM Sans Variable',Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+@keyframes startup-rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes startup-house{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@media (max-width:760px){
+  .juice-page .juice-side-note{position:relative;top:auto;width:auto;margin:0 auto 12px;font-size:8px;letter-spacing:.12em;display:flex;align-items:center;justify-content:center;gap:10px;transform:none!important;animation:none}
+  .juice-page .juice-side-note span{margin:0;font-size:12px}
+  .juice-page .juice-side-note::before{margin:0;font-size:17px}
+  .juice-page .juice-side-note-right{margin-top:8px;margin-bottom:20px;flex-direction:row-reverse}
+  .startup-splash-card{padding:34px 24px 30px;border-radius:20px 20px 8px 20px}
+  .startup-splash-card h1{font-size:31px}
+}
+@media (prefers-reduced-motion:reduce){.juice-page .juice-side-note,.startup-house,.startup-splash-card{animation:none}}
+
 /* The reference uses the cream paper tone across the entire viewport. */
 html:has(.juice-page),
 body:has(.juice-page),
