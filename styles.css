@@ -582,6 +582,11 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card{position:relative;box-shadow:0 12px 30px rgba(72,51,35,.11),inset 0 1px 0 rgba(255,255,255,.42)!important}
 .juice-page .juice-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 28%,transparent 72%,rgba(105,67,34,.05))}
 
+/* Remove the retired full-width yellow pseudo-layer; the yellow ticker now
+   lives only inside the showcase and must not create a band under the notice. */
+.juice-page:before{background-color:transparent!important;background-image:radial-gradient(rgba(201,71,59,.12) .8px,transparent .8px)!important;opacity:.24!important;inset:0!important}
+.juice-page{margin-top:0!important}
+
 /* Exact front typography from yomato-menu-redesign.html. */
 .juice-page .juice-hero-copy h1{font-family:'DM Serif Display'!important;font-weight:400!important;letter-spacing:-2.5px!important;line-height:.94!important;font-synthesis:none}
 .juice-page .juice-hero-copy p{font-family:'DM Serif Display'!important;font-weight:400!important;letter-spacing:0!important}
