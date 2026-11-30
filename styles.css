@@ -644,3 +644,32 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card:nth-child(10n+9){background:#f2c1ad!important}
 .juice-page .juice-card:nth-child(10n){background:#f5d978!important}
 .juice-page .juice-card h3{font-weight:500!important;letter-spacing:-.025em!important}
+
+/* Keep the reference hierarchy: display serif for headlines, humanist sans
+   for labels, and a quieter book serif for descriptions and prices. */
+.juice-page .juice-hero-copy h1{
+  font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
+  font-weight:700!important;letter-spacing:-.055em!important
+}
+.juice-page .juice-toolbar h2{
+  font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
+  font-weight:500!important;letter-spacing:-.035em!important
+}
+.juice-page .juice-showcase-card strong{
+  font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
+  font-weight:500!important
+}
+.juice-page .juice-card h3{
+  font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
+  font-weight:500!important;letter-spacing:-.025em!important
+}
+.juice-page .juice-hero-copy p,
+.juice-page .juice-card p,
+.juice-page .juice-note{
+  font-family:Georgia,'Times New Roman',serif!important;
+  font-weight:400!important;letter-spacing:0!important
+}
+.juice-page .juice-card-foot strong{
+  font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
+  font-weight:500!important
+}
