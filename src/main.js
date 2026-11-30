@@ -66,7 +66,8 @@ function header() {
 </div></header>`;
 }
 function developmentNotice() {
-  return '';
+  if (PORTAL !== 'student') return '';
+  return `<div class="development-notice" role="status"><div class="development-notice-track"><span>Some sections are being updated</span><b>✦</b><strong>You can still order and have it delivered to your room.</strong><b>✦</b><span>Some sections are being updated</span><b>✦</b><strong>You can still order and have it delivered to your room.</strong></div></div>`;
 }
 function mobileNav() {
   if (PORTAL === 'student') return '';
@@ -184,11 +185,12 @@ function studentOrders() {
   const mine = CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone);
   return `<div class="wrap">${pageHead('My orders', 'Your meals, from our kitchen to your door.')}${mine.length ? mine.map(o => orderCard(o, true).replace(/<\/div>$/, tracker(o) + '</div>')).join('') : empty('Your reservations will appear here.')}</div>`;
 }
-function fields(p) {
+function fields(p, showMaggieOption = false) {
   return `<div class="field full-width"><label>Full name</label><input name="name" value="${esc(p.name)}" placeholder="Your name" autocomplete="name" required></div>
   <div class="field full-width"><label>Mobile number</label><input name="phone" value="${esc(p.phone)}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
   <div class="field"><label>Block</label><select name="block"><option value="A" ${p.block === 'A' ? 'selected' : ''}>Block A</option><option value="B" ${p.block === 'B' ? 'selected' : ''}>Block B</option></select></div>
-  <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="Enter your room number" required></div>`;
+  <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="Enter your room number" required></div>
+  ${showMaggieOption ? `<label class="field full-width option-check"><input type="checkbox" name="maggieVegetables" value="1" checked> <span>Add vegetables <small>(included)</small></span></label>` : ''}`;
 }
 /** Room 612 → floor 6, 1012 → floor 10, 1121 → floor 11. */
 const floorOf = room => Math.floor((parseInt(String(room).replace(/\D/g, ''), 10) || 0) / 100);
@@ -387,22 +389,23 @@ function checkoutModal() {
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
   const canPlayNow = state.gameConfig.enabled;
   const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Continue to booking confirmation';
-  openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile)}<p class="audience-note full-width">Available only for BS-13 residents.</p>
+  openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile, state.section === 'maggie')}<p class="audience-note full-width">Available only for BS-13 residents.</p>
   <div class="field full-width"><button class="primary-btn full" type="submit">${playLabel}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
   const d = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
   if (!/^[0-9]{10}$/.test(d.phone || '')) { showToast('Enter a valid 10-digit mobile number'); return null; }
   if (!/^[0-9]{3,4}$/.test(d.room || '')) { showToast('Enter a valid room number'); return null; }
-  d.floor = String(floorOf(d.room)); state.checkout = d; state.profile = d; persist(); return d;
+  d.maggieVegetables = d.maggieVegetables === '1'; d.floor = String(floorOf(d.room)); state.checkout = d; state.profile = d; persist(); return d;
 }
+const checkoutSubtotal = () => subtotal() - (state.section === 'maggie' && state.checkout && state.checkout.maggieVegetables === false ? 10 * cartCount() : 0);
 const discountNow = () => {
   if (CLOUD) {
     const reward = state.cloudGame;
     if (!reward) return 0;
     const score = Math.max(0, Math.min(1, Number(reward.accuracy || 0)));
     const allowance = cartCount() > 0 ? 10 + (cartCount() - 1) * 5 : 0;
-    return Math.min(subtotal(), Math.round(allowance * score));
+    return Math.min(checkoutSubtotal(), Math.round(allowance * score));
   }
   const challengeId = state.challengeId;
   return challengeId ? previewDiscount(challengeId) : 0;
@@ -461,7 +464,7 @@ function launchTrialGame() {
   layer.querySelector('.game-back').addEventListener('click', leave);
 }
 function reviewModal() {
-  const total = subtotal(), discount = discountNow();
+  const total = checkoutSubtotal(), discount = discountNow();
   const actionLabel = 'Confirm reservation';
   openModal(`${modalHead(state.section === 'juices' ? 'Your fresh order' : 'Your reservation')}<div class="review-lines">${cartEntries().map(({ item, qty }) => `<div class="cart-row"><strong>${qty} × ${esc(item.name)}</strong><b>${money(qty * item.price)}</b></div>`).join('')}</div>
   <div class="summary-line"><span>Subtotal</span><strong>${money(total)}</strong></div>
@@ -470,7 +473,7 @@ function reviewModal() {
   <button class="primary-btn full" id="place-order" data-action="place-order" data-label="${actionLabel} · ${money(total - discount)}">${actionLabel} · ${money(total - discount)}</button><p class="footer-note">Payment is settled directly with the hostel kitchen.</p>`, state.section === 'juices' ? 'juice-review' : 'review');
 }
 function finalOrderModal() {
-  const total = subtotal(), discount = discountNow();
+  const total = checkoutSubtotal(), discount = discountNow();
   const actionLabel = 'Confirm booking';
   openModal(`${modalHead('Booking ready')}<div class="review-lines">${cartEntries().map(({ item, qty }) => `<div class="cart-row"><strong>${qty} × ${esc(item.name)}</strong><b>${money(qty * item.price)}</b></div>`).join('')}</div>
   <div class="summary-line"><span>Subtotal</span><strong>${money(total)}</strong></div>
@@ -485,7 +488,7 @@ async function submitOrder(btn) {
   if (CLOUD) {   // the server recomputes prices, stock, shift and discount; a retry with the same key returns the same order
     const label = btn.dataset.label;
     try {
-      await cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: state.checkout, challengeId: state.challengeId || null });
+      await cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: { ...state.checkout, maggie_vegetables: state.checkout?.maggieVegetables !== false }, challengeId: state.challengeId || null });
       state.cart = {}; state.challengeId = null; state.cloudGame = null; state.pendingGameReward = null; state.challengeMinDiscount = null; state.challengeMaxDiscount = null; state.checkoutKey = null; state.profile = { ...state.profile, ...state.checkout }; persist();
       lastSig = await cloud.refreshData(); state.placing = false; closeModal(); state.page = 'orders'; render(); showToast('Your meal is reserved. Thank you.');
     } catch (e) { state.placing = false; btn.disabled = false; btn.textContent = label; showToast(e.message); }
