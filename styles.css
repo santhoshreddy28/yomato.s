@@ -635,7 +635,7 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 /* Final juice/bakery copy: keep the section English-only and avoid legacy pseudo-text. */
 .juice-page:after{content:"✳"!important;writing-mode:horizontal-tb!important}
 .juice-showcase:before{content:none!important}
-.juice-counter-marquee-track::after{content:"HAPPINESS                  FRESH SIPS & CRUNCHY BITES                  좋은 하루 보내세요 · HAVE A LOVELY DAY                  MADE FOR YOUR BREAK                  YOMATO LITTLE JOYS                  오늘의 작은 행복 · LITTLE HAPPINESS                  FRESH SIPS & CRUNCHY BITES                  좋은 하루 보내세요 · HAVE A LOVELY DAY                  MADE FOR YOUR BREAK"!important}
+.juice-counter-marquee-track::after{content:"YOMATO                  FRESH SIPS                  MADE FOR YOUR BREAK                  환영합니다"!important}
 
 /* Match the supplied reference card sequence and editorial card type. */
 .juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}

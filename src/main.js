@@ -70,9 +70,7 @@ function header() {
 </div></header>`;
 }
 function developmentNotice() {
-  if (PORTAL !== 'student') return '';
-  const notice = `<span>Some sections are being updated</span><b>✦</b><strong>You can still order and get delivery to your room.</strong><b>✦</b>`;
-  return `<div class="development-notice" role="status"><div class="development-notice-track" ${tickerStyle(12.45)}><div class="notice-unit">${notice}</div><div class="notice-unit">${notice}</div></div></div>`;
+  return '';
 }
 function mobileNav() {
   if (PORTAL === 'student') return '';
@@ -335,7 +333,7 @@ function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const juicePage = document.querySelector('.juice-page');
-  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Fresh juice and bakery message"><div class="juice-counter-marquee-track" ${tickerStyle(14.12)}><span>HAPPINESS</span><span>FRESH SIPS &amp; CRUNCHY BITES</span><span>좋은 하루 보내세요 · HAVE A LOVELY DAY</span><span>MADE FOR YOUR BREAK</span><span>YOMATO LITTLE JOYS</span><span>오늘의 작은 행복 · LITTLE HAPPINESS</span><span>FRESH SIPS &amp; CRUNCHY BITES</span><span>좋은 하루 보내세요 · HAVE A LOVELY DAY</span><span>MADE FOR YOUR BREAK</span></div></div>`);
+  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Yomato fresh sips"><div class="juice-counter-marquee-track" ${tickerStyle(14.12)}><span>YOMATO</span><span>FRESH SIPS</span><span>MADE FOR YOUR BREAK</span><span>환영합니다</span></div></div>`);
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');
