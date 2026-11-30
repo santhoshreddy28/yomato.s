@@ -673,3 +673,16 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
   font-family:'Fraunces Variable',Fraunces,Georgia,serif!important;
   font-weight:500!important
 }
+
+/* Reference contrast: charcoal editorial ink with terracotta emphasis. */
+.juice-page .juice-hero-copy h1,
+.juice-page .juice-toolbar h2,
+.juice-page .juice-card h3{
+  color:#22201e!important
+}
+.juice-page .juice-hero-copy h1{font-weight:650!important}
+.juice-page .juice-hero-copy h1 em{color:#d9553b!important}
+.juice-page .juice-card h3{font-weight:500!important}
+.juice-page .juice-hero-copy p,
+.juice-page .juice-card p,
+.juice-page .juice-note{color:#5c5852!important}
