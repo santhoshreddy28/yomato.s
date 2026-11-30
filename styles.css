@@ -632,6 +632,11 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card-type{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important;font-weight:700!important;letter-spacing:2px!important;color:#d9553b!important}
 @media (max-width:760px){.juice-page .juice-hero-copy h1{font-size:clamp(44px,12.5vw,62px)!important;line-height:1.05!important}.juice-page .juice-toolbar h2{font-size:33px!important}}
 
+/* Final juice/bakery copy: keep the section English-only and avoid legacy pseudo-text. */
+.juice-page:after{content:"✳"!important;writing-mode:horizontal-tb!important}
+.juice-showcase:before{content:none!important}
+.juice-counter-marquee-track::after{content:"YOMATO LITTLE JOYS   ✳   FRESH SIPS & CRUNCHY BITES   ✳   HAVE A LOVELY DAY   ✳   ENJOY YOUR BREAK   ✳   YOMATO LITTLE JOYS   ✳"!important}
+
 /* Match the supplied reference card sequence and editorial card type. */
 .juice-page .juice-card:nth-child(10n+1){background:#f2c1ad!important}
 .juice-page .juice-card:nth-child(10n+2){background:#fffaf1!important}
