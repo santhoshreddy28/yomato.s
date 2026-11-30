@@ -537,3 +537,9 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 @keyframes juiceViewOut{to{opacity:0;transform:translateY(-4px)}}
 @keyframes juiceViewIn{from{opacity:0;transform:translateY(8px)}}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+
+/* Section changes redraw the shell; do not replay entrance fades during that
+   redraw, because they read as a white flash on mobile. Hover and ticker
+   motion remain enabled. */
+.juice-page .juice-hero-copy,.juice-page .juice-showcase,.juice-page .juice-counter-marquee,.juice-page .juice-toolbar,.juice-page .juice-card{animation:none!important}
+::view-transition-old(root),::view-transition-new(root){animation:none!important}

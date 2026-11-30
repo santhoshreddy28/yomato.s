@@ -328,9 +328,9 @@ function render() {
   });
 }
 function renderNavigation() {
-  if (typeof document.startViewTransition === 'function') {
-    document.startViewTransition(() => render());
-  } else render();
+  // The app redraws the shell when changing sections. Keep that redraw
+  // synchronous so the header and page never flash between views.
+  render();
 }
 function refreshCart() {
   const item = todayItem(), box = document.getElementById('order-box');
