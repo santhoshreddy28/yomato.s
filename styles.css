@@ -580,3 +580,10 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-showcase:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 34%,rgba(0,0,0,.13));mix-blend-mode:screen}
 .juice-page .juice-card{position:relative;box-shadow:0 12px 30px rgba(72,51,35,.11),inset 0 1px 0 rgba(255,255,255,.42)!important}
 .juice-page .juice-card:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 28%,transparent 72%,rgba(105,67,34,.05))}
+
+/* Exact front typography from yomato-menu-redesign.html. */
+.juice-page .juice-hero-copy h1{font-family:'DM Serif Display',Georgia,serif!important;font-weight:400!important;letter-spacing:-2.5px!important;line-height:.94!important}
+.juice-page .juice-hero-copy p{font-family:'DM Serif Display',Georgia,serif!important;font-weight:400!important;letter-spacing:0!important}
+.juice-page .juice-kicker,.juice-page .juice-hero-tags span,.juice-page .juice-showcase-ticker,.juice-page .juice-note{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
+.juice-page .juice-toolbar h2,.juice-page .juice-showcase-card strong{font-family:'DM Serif Display',Georgia,serif!important;font-weight:400!important}
+.juice-page .juice-card h3,.juice-page .juice-card-foot strong{font-family:'DM Serif Display',Georgia,serif!important;font-weight:400!important}
