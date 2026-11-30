@@ -83,6 +83,7 @@ const empty = msg => `<div class="empty-state">${msg}</div>`;
 const sectionName = s => ({ rice: 'Food', maggie: 'Maggie', juices: 'Fresh juice / Bakery' }[s] || s);
 const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].sort((a, b) => a.position - b.position);
+const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
 const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
 const activeMenu = () => state.menu.filter(x => (x.section || 'rice') === state.section);
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
@@ -694,6 +695,7 @@ async function enterApp() {
   state.gamePlayed = p.gamePlayed;
   state.business = BUSINESS; state.role = PORTAL_ROLE; state.page = HOME[PORTAL];
   lastSig = await cloud.refreshData();
+  if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; }
   const splashRemaining = Math.max(0, 3500 - (performance.now() - startupSplashStartedAt));
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
   if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
@@ -725,5 +727,5 @@ if (CLOUD) {
     return s ? enterApp() : authScreen();
   })().catch(e => { if (PORTAL === 'student') { console.error('Student startup failed', e); studentStartupError(`Could not start the dashboard: ${e?.message || 'connection error'}`); } else { authMsg = 'Could not reach the server. Check your connection and refresh.'; authScreen(); } });
 } else if (PORTAL !== 'student' && !staffUnlocked(PORTAL)) authScreen();
-else render();
+else { if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; } render(); }
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
