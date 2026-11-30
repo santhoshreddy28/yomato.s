@@ -66,9 +66,7 @@ function header() {
 </div></header>`;
 }
 function developmentNotice() {
-  if (PORTAL !== 'student') return '';
-  const phase = ((performance.now() - DEV_TICKER_STARTED) / 1000) % DEV_TICKER_SECONDS;
-  return `<div class="development-notice" role="status"><div class="development-notice-track" style="animation-delay:-${phase.toFixed(3)}s"><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong><b>✦</b><span>Website currently in development</span><b>✦</b><strong>Please do not place orders yet — orders made during this period will be cancelled automatically.</strong></div></div>`;
+  return '';
 }
 function mobileNav() {
   if (PORTAL === 'student') return '';
