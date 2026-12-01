@@ -315,21 +315,21 @@ function deliveryCard(o, compact = false) {
 const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery' : DELIVERY_SCOPE === 'maggie' ? 'Maggie' : 'Food';
 const deliveryScopedOrders = () => activeOrders().filter(o => (o.section || 'rice') === (DELIVERY_SCOPE || 'rice'));
 function deliveryProfitPage() {
-  const orders = deliveryScopedOrders().filter(o => o.status !== 'Cancelled');
+  const orders = deliveryScopedOrders().filter(o => o.status === 'Delivered');
   const totalItems = orders.reduce((n, o) => n + o.items.reduce((m, i) => m + Number(i.qty || 0), 0), 0);
   const gross = orders.reduce((n, o) => n + Number(o.subtotal || 0), 0);
-  const itemMargin = totalItems * 10;
+  const yourShare = totalItems * 10;
   const gameDiscount = orders.reduce((n, o) => n + Number(o.discount || 0), 0);
-  const adminEarnings = itemMargin + gameDiscount;
+  const adminShare = Math.max(0, yourShare - gameDiscount);
   const paid = orders.reduce((n, o) => n + Number(o.total || 0), 0);
   const rows = orders.map(o => {
     const count = o.items.reduce((n, i) => n + Number(i.qty || 0), 0);
-    const margin = count * 10, game = Number(o.discount || 0), earnings = margin + game;
-    return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>${esc(o.status)}</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-grid"><span>Item sales <b>${money(o.subtotal)}</b></span><span>₹10 × ${count} items <b>${money(margin)}</b></span><span>Game discount / admin share <b>${money(game)}</b></span><span>Estimated admin earnings <b>${money(earnings)}</b></span><span>Student paid <b>${money(o.total)}</b></span></div></article>`;
+    const share = count * 10, game = Number(o.discount || 0), admin = Math.max(0, share - game);
+    return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>Delivered</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-share-grid"><div><span>Your share</span><b>${money(share)}</b><small>₹10 × ${count} item${count === 1 ? '' : 's'}</small></div><div><span>Admin share</span><b>${money(admin)}</b><small>${money(share)} − ${money(game)} game discount</small></div></div><div class="profit-grid"><span>Item sales <b>${money(o.subtotal)}</b></span><span>Game discount <b>${money(game)}</b></span><span>Student paid <b>${money(o.total)}</b></span></div></article>`;
   }).join('');
   return `${pageHead(`${deliveryScopeName()} · Earnings`, 'Per-order calculation for this delivery portal')}
-    <div class="profit-summary"><div><span>Orders</span><b>${orders.length}</b></div><div><span>Items</span><b>${totalItems}</b></div><div><span>₹10 item margin</span><b>${money(itemMargin)}</b></div><div><span>Game discount / admin share</span><b>${money(gameDiscount)}</b></div><div><span>Estimated admin earnings</span><b>${money(adminEarnings)}</b></div><div><span>Student paid</span><b>${money(paid)}</b></div><div><span>Gross item sales</span><b>${money(gross)}</b></div></div>
-    <div class="profit-list">${rows || empty('Completed and active orders will appear here.')}</div>`;
+    <div class="profit-summary"><div><span>Delivered orders</span><b>${orders.length}</b></div><div><span>Delivered items</span><b>${totalItems}</b></div><div class="share-box"><span>Your share</span><b>${money(yourShare)}</b></div><div class="share-box"><span>Admin share</span><b>${money(adminShare)}</b><small>${money(yourShare)} − ${money(gameDiscount)} game discount</small></div></div>
+    <div class="profit-list">${rows || empty('Delivered orders will appear here.')}</div>`;
 }
 function deliveryPage() {
   if (state.page === 'delivery-profit') return deliveryProfitPage();
