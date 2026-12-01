@@ -745,7 +745,6 @@ img[data-media].media-ready{opacity:1}
 .juice-page .juice-order-control button,
 .juice-page .juice-book-btn{border-radius:6px!important}
 .juice-page .juice-counter-marquee-track,
-.juice-page .juice-showcase-ticker-track,
 .development-notice-track .notice-unit{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
 .juice-page .juice-counter-marquee-track{padding-left:100vw!important;animation-duration:15s!important;animation-delay:0s!important;gap:52px!important}
 .juice-page .juice-counter-marquee-track{animation-delay:var(--ticker-delay,0s)!important}
