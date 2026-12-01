@@ -21,7 +21,7 @@ export async function signInGuest() { fail(await sb.auth.signInAnonymously()); }
 export async function loadProfile() {
   const s = await getSession(); if (!s) return null;
   const p = fail(await sb.from('profiles').select('*').eq('id', s.user.id).single());
-  return { role: p.role, business: p.business || 'food', name: p.full_name, phone: p.phone, block: p.block, floor: String(p.floor), room: p.room, email: s.user.email, gamePlayed: !!p.game_played };
+  return { role: p.role, business: p.business || 'food', deliveryScope: p.delivery_scope || null, name: p.full_name, phone: p.phone, block: p.block, floor: String(p.floor), room: p.room, email: s.user.email, gamePlayed: !!p.game_played };
 }
 
 /* ---- reading ---- */

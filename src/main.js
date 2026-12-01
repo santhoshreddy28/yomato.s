@@ -722,12 +722,14 @@ async function doAuth(d, btn) {
 }
 async function enterApp() {
   const p = await cloud.loadProfile(); if (!p) { authScreen(); return; }
-  if (p.role !== PORTAL_ROLE || (PORTAL_ROLE !== 'student' && !['both', BUSINESS].includes(p.business || 'food'))) {   // wrong door: keep staff access limited to its assigned service
+  const wrongDeliveryScope = PORTAL_ROLE === 'delivery' && DELIVERY_SCOPE && p.deliveryScope !== DELIVERY_SCOPE;
+  if (p.role !== PORTAL_ROLE || (PORTAL_ROLE !== 'student' && !['both', BUSINESS].includes(p.business || 'food')) || wrongDeliveryScope) {   // wrong door: keep staff access limited to its assigned service
     const home = p.role === 'admin' || p.role === 'delivery' ? PORTAL_URL[p.role] : PORTAL_URL.student;
-    app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}<h1>Wrong portal</h1><p class="auth-sub">This account is a ${esc(p.role)} account and can't open the ${PORTAL} portal.</p><a class="primary-btn full big" href="${home}" style="text-align:center;display:block;text-decoration:none">Go to the ${esc(p.role)} portal</a><button class="secondary-btn full" data-action="signout">Sign out</button></div></div>`;
+    const scopeMessage = wrongDeliveryScope ? `This account is assigned to the ${esc(p.deliveryScope || 'another')} delivery portal. Use the separate credentials assigned to ${esc(deliveryScopeName())}.` : `This account is a ${esc(p.role)} account and can't open the ${PORTAL} portal.`;
+    app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}<h1>Wrong portal</h1><p class="auth-sub">${scopeMessage}</p><a class="primary-btn full big" href="${home}" style="text-align:center;display:block;text-decoration:none">Go to the ${esc(p.role)} portal</a><button class="secondary-btn full" data-action="signout">Sign out</button></div></div>`;
     return;
   }
-  state.profile = { name: p.name, phone: p.phone, block: p.block || 'A', floor: p.floor, room: p.room, email: p.email };
+  state.profile = { name: p.name, phone: p.phone, block: p.block || 'A', floor: p.floor, room: p.room, email: p.email, deliveryScope: p.deliveryScope };
   state.gamePlayed = p.gamePlayed;
   state.business = BUSINESS; state.role = PORTAL_ROLE; state.page = HOME[PORTAL];
   lastSig = await cloud.refreshData();
