@@ -593,6 +593,26 @@ async function run(fn, okMsg) {
   try { const result = await fn(); lastSig = await cloud.refreshData(); render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); if (okMsg) showToast(typeof okMsg === 'function' ? okMsg(result) : okMsg); }
   catch (e) { showToast(e.message || 'Something went wrong'); try { lastSig = await cloud.refreshData(); } catch {} render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); }
 }
+// Delivery status actions should feel immediate. The old path waited for a
+// complete menu/orders/settings refresh before repainting the card, which made
+// the button appear stuck and then caused the list to jump. Update this order
+// locally as soon as the status RPC succeeds, while syncing the full state in
+// the background.
+async function updateDeliveryStatus(id, status, button, okMsg = '') {
+  button.disabled = true;
+  button.textContent = 'Updating…';
+  try {
+    await cloud.setStatus(id, status);
+    const order = state.orders.find(o => o.id === id);
+    if (order) order.status = status;
+    render();
+    if (okMsg) showToast(okMsg);
+    cloud.refreshData().then(sig => { lastSig = sig; render(); }).catch(() => {});
+  } catch (e) {
+    button.disabled = false;
+    showToast(e.message || 'Could not update order');
+  }
+}
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
   const id = b.dataset.id;
@@ -686,8 +706,8 @@ document.addEventListener('click', async e => {
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
     case 'admin-filter': adminFilter = b.dataset.filter; render(); break;
-    case 'delivery-status': if (CLOUD) { b.disabled = true; b.textContent = 'Updating…'; await run(() => cloud.setStatus(id, b.dataset.status)); } else { updateOrder(id, { status: b.dataset.status }); render(); } break;
-    case 'pickup': if (CLOUD) { b.disabled = true; b.textContent = 'Updating…'; await run(() => cloud.setStatus(id, 'Out for delivery')); } else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
+    case 'delivery-status': if (CLOUD) await updateDeliveryStatus(id, b.dataset.status, b); else { updateOrder(id, { status: b.dataset.status }); render(); } break;
+    case 'pickup': if (CLOUD) await updateDeliveryStatus(id, 'Out for delivery', b); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
     case 'signout': if (CLOUD) await cloud.signOut(); else { staffLock(PORTAL); authMsg = ''; authScreen(); } break;
