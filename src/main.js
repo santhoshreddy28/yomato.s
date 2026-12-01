@@ -693,8 +693,10 @@ function studentStartupSplash() {
 }
 function authScreen() {
   const staff = PORTAL !== 'student', su = !staff && authMode === 'signup';
+  const deliveryTitle = DELIVERY_SCOPE === 'juices' ? 'Fresh Juice / Bakery delivery sign in' : DELIVERY_SCOPE === 'maggie' ? 'Maggie delivery sign in' : 'Food delivery sign in';
+  const deliverySub = DELIVERY_SCOPE ? `Staff only. Sign in to manage ${deliveryScopeName()} orders.` : 'Staff only. Enter your email and password.';
   app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}
-    <h1>${su ? 'Create your account' : staff ? (PORTAL_ROLE === 'admin' ? 'Admin sign in' : 'Delivery sign in') : 'Welcome'}</h1><p class="auth-sub">${su ? 'A few details so we can bring your meal to the right door.' : staff ? 'Staff only. Enter your email and password.' : 'Please sign in to reserve today’s meal.'}</p>
+    <h1>${su ? 'Create your account' : staff ? (PORTAL_ROLE === 'admin' ? 'Admin sign in' : deliveryTitle) : 'Welcome'}</h1><p class="auth-sub">${su ? 'A few details so we can bring your meal to the right door.' : staff ? deliverySub : 'Please sign in to reserve today’s meal.'}</p>
     <form id="auth-form" class="form-grid">
       ${su ? `<div class="field full-width"><label>Full name</label><input name="name" autocomplete="name" required></div>
       <div class="field full-width"><label>Mobile number</label><input name="phone" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
