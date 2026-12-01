@@ -553,9 +553,9 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-hero-copy h1,.juice-page .juice-toolbar h2,.juice-page .juice-showcase-card strong,.juice-page .juice-card h3,.juice-page .juice-card-foot strong{font-family:'DM Serif Display','Fraunces Variable',Georgia,serif!important}
 .juice-page .juice-showcase:before{content:none!important;animation:none!important}
 .juice-showcase-ticker{position:absolute;left:0;right:0;top:-38px;height:36px;overflow:hidden;z-index:3;padding:9px 0;background:#f2cb62;color:#342820;border-top:1px solid #b74335;border-bottom:1px solid #b74335;font:800 10px 'DM Sans Variable',Arial,sans-serif;letter-spacing:1px;white-space:nowrap}
-.juice-showcase-ticker-track{display:inline-block;min-width:100%;padding-left:100%;animation:juice-showcase-roll 24s linear infinite}
-@keyframes juice-showcase-roll{to{transform:translateX(-100%)}}
-@media (max-width:760px){.juice-showcase-ticker{top:-34px;height:32px;padding:8px 0;font-size:9px}.juice-showcase-ticker-track{animation-duration:24s}}
+.juice-showcase-ticker-track{display:flex;width:max-content;min-width:0;padding-left:0;animation:juice-showcase-roll 16s linear infinite;will-change:transform}.juice-showcase-ticker-track span{display:block;flex:none;padding-right:0}
+@keyframes juice-showcase-roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (max-width:760px){.juice-showcase-ticker{top:-34px;height:32px;padding:8px 0;font-size:9px}.juice-showcase-ticker-track{animation-duration:16s}}
 
 /* Premium lighting pass: warm paper illumination, soft depth, and controlled
    highlights instead of flat blocks of color. */
@@ -749,7 +749,7 @@ img[data-media].media-ready{opacity:1}
 .development-notice-track .notice-unit{font-family:'DM Sans Variable','DM Sans',Arial,sans-serif!important}
 .juice-page .juice-counter-marquee-track{padding-left:100vw!important;animation-duration:15s!important;animation-delay:0s!important;gap:52px!important}
 .juice-page .juice-counter-marquee-track{animation-delay:var(--ticker-delay,0s)!important}
-.juice-page .juice-showcase-ticker-track{animation-duration:16s!important;animation-delay:var(--ticker-delay,0s)!important}
+.juice-page .juice-showcase-ticker-track{animation-duration:16s!important;animation-delay:0s!important}
 
 /* Maggie add-on: make the ₹10 choice and live total unmistakable. */
 .maggie-option-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid rgba(239,194,75,.45);border-radius:7px;background:rgba(255,250,241,.72)}
