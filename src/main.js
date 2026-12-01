@@ -17,6 +17,7 @@ let juiceFilter = 'All';
 const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1000) % seconds).toFixed(3)}s"`;
 /** Juice is paused; only the food portals remain active. */
 const PORTAL_OVERRIDE = import.meta.env.VITE_NATIVE_PORTAL || '';
+const DELIVERY_SCOPE = window.ANNAM_DELIVERY_SCOPE || (location.pathname.includes('/delivery1') ? 'juices' : location.pathname.includes('/delivery2') ? 'maggie' : null);
 const PORTAL = ['admin', 'delivery'].includes(window.ANNAM_PORTAL) ? window.ANNAM_PORTAL
   : ['admin', 'delivery'].includes(PORTAL_OVERRIDE) ? PORTAL_OVERRIDE : 'student';
 const PORTAL_ROLE = PORTAL;
@@ -41,7 +42,7 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 const NAV = {
   student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
-  delivery: [['active-deliveries', 'Active', 'bike'], ['delivery-history', 'Completed', 'clock']],
+  delivery: [['active-deliveries', 'Accept orders', 'bike'], ['delivery-profit', 'Earnings', 'grid']],
 };
 const navItems = () => {
   if (PORTAL === 'admin') {
@@ -59,6 +60,7 @@ const navItems = () => {
 // The Student/Admin/Delivery preview switch exists only for local demo use (npm run dev, or add ?demo to the address). Students never see it.
 const HOME = { student: 'menu', admin: 'overview', delivery: 'active-deliveries' };
 state.business = BUSINESS;
+if (PORTAL === 'delivery' && DELIVERY_SCOPE) state.section = DELIVERY_SCOPE;
 state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locked to its own portal
 
 
@@ -299,7 +301,10 @@ function foodModal(id) {
 const roomNum = r => parseInt(String(r).replace(/\D/g, ''), 10) || 0;
 function deliveryCard(o, compact = false) {
   const go = o.status === 'Ready for pickup' || o.status === 'Out for delivery';   // contact shown only once the order is in a delivery agent's hands
-  const action = o.status === 'Ready for pickup' ? `<button class="primary-btn full" data-action="pickup" data-id="${o.id}">Picked up</button>`
+  const action = o.status === 'Placed' ? `<button class="primary-btn full" data-action="delivery-status" data-status="Accepted" data-id="${o.id}">Accept order</button>`
+    : o.status === 'Accepted' ? `<button class="primary-btn full" data-action="delivery-status" data-status="Preparing" data-id="${o.id}">Start preparing</button>`
+    : o.status === 'Preparing' ? `<button class="primary-btn full" data-action="delivery-status" data-status="Ready for pickup" data-id="${o.id}">Ready for pickup</button>`
+    : o.status === 'Ready for pickup' ? `<button class="primary-btn full" data-action="pickup" data-id="${o.id}">Picked up</button>`
     : o.status === 'Out for delivery' ? `<form class="otp-form" data-otp-order="${esc(o.id)}"><label>Student’s 4-digit OTP</label><div><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" required placeholder="Enter OTP"><button class="primary-btn" type="submit">Verify &amp; deliver</button></div></form>`
     : o.status === 'Delivered' ? '' : `<div class="muted small center">Kitchen: ${esc(o.status)}</div>`;
   return `<article class="delivery-card ${go ? '' : 'waiting'}"><div class="d-top"><div class="d-room">${compact ? 'Room' : 'Floor ' + esc(o.customer.floor) + ' · Room'} ${esc(o.customer.room)}</div><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
@@ -307,12 +312,28 @@ function deliveryCard(o, compact = false) {
   <div class="d-meta"><span>${o.shift ? esc(o.shift.label) + ' · ' : ''}${esc(o.customer.name)} · ${esc(o.id)}</span><b>${money(o.total)}</b></div>
   ${go ? `<a class="call-link" href="tel:${esc(o.customer.phone)}">Call ${esc(o.customer.phone)}</a>` : ''}${action}</article>`;
 }
+const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery' : DELIVERY_SCOPE === 'maggie' ? 'Maggie' : 'Food';
+const deliveryScopedOrders = () => activeOrders().filter(o => (o.section || 'rice') === (DELIVERY_SCOPE || 'rice'));
+function deliveryProfitPage() {
+  const orders = deliveryScopedOrders().filter(o => o.status !== 'Cancelled');
+  const totalItems = orders.reduce((n, o) => n + o.items.reduce((m, i) => m + Number(i.qty || 0), 0), 0);
+  const gross = orders.reduce((n, o) => n + Number(o.subtotal || 0), 0);
+  const itemMargin = totalItems * 10;
+  const gameDiscount = orders.reduce((n, o) => n + Number(o.discount || 0), 0);
+  const adminEarnings = itemMargin + gameDiscount;
+  const paid = orders.reduce((n, o) => n + Number(o.total || 0), 0);
+  const rows = orders.map(o => {
+    const count = o.items.reduce((n, i) => n + Number(i.qty || 0), 0);
+    const margin = count * 10, game = Number(o.discount || 0), earnings = margin + game;
+    return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>${esc(o.status)}</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-grid"><span>Item sales <b>${money(o.subtotal)}</b></span><span>₹10 × ${count} items <b>${money(margin)}</b></span><span>Game discount / admin share <b>${money(game)}</b></span><span>Estimated admin earnings <b>${money(earnings)}</b></span><span>Student paid <b>${money(o.total)}</b></span></div></article>`;
+  }).join('');
+  return `${pageHead(`${deliveryScopeName()} · Earnings`, 'Per-order calculation for this delivery portal')}
+    <div class="profit-summary"><div><span>Orders</span><b>${orders.length}</b></div><div><span>Items</span><b>${totalItems}</b></div><div><span>₹10 item margin</span><b>${money(itemMargin)}</b></div><div><span>Game discount / admin share</span><b>${money(gameDiscount)}</b></div><div><span>Estimated admin earnings</span><b>${money(adminEarnings)}</b></div><div><span>Student paid</span><b>${money(paid)}</b></div><div><span>Gross item sales</span><b>${money(gross)}</b></div></div>
+    <div class="profit-list">${rows || empty('Completed and active orders will appear here.')}</div>`;
+}
 function deliveryPage() {
-  const orders = activeOrders().filter(o => (o.section || 'rice') === state.section);
-  if (state.page === 'delivery-history') {
-    const done = orders.filter(o => o.status === 'Delivered');
-    return `${pageHead('Completed', 'Recently delivered orders')}${done.length ? done.map(o => deliveryCard(o)).join('') : empty('Completed deliveries will appear here.')}`;
-  }
+  if (state.page === 'delivery-profit') return deliveryProfitPage();
+  const orders = deliveryScopedOrders();
   const active = orders.filter(o => !['Delivered', 'Cancelled'].includes(o.status));
   const floorN = o => Number(o.customer.floor) || floorOf(o.customer.room);
   const floors = [...new Set(active.map(floorN))].sort((x, y) => y - x);          // floors: highest first
@@ -321,7 +342,7 @@ function deliveryPage() {
     : '<div class="none">No orders</div>'}</div>`;
   const sections = floors.map(f => { const here = active.filter(o => floorN(o) === f); return `<section class="floor-group"><div class="floor-head"><h3>Floor ${f}</h3><span>${here.length} ${here.length === 1 ? 'order' : 'orders'}</span></div><div class="block-cols">${['A', 'B'].map(b => col(b, here.filter(o => o.customer.block === b))).join('')}</div></section>`; }).join('');
   const notice = typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? '<button class="secondary-btn" data-action="enable-notifications">Enable notifications for this section</button>' : '';
-  return `${pageHead('Deliveries', 'Food, Maggie, and Fresh juice / Bakery deliveries', notice)}${sectionTabs()}${sections || empty('No active deliveries right now.')}`;
+  return `${pageHead(`${deliveryScopeName()} orders`, 'Accept, prepare, pick up, and deliver orders', notice)}${sections || empty(`No ${deliveryScopeName()} orders right now.`)}`;
 }
 
 /* ---------------- shell ---------------- */
@@ -594,6 +615,7 @@ document.addEventListener('click', async e => {
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
     case 'admin-filter': adminFilter = b.dataset.filter; render(); break;
+    case 'delivery-status': if (CLOUD) await run(() => cloud.setStatus(id, b.dataset.status)); else { updateOrder(id, { status: b.dataset.status }); render(); } break;
     case 'pickup': if (CLOUD) await run(() => cloud.setStatus(id, 'Out for delivery')); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
@@ -720,7 +742,7 @@ async function poll() {
     const before = seenDeliveryOrders;
     const sig = await cloud.refreshData();
     if (state.role === 'delivery' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const fresh = state.orders.filter(o => !before.has(o.id) && (o.section || 'rice') === state.section && !['Delivered', 'Cancelled'].includes(o.status));
+      const fresh = state.orders.filter(o => !before.has(o.id) && (o.section || 'rice') === (DELIVERY_SCOPE || state.section) && !['Delivered', 'Cancelled'].includes(o.status));
       fresh.forEach(o => new Notification(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
     }
     if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));

@@ -6,6 +6,6 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'dist', emptyOutDir: true, target: 'es2020',
-    rollupOptions: { input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'A1121/index.html'), delivery: resolve(__dirname, '1121/index.html') } },
+    rollupOptions: { input: { main: resolve(__dirname, 'index.html'), admin: resolve(__dirname, 'A1121/index.html'), delivery: resolve(__dirname, '1121/index.html'), delivery1: resolve(__dirname, 'delivery1/index.html'), delivery2: resolve(__dirname, 'delivery2/index.html') } },
   },
 });

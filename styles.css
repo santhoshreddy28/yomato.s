@@ -649,6 +649,27 @@ body:has(.juice-page),.role-student:has(.juice-page){background:#f5efe4!importan
 .juice-page .juice-card:nth-child(10n+9){background:#f2c1ad!important}
 .juice-page .juice-card:nth-child(10n){background:#f5d978!important}
 
+.profit-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 24px}
+.profit-summary>div,.profit-card{border:1px solid var(--line,#d9cdb3);background:var(--surface,#fffbf0);border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(34,32,30,.06)}
+.profit-summary span{display:block;color:var(--muted,#756f66);font-size:.82rem;margin-bottom:8px}.profit-summary b{font-size:1.35rem;color:var(--ink,#22201e)}
+.profit-list{display:grid;gap:14px}.profit-card-head{display:flex;justify-content:space-between;gap:12px;color:var(--ink,#22201e)}.profit-card-head span{color:var(--accent,#d9553b);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}.profit-items{margin:12px 0;color:var(--muted,#756f66)}
+.profit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border-top:1px solid var(--line,#d9cdb3);padding-top:12px}.profit-grid span{font-size:.82rem;color:var(--muted,#756f66)}.profit-grid b{display:block;color:var(--ink,#22201e);font-size:1rem;margin-top:5px}
+@media (max-width:700px){.profit-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profit-summary>div,.profit-card{padding:14px}.profit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Staff portals: keep navigation readable on narrow phones. The old equal
+   grid forced every admin tab into tiny buttons; a scrollable pill rail keeps
+   each target finger-sized and prevents layout jumps when switching pages. */
+@media (max-width:760px){
+  .role-admin .mobile-nav,.role-delivery .mobile-nav{
+    display:flex;align-items:stretch;justify-content:flex-start;gap:6px;overflow-x:auto;overscroll-behavior-inline:contain;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:18px;padding:6px 8px;scroll-behavior:smooth;
+  }
+  .role-admin .mobile-nav::-webkit-scrollbar,.role-delivery .mobile-nav::-webkit-scrollbar{display:none}
+  .role-admin .mobile-nav button,.role-delivery .mobile-nav button{flex:0 0 auto;min-width:112px;padding:11px 14px;white-space:nowrap}
+  .role-delivery .mobile-nav button{min-width:145px}
+  .role-admin .page,.role-delivery .page{padding-bottom:132px}
+}
+
 /* Stable media loading: keep the frame in place while the photo arrives. */
 img[data-media]{opacity:0;transition:opacity .22s ease}
 img[data-media].media-ready{opacity:1}
