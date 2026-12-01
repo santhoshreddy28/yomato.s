@@ -18,8 +18,9 @@ const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1
 /** Juice is paused; only the food portals remain active. */
 const PORTAL_OVERRIDE = import.meta.env.VITE_NATIVE_PORTAL || '';
 const DELIVERY_SCOPE = window.ANNAM_DELIVERY_SCOPE || (location.pathname.includes('/delivery1') ? 'juices' : location.pathname.includes('/delivery2') ? 'maggie' : null);
+const PATH_PORTAL = /\/A1121(?:\/|$)/i.test(location.pathname) ? 'admin' : /\/(?:1121|delivery1|delivery2)(?:\/|$)/i.test(location.pathname) ? 'delivery' : '';
 const PORTAL = ['admin', 'delivery'].includes(window.ANNAM_PORTAL) ? window.ANNAM_PORTAL
-  : ['admin', 'delivery'].includes(PORTAL_OVERRIDE) ? PORTAL_OVERRIDE : 'student';
+  : ['admin', 'delivery'].includes(PORTAL_OVERRIDE) ? PORTAL_OVERRIDE : PATH_PORTAL || 'student';
 const PORTAL_ROLE = PORTAL;
 const BUSINESS = 'food';
 const ROOT = PORTAL === 'student' ? './' : '../';

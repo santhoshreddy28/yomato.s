@@ -1,0 +1,8 @@
+{
+  "redirects": [
+    { "source": "/delivery1", "destination": "/delivery1/", "permanent": false },
+    { "source": "/delivery2", "destination": "/delivery2/", "permanent": false },
+    { "source": "/1121", "destination": "/1121/", "permanent": false },
+    { "source": "/A1121", "destination": "/A1121/", "permanent": false }
+  ]
+}
