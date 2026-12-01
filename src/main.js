@@ -46,7 +46,7 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 /* ---------------- navigation ---------------- */
 const NAV = {
   student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
-  admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
+  admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['settings-admin', 'Settings', 'clock'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Accept orders', 'bike'], ['delivery-menu', 'Menu & availability', 'menu'], ['delivery-profit', 'Earnings', 'grid']],
 };
 const navItems = () => {
@@ -234,9 +234,6 @@ function adminOverview() {
   }).join('');
   return `${pageHead('Dashboard', 'Today’s hostel food operations')}
   <div class="stat-grid">${[['Total orders', live.length], ['Active', active.length], ['Delivered', done.length], ['Delivered revenue', money(revenue)]].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
-  <div class="panel section-settings"><strong>Student update line</strong><button class="secondary-btn" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn update line off' : 'Show update line'}</button><span class="muted">${esc(state.portalNotice?.text || '')}</span></div>
-  <div class="panel section-settings"><strong>Section bookings</strong>${orderedSections().map(s => `<button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${sectionName(s.section)}: ${s.enabled ? 'On' : 'Off'}</button>`).join('')}</div>
-  <div class="panel danger-panel"><strong>Clear past order records</strong><p class="muted small">This permanently removes delivered, cancelled and active orders for the selected section, including their order details and delivery records.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>
   <div class="panel"><h3>Total retained profit</h3><p class="muted small">These totals remain after a section’s order records are cleared.</p>${profitRows || '<p class="muted small">No profit recorded yet.</p>'}</div>
   <div class="two-col"><div class="panel"><h3>Top items</h3>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><div class="bar"><i style="width:${q / topMax * 100}%"></i></div><b>${q}</b></div>`).join('') : '<p class="muted small">No sales yet.</p>'}</div>
   <div class="panel"><h3>Orders by block</h3>${blocks.map(([b, n]) => `<div class="bar-row"><span>Block ${b}</span><div class="bar"><i style="width:${live.length ? n / live.length * 100 : 0}%"></i></div><b>${n}</b></div>`).join('')}</div></div>
@@ -280,6 +277,14 @@ function adminShifts() {
     ${f('open', 'Booking opens', s.open)}${f('close', 'Booking closes', s.close)}${f('ds', 'Delivery starts', s.dStart)}${f('de', 'Delivery ends', s.dEnd)}</div></div>
   <div><button class="primary-btn" type="submit">Save times</button></div></form>
   <p class="footer-note">Times use the device clock (IST on the hostel's devices). Booking closes automatically when a window ends.</p>`;
+}
+function adminSettings() {
+  const s = SHIFTS[0], f = (k, label, v) => `<div class="field"><label>${label}</label><input type="time" name="${k}" value="${hhmm(v)}" required></div>`;
+  return `${pageHead('Settings', 'Booking times, section access, update notice and history controls')}
+  <form id="shifts-form" class="shift-admin"><div class="panel"><h3>Daily booking shift</h3><div class="form-grid">${f('open', 'Booking opens', s.open)}${f('close', 'Booking closes', s.close)}${f('ds', 'Delivery starts', s.dStart)}${f('de', 'Delivery ends', s.deEnd || s.dEnd)}</div><button class="primary-btn" type="submit">Save times</button></div></form>
+  <div class="panel settings-block"><h3>Student update line</h3><p class="muted small">Currently: the website is being updated; orders placed during this period will be cancelled automatically.</p><form id="portal-notice-form"><div class="field full-width"><label>Notice text</label><input name="noticeText" value="${esc(state.portalNotice?.text || 'The website is currently being updated — orders placed during this period will be cancelled automatically.')}"></div><div class="button-row"><button class="primary-btn" type="submit">Save update line</button><button class="secondary-btn" type="button" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn line off' : 'Show line'}</button></div></form></div>
+  <div class="panel settings-block"><h3>Section bookings</h3><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${sectionName(s.section)}: ${s.enabled ? 'On' : 'Off'}</button>`).join('')}</div></div>
+  <div class="panel danger-panel settings-block"><h3>Clear past order records</h3><p class="muted small">Profit totals are retained, but the selected section’s order details and delivery records are deleted.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>`;
 }
 function adminGame() {
   return `${pageHead('Game controls')}
@@ -384,7 +389,7 @@ function deliveryPage() {
 /* ---------------- shell ---------------- */
 function pageContent() {
   if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'profile' ? profilePage() : menuPage();
-  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'shifts-admin' ? adminShifts() : state.page === 'game-admin' ? adminGame() : adminOverview();
+  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return state.page === 'delivery-menu' || state.page === 'delivery-profit' || state.page === 'active-deliveries' ? deliveryPage() : deliveryPage();
 }
 let lastMobileNavKey = '';
@@ -719,6 +724,12 @@ document.addEventListener('submit', e => {
     const list = [{ open: tm(d.open), close: tm(d.close), dStart: tm(d.ds), dEnd: tm(d.de) }];
     if (CLOUD) { run(() => cloud.saveShifts(list), 'Shift times saved'); return; }
     updateShifts(list); render(); showToast('Shift times saved');
+  }
+  else if (f.id === 'portal-notice-form') {
+    const text = String(d.noticeText || '').trim() || 'The website is currently being updated — orders placed during this period will be cancelled automatically.';
+    const next = { ...state.portalNotice, text };
+    if (CLOUD) { run(() => cloud.savePortalNotice(next), 'Update line saved'); return; }
+    state.portalNotice = next; persist(); render(); showToast('Update line saved');
   }
   else if (f.id === 'game-form') {
     const minDiscount = Math.floor(Number(d.minDiscount)), maxDiscount = Math.floor(Number(d.maxDiscount));
