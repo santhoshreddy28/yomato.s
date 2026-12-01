@@ -71,8 +71,8 @@ state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locke
 
 function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
 function header() {
-  const notify = showMobileUtilityButtons && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
-  const install = showMobileUtilityButtons && deferredInstallPrompt ? `<button class="signout install-btn" data-action="install-app">Install app</button>` : '';
+  const notify = isStandaloneApp && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
+  const install = showMobileUtilityButtons ? `<button class="signout install-btn" data-action="install-app">Download APK</button>` : '';
   return `<header class="topbar">${brand()}
   <nav class="top-links">${navItems().map(([id, label]) => `<button class="nav-btn ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>
   <div class="top-actions">${notify}${install}${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
@@ -361,7 +361,7 @@ function deliveryPage() {
     ? list.sort((x, y) => roomNum(y.customer.room) - roomNum(x.customer.room)).map(o => deliveryCard(o, true)).join('')   // rooms: highest first
     : '<div class="none">No orders</div>'}</div>`;
   const sections = floors.map(f => { const here = active.filter(o => floorN(o) === f); return `<section class="floor-group"><div class="floor-head"><h3>Floor ${f}</h3><span>${here.length} ${here.length === 1 ? 'order' : 'orders'}</span></div><div class="block-cols">${['A', 'B'].map(b => col(b, here.filter(o => o.customer.block === b))).join('')}</div></section>`; }).join('');
-  const notice = showMobileUtilityButtons && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? '<button class="secondary-btn" data-action="enable-notifications">Enable notifications</button>' : '';
+  const notice = '';
   return `${pageHead(`${deliveryScopeName()} orders`, 'Accept, prepare, pick up, and deliver orders', notice)}${sections || empty(`No ${deliveryScopeName()} orders right now.`)}`;
 }
 
@@ -599,7 +599,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'enable-notifications': if (typeof Notification !== 'undefined') Notification.requestPermission().then(p => { showToast(p === 'granted' ? `Notifications enabled for ${sectionName(state.section)}` : 'Notifications remain off'); render(); }); break;
-    case 'install-app': if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; render(); }); } break;
+    case 'install-app': if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; render(); }); } else showToast('Use your browser menu and choose Add to home screen.'); break;
     case 'section-move': {
       const list = orderedSections(), i = list.findIndex(s => s.section === state.section), j = b.dataset.direction === 'up' ? i - 1 : i + 1;
       if (i >= 0 && j >= 0 && j < list.length) { [list[i].position, list[j].position] = [list[j].position, list[i].position]; state.sections = [...state.sections]; if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Section order saved'); else { persist(); render(); showToast('Section order saved'); } }
