@@ -26,6 +26,10 @@ const PATH_PORTAL = /\/A1121(?:\/|$)/i.test(location.pathname) ? 'admin' : /\/(?
 const PORTAL = ['admin', 'delivery'].includes(window.ANNAM_PORTAL) ? window.ANNAM_PORTAL
   : ['admin', 'delivery'].includes(PORTAL_OVERRIDE) ? PORTAL_OVERRIDE : PATH_PORTAL || 'student';
 const PORTAL_ROLE = PORTAL;
+// Do not render the student's default Food page while the saved section order
+// is still being hydrated. The old default was visible for a moment, then the
+// async config switched it to the first configured section (usually Maggie).
+let studentBootReady = PORTAL !== 'student';
 const BUSINESS = 'food';
 const ROOT = PORTAL === 'student' ? './' : '../';
 // Staff endpoints:  /1121/ (delivery)   /A1121/ (admin)
@@ -283,7 +287,7 @@ function adminSettings() {
   return `${pageHead('Settings', 'Booking times, section access, update notice and history controls')}
   <form id="shifts-form" class="shift-admin"><div class="panel"><h3>Daily booking shift</h3><div class="form-grid">${f('open', 'Booking opens', s.open)}${f('close', 'Booking closes', s.close)}${f('ds', 'Delivery starts', s.dStart)}${f('de', 'Delivery ends', s.deEnd || s.dEnd)}</div><button class="primary-btn" type="submit">Save times</button></div></form>
   <div class="panel settings-block"><h3>Student update line</h3><p class="muted small">Currently: the website is being updated; orders placed during this period will be cancelled automatically.</p><form id="portal-notice-form"><div class="field full-width"><label>Notice text</label><input name="noticeText" value="${esc(state.portalNotice?.text || 'The website is currently being updated — orders placed during this period will be cancelled automatically.')}"></div><div class="button-row"><button class="primary-btn" type="submit">Save update line</button><button class="secondary-btn" type="button" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn line off' : 'Show line'}</button></div></form></div>
-  <div class="panel settings-block"><h3>Section bookings</h3><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${sectionName(s.section)}: ${s.enabled ? 'On' : 'Off'}</button>`).join('')}</div></div>
+  <div class="panel settings-block"><h3>Section bookings &amp; order</h3><p class="muted small">Turn sections on or off and choose which section appears first for students.</p><div class="settings-section-list">${orderedSections().map((s, i, list) => `<div class="settings-section-row"><strong>${sectionName(s.section)}</strong><span class="settings-section-state ${s.enabled ? 'on' : 'off'}">${s.enabled ? 'On' : 'Off'}</span><button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${s.enabled ? 'Turn off' : 'Turn on'}</button><button class="secondary-btn" data-action="section-move" data-section="${s.section}" data-direction="up" ${i === 0 ? 'disabled' : ''}>Up</button><button class="secondary-btn" data-action="section-move" data-section="${s.section}" data-direction="down" ${i === list.length - 1 ? 'disabled' : ''}>Down</button></div>`).join('')}</div></div>
   <div class="panel danger-panel settings-block"><h3>Clear past order records</h3><p class="muted small">Profit totals are retained, but the selected section’s order details and delivery records are deleted.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>`;
 }
 function adminGame() {
@@ -394,6 +398,10 @@ function pageContent() {
 }
 let lastMobileNavKey = '';
 function render() {
+  // The splash is already mounted during cloud startup. Keeping this guard
+  // here prevents any event/poll-triggered render from flashing Food before
+  // the configured first section has been loaded.
+  if (PORTAL === 'student' && !studentBootReady) return;
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const juicePage = document.querySelector('.juice-page');
@@ -635,7 +643,8 @@ document.addEventListener('click', async e => {
       Notification.requestPermission().then(p => { showToast(p === 'granted' ? `Notifications enabled for ${sectionName(state.section)}` : 'Notifications remain off'); render(); });
     } break;
     case 'section-move': {
-      const list = orderedSections(), i = list.findIndex(s => s.section === state.section), j = b.dataset.direction === 'up' ? i - 1 : i + 1;
+      const section = b.dataset.section || state.section;
+      const list = orderedSections(), i = list.findIndex(s => s.section === section), j = b.dataset.direction === 'up' ? i - 1 : i + 1;
       if (i >= 0 && j >= 0 && j < list.length) { [list[i].position, list[j].position] = [list[j].position, list[i].position]; state.sections = [...state.sections]; if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Section order saved'); else { persist(); render(); showToast('Section order saved'); } }
       break;
     }
@@ -811,7 +820,7 @@ async function enterApp() {
   state.gamePlayed = p.gamePlayed;
   state.business = BUSINESS; state.role = PORTAL_ROLE; state.page = HOME[PORTAL];
   lastSig = await cloud.refreshData();
-  if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; }
+  if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
   const splashRemaining = Math.max(0, 3500 - (performance.now() - startupSplashStartedAt));
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
   if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
@@ -853,6 +862,6 @@ if (CLOUD) {
     return s ? enterApp() : authScreen();
   })().catch(e => { if (PORTAL === 'student') { console.error('Student startup failed', e); studentStartupError(`Could not start the dashboard: ${e?.message || 'connection error'}`); } else { authMsg = 'Could not reach the server. Check your connection and refresh.'; authScreen(); } });
 } else if (PORTAL !== 'student' && !staffUnlocked(PORTAL)) authScreen();
-else { if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; } render(); }
+else { if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; } render(); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; render(); });
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
