@@ -159,3 +159,4 @@ export async function saveShifts(list) {
   fail(await sb.from('shift_config').update({ open_t: hhmm(x.open), close_t: hhmm(x.close), deliver_start: hhmm(x.dStart), deliver_end: hhmm(x.dEnd) }).eq('id', 1));
 }
 export async function saveSections(sections) { fail(await sb.rpc('save_section_config', { p_sections: sections })); }
+export async function clearSectionOrders(section) { return fail(await sb.rpc('clear_section_orders', { p_section: section })); }

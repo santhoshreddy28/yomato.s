@@ -227,6 +227,7 @@ function adminOverview() {
   <div class="stat-grid">${[['Total orders', live.length], ['Active', active.length], ['Delivered', done.length], ['Delivered revenue', money(revenue)]].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
   <div class="panel section-settings"><strong>Student update line</strong><button class="secondary-btn" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn update line off' : 'Show update line'}</button><span class="muted">${esc(state.portalNotice?.text || '')}</span></div>
   <div class="panel section-settings"><strong>Section bookings</strong>${orderedSections().map(s => `<button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${sectionName(s.section)}: ${s.enabled ? 'On' : 'Off'}</button>`).join('')}</div>
+  <div class="panel danger-panel"><strong>Clear past order records</strong><p class="muted small">This permanently removes delivered, cancelled and active orders for the selected section, including their order details and delivery records.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>
   <div class="two-col"><div class="panel"><h3>Top items</h3>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><div class="bar"><i style="width:${q / topMax * 100}%"></i></div><b>${q}</b></div>`).join('') : '<p class="muted small">No sales yet.</p>'}</div>
   <div class="panel"><h3>Orders by block</h3>${blocks.map(([b, n]) => `<div class="bar-row"><span>Block ${b}</span><div class="bar"><i style="width:${live.length ? n / live.length * 100 : 0}%"></i></div><b>${n}</b></div>`).join('')}</div></div>
   <div class="section-heading"><h2>Recent orders</h2><button class="link-btn" data-action="nav" data-page="orders">Manage orders →</button></div>
@@ -250,8 +251,9 @@ function adminOrders() {
 function adminMenu() {
   const items = activeMenu(), itemLabel = sectionName(state.section).toLowerCase() + ' item';
   const cfg = state.sections.find(s => s.section === state.section) || { position: 1, order_step: 10, discount_step: 0, enabled: false };
+  const moveControls = PORTAL === 'admin' ? `<span>Move section:</span><button class="secondary-btn" data-action="section-move" data-direction="up">Up</button><button class="secondary-btn" data-action="section-move" data-direction="down">Down</button>` : '';
   return `${pageHead('Menu', 'Edit each section, rotate the order, and set its growing discount', `<button class="primary-btn" data-action="add-food">+ Add ${itemLabel}</button>`)}
-  <div class="panel section-settings"><strong>${sectionName(state.section)} bookings</strong><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button><span>Move section:</span><button class="secondary-btn" data-action="section-move" data-direction="up">Up</button><button class="secondary-btn" data-action="section-move" data-direction="down">Down</button></div>
+  <div class="panel section-settings"><strong>${sectionName(state.section)} bookings</strong><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button>${moveControls}</div>
   <div class="table-wrap"><table class="data-table menu-table"><thead><tr><th>Dish</th><th>Price</th><th>Stock</th><th>Available today</th><th></th></tr></thead><tbody>${items.map(item => `<tr>
     <td><div class="dish-cell"><button class="thumb thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${photo(item)}<span class="thumb-cam">${ico('image')}</span></button><div><strong>${esc(item.name)}</strong><br><span class="muted">${esc(item.desc)}</span></div></div></td>
     <td data-label="Price"><label class="inline-input">₹<input aria-label="Price for ${esc(item.name)}" type="number" min="1" value="${item.price}" data-price="${item.id}"></label></td>
@@ -328,7 +330,8 @@ function deliveryCard(o, compact = false) {
 const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery' : DELIVERY_SCOPE === 'maggie' ? 'Maggie' : 'Food';
 const deliveryScopedOrders = () => activeOrders().filter(o => (o.section || 'rice') === (DELIVERY_SCOPE || 'rice'));
 function deliveryProfitPage() {
-  const orders = deliveryScopedOrders().filter(o => o.status === 'Delivered');
+  const now = new Date();
+  const orders = deliveryScopedOrders().filter(o => { const d = new Date(o.createdAt); return o.status === 'Delivered' && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate(); });
   const totalItems = orders.reduce((n, o) => n + o.items.reduce((m, i) => m + Number(i.qty || 0), 0), 0);
   const deliveryShare = orders.reduce((n, o) => n + Math.max(0, Number(o.subtotal || 0) - (o.items.reduce((m, i) => m + Number(i.qty || 0), 0) * 10)), 0);
   const itemShare = totalItems * 10;
@@ -340,7 +343,7 @@ function deliveryProfitPage() {
     return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>Delivered</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-share-grid"><div><span>Delivery person share</span><b>${money(delivery)}</b><small>${money(o.subtotal)} − ${money(itemFee)} item fee</small></div><div><span>Admin share</span><b>${money(admin)}</b><small>${money(itemFee)} − ${money(game)} game discount</small></div></div><div class="profit-grid"><span>Item sales <b>${money(o.subtotal)}</b></span><span>Game discount <b>${money(game)}</b></span><span>Student paid <b>${money(o.total)}</b></span></div></article>`;
   }).join('');
   return `${pageHead(`${deliveryScopeName()} · Earnings`, 'Per-order calculation for this delivery portal')}
-    <div class="profit-summary"><div><span>Delivered orders</span><b>${orders.length}</b></div><div><span>Delivered items</span><b>${totalItems}</b></div><div class="share-box"><span>Delivery person share</span><b>${money(deliveryShare)}</b><small>Order sales − ₹10 × delivered items</small></div><div class="share-box"><span>Admin share</span><b>${money(adminShare)}</b><small>${money(itemShare)} − ${money(gameDiscount)} game discount</small></div></div>
+    <div class="profit-summary"><div><span>Delivered orders today</span><b>${orders.length}</b></div><div><span>Delivered items today</span><b>${totalItems}</b></div><div class="share-box"><span>Delivery person share</span><b>${money(deliveryShare)}</b><small>Order sales − ₹10 × delivered items</small></div><div class="share-box"><span>Admin share</span><b>${money(adminShare)}</b><small>${money(itemShare)} − ${money(gameDiscount)} game discount</small></div><div class="share-box"><span>Total game discount</span><b>${money(gameDiscount)}</b><small>Today’s delivered orders</small></div></div>
     <div class="profit-list">${rows || empty('Delivered orders will appear here.')}</div>`;
 }
 function deliveryMenu() {
@@ -594,6 +597,16 @@ document.addEventListener('click', async e => {
     case 'section-toggle': {
       const s = state.sections.find(x => x.section === (b.dataset.section || state.section));
       if (s) { s.enabled = !s.enabled; if (CLOUD) await run(() => cloud.saveSections(state.sections), `${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); else { persist(); render(); showToast(`${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); } }
+      break;
+    }
+    case 'clear-section-orders': {
+      if (PORTAL !== 'admin') break;
+      const section = b.dataset.section;
+      if (!section) break;
+      const label = sectionName(section);
+      if (!confirm(`Clear every past and current ${label} order and its details? This cannot be undone.`)) break;
+      if (!CLOUD) { state.orders = state.orders.filter(o => (o.section || 'rice') !== section); persist(); render(); showToast(`${label} order records cleared`); break; }
+      await run(() => cloud.clearSectionOrders(section), `${label} order records cleared`);
       break;
     }
     case 'enable-notifications': if (typeof Notification !== 'undefined') {
