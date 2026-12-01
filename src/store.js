@@ -72,6 +72,7 @@ export const state = {
   pendingGameRewards: saved.pendingGameRewards || {},
   get pendingGameReward() { return this.pendingGameRewards[this.section] || null; },
   set pendingGameReward(value) { if (value) this.pendingGameRewards[this.section] = value; else delete this.pendingGameRewards[this.section]; },
+  profitTotals: [],      // retained totals from cleared order history
   checkout: null,        // delivery details of the order being placed
   checkoutKey: null,     // idempotency key for the order being placed
   challengeId: null,     // game challenge for the order being placed

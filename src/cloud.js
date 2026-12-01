@@ -60,7 +60,7 @@ const mapOrder = (o, otps = {}, reviews = {}) => {
 /** Loads menu, shift times and orders into `state`. Returns a signature so callers can tell if anything changed. */
 export async function refreshData() {
   fail(await sb.rpc('sync_daily_stock'));
-  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult] = await Promise.all([
+  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult, profitResult] = await Promise.all([
     sb.from('menu_items').select('*').order('created_at').order('name'),
     sb.from('shift_config').select('*').order('id'),
     sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(300),
@@ -71,6 +71,7 @@ export async function refreshData() {
     sb.rpc('get_section_config'),
     sb.rpc('get_portal_notice'),
     sb.from('order_reviews').select('*'),
+    sb.rpc('get_profit_totals'),
   ]);
   const info = fail(booking);
   setServerClock(Date.parse(info.server_now) - Date.now());
@@ -83,7 +84,12 @@ export async function refreshData() {
   const sectionConfig = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   if (sectionConfig.length) {
     const fallback = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
-    state.sections = fallback.map(base => ({ ...base, ...(sectionConfig.find(x => x.section === base.section) || {}) }));
+    // Older databases returned only enabled sections. Treat missing rows as
+    // disabled so the first enabled section—not the legacy Food fallback—opens.
+    state.sections = fallback.map(base => {
+      const found = sectionConfig.find(x => x.section === base.section);
+      return found ? { ...base, ...found } : { ...base, enabled: false };
+    });
   }
   const otpMap = Object.fromEntries(fail(otpResult).map(x => [x.order_id, x.otp]));
   // Reviews and the notice are optional during rollout; missing migrations
@@ -92,10 +98,11 @@ export async function refreshData() {
   state.orders = fail(orders).map(o => mapOrder(o, otpMap, reviewMap));
   state.gameConfig = fail(gameConfigResult);
   state.portalNotice = noticeResult?.error ? { enabled: false, text: '' } : (noticeResult.data || { enabled: false, text: '' });
+  state.profitTotals = profitResult?.error ? [] : (profitResult.data || []);
   state.gamePlayed = !!state.gameConfig.played;
   const reward = fail(gameRewardResult);
   state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), scorePercent: Number(reward.score_percent ?? Number(reward.accuracy) * 100), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: reward.discount == null ? null : Number(reward.discount) } : null;
-  return JSON.stringify([state.menu, state.orders, state.sections, state.gameConfig, state.pendingGameReward, SHIFTS.map(s => s.book + s.del)]);
+  return JSON.stringify([state.menu, state.orders, state.sections, state.gameConfig, state.pendingGameReward, state.profitTotals, SHIFTS.map(s => s.book + s.del)]);
 }
 
 /* ---- ordering ---- */
