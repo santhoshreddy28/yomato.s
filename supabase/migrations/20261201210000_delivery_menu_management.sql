@@ -1,5 +1,17 @@
 -- Let each category delivery account manage the menu for its own section.
 -- Admin retains unrestricted access; delivery accounts stay scoped.
+alter table public.profiles add column if not exists delivery_scope text;
+alter table public.profiles drop constraint if exists profiles_delivery_scope_check;
+alter table public.profiles add constraint profiles_delivery_scope_check
+  check (delivery_scope is null or delivery_scope in ('food', 'juices', 'maggie'));
+
+update public.profiles p set delivery_scope = 'juices'
+from auth.users u where u.id = p.id and lower(u.email) = 'delivery1@yomato.in';
+update public.profiles p set delivery_scope = 'maggie'
+from auth.users u where u.id = p.id and lower(u.email) = 'delivery2@yomato.in';
+update public.profiles p set delivery_scope = 'food'
+from auth.users u where u.id = p.id and lower(u.email) = 'delivery@yomato.in';
+
 create or replace function public.delivery_section_allowed(p_section text)
 returns boolean language sql stable security definer set search_path = public as $$
   select public.my_role() = 'admin'
