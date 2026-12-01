@@ -72,7 +72,8 @@ state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locke
 function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
 function header() {
   const notify = isStandaloneApp && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
-  const install = showMobileUtilityButtons ? `<a class="signout install-btn" href="/downloads/yomato.apk" download="yomato.apk">Download APK</a>` : '';
+  // Student APK distribution is paused while the staff portals are being finalized.
+  const install = '';
   return `<header class="topbar">${brand()}
   <nav class="top-links">${navItems().map(([id, label]) => `<button class="nav-btn ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>
   <div class="top-actions">${notify}${install}${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
@@ -344,11 +345,9 @@ function deliveryProfitPage() {
     <div class="profit-list">${rows || empty('Delivered orders will appear here.')}</div>`;
 }
 function deliveryMenu() {
-  const items = activeMenu();
-  const cfg = state.sections.find(s => s.section === state.section) || { enabled: true };
-  return `${pageHead(`${deliveryScopeName()} menu`, 'Turn items on or off for this category')}
-    <div class="panel section-settings"><strong>${deliveryScopeName()} bookings</strong><button class="secondary-btn" data-action="section-toggle" data-section="${esc(state.section)}">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button></div>
-    <div class="table-wrap"><table class="data-table menu-table"><thead><tr><th>Item</th><th>Price</th><th>Stock</th><th>Available</th></tr></thead><tbody>${items.map(item => `<tr><td><div class="dish-cell">${state.section === 'juices' ? juicePhoto(item) : photo(item)}<strong>${esc(item.name)}</strong></div></td><td data-label="Price">${money(item.price)}</td><td data-label="Stock">${item.stock == null ? '∞' : item.stock}</td><td data-label="Available"><button class="toggle ${item.available ? 'on' : ''}" data-action="toggle-food" data-id="${esc(item.id)}" aria-label="Toggle ${esc(item.name)}" aria-pressed="${item.available}"></button></td></tr>`).join('')}</tbody></table></div>`;
+  // Delivery staff get the same menu editor as admin, scoped by their portal.
+  // This exposes add/edit/delete, price, stock, item availability and section on/off.
+  return adminMenu();
 }
 function deliveryPage() {
   if (state.page === 'delivery-profit') return deliveryProfitPage();
