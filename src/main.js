@@ -13,6 +13,9 @@ const DEV_TICKER_STARTED = performance.now();
 const DEV_TICKER_SECONDS = 18.67;
 let juiceFilter = 'All';
 let deferredInstallPrompt = null;
+const isStandaloneApp = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth <= 760;
+const showMobileUtilityButtons = isMobileDevice && !isStandaloneApp;
 // Re-rendering a section replaces the ticker node. Keep its phase tied to the
 // page clock so changing sections never makes the rolling line jump to start.
 const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1000) % seconds).toFixed(3)}s"`;
@@ -68,8 +71,8 @@ state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locke
 
 function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
 function header() {
-  const notify = typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
-  const install = deferredInstallPrompt ? `<button class="signout install-btn" data-action="install-app">Install app</button>` : '';
+  const notify = showMobileUtilityButtons && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
+  const install = showMobileUtilityButtons && deferredInstallPrompt ? `<button class="signout install-btn" data-action="install-app">Install app</button>` : '';
   return `<header class="topbar">${brand()}
   <nav class="top-links">${navItems().map(([id, label]) => `<button class="nav-btn ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>
   <div class="top-actions">${notify}${install}${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
@@ -358,7 +361,7 @@ function deliveryPage() {
     ? list.sort((x, y) => roomNum(y.customer.room) - roomNum(x.customer.room)).map(o => deliveryCard(o, true)).join('')   // rooms: highest first
     : '<div class="none">No orders</div>'}</div>`;
   const sections = floors.map(f => { const here = active.filter(o => floorN(o) === f); return `<section class="floor-group"><div class="floor-head"><h3>Floor ${f}</h3><span>${here.length} ${here.length === 1 ? 'order' : 'orders'}</span></div><div class="block-cols">${['A', 'B'].map(b => col(b, here.filter(o => o.customer.block === b))).join('')}</div></section>`; }).join('');
-  const notice = typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? '<button class="secondary-btn" data-action="enable-notifications">Enable notifications for this section</button>' : '';
+  const notice = showMobileUtilityButtons && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? '<button class="secondary-btn" data-action="enable-notifications">Enable notifications</button>' : '';
   return `${pageHead(`${deliveryScopeName()} orders`, 'Accept, prepare, pick up, and deliver orders', notice)}${sections || empty(`No ${deliveryScopeName()} orders right now.`)}`;
 }
 
@@ -714,7 +717,11 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------------- cloud: sign-in, startup, live refresh ---------------- */
-let authMode = 'signin', authMsg = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set(), startupSplashStartedAt = 0;
+let authMode = 'signin', authMsg = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set(), seenStudentOrderStates = new Map(), startupSplashStartedAt = 0;
+async function requestStudentNotifications() {
+  if (PORTAL !== 'student' || !isStandaloneApp || typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+  try { await Notification.requestPermission(); } catch {}
+}
 function studentStartupError(message) {
   app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}<h1>Yomato is starting</h1><p class="auth-sub">${esc(message || 'We could not connect to the student dashboard yet.')}</p><button class="primary-btn full big" data-action="retry-student">Try again</button></div></div>`;
 }
@@ -768,6 +775,7 @@ async function enterApp() {
   const splashRemaining = Math.max(0, 3500 - (performance.now() - startupSplashStartedAt));
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
   if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
+  if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); }
   render();
   clearInterval(pollTimer); pollTimer = setInterval(poll, 2000);
 }
@@ -781,6 +789,15 @@ async function poll() {
       fresh.forEach(o => new Notification(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
     }
     if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
+    if (state.role === 'student' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      state.orders.forEach(o => {
+        const previous = seenStudentOrderStates.get(o.id);
+        if (o.status === 'Out for delivery' && previous !== 'Out for delivery') {
+          new Notification('Yomato order is out for delivery', { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Your delivery is on the way.` });
+        }
+      });
+    }
+    if (state.role === 'student') seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status]));
     if (sig === lastSig) return;
     const busy = document.querySelector('.modal-backdrop,.game-screen') || document.activeElement?.closest?.('#page input,#page select');
     if (!busy) { lastSig = sig; render(); }   // if the person is mid-edit, redraw on the next poll instead
