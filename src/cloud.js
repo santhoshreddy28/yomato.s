@@ -86,10 +86,12 @@ export async function refreshData() {
     state.sections = fallback.map(base => ({ ...base, ...(sectionConfig.find(x => x.section === base.section) || {}) }));
   }
   const otpMap = Object.fromEntries(fail(otpResult).map(x => [x.order_id, x.otp]));
-  const reviewMap = Object.fromEntries((fail(reviewsResult) || []).map(r => [r.order_id, { rating: r.rating, improvement: r.improvement, createdAt: r.created_at }]));
+  // Reviews and the notice are optional during rollout; missing migrations
+  // must not prevent the student or staff dashboard from starting.
+  const reviewMap = Object.fromEntries((reviewsResult?.error ? [] : (reviewsResult.data || [])).map(r => [r.order_id, { rating: r.rating, improvement: r.improvement, createdAt: r.created_at }]));
   state.orders = fail(orders).map(o => mapOrder(o, otpMap, reviewMap));
   state.gameConfig = fail(gameConfigResult);
-  state.portalNotice = fail(noticeResult) || { enabled: false, text: '' };
+  state.portalNotice = noticeResult?.error ? { enabled: false, text: '' } : (noticeResult.data || { enabled: false, text: '' });
   state.gamePlayed = !!state.gameConfig.played;
   const reward = fail(gameRewardResult);
   state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), scorePercent: Number(reward.score_percent ?? Number(reward.accuracy) * 100), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: reward.discount == null ? null : Number(reward.discount) } : null;
