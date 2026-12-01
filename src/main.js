@@ -72,7 +72,7 @@ state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locke
 function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
 function header() {
   const notify = isStandaloneApp && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
-  const install = showMobileUtilityButtons ? `<button class="signout install-btn" data-action="install-app">Download APK</button>` : '';
+  const install = showMobileUtilityButtons ? `<a class="signout install-btn" href="/downloads/yomato.apk" download="yomato.apk">Download APK</a>` : '';
   return `<header class="topbar">${brand()}
   <nav class="top-links">${navItems().map(([id, label]) => `<button class="nav-btn ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>
   <div class="top-actions">${notify}${install}${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
@@ -598,8 +598,10 @@ document.addEventListener('click', async e => {
       if (s) { s.enabled = !s.enabled; if (CLOUD) await run(() => cloud.saveSections(state.sections), `${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); else { persist(); render(); showToast(`${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); } }
       break;
     }
-    case 'enable-notifications': if (typeof Notification !== 'undefined') Notification.requestPermission().then(p => { showToast(p === 'granted' ? `Notifications enabled for ${sectionName(state.section)}` : 'Notifications remain off'); render(); }); break;
-    case 'install-app': if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; render(); }); } else showToast('Use your browser menu and choose Add to home screen.'); break;
+    case 'enable-notifications': if (typeof Notification !== 'undefined') {
+      if (Notification.permission === 'denied') { showToast('Notifications are blocked. Open this site’s browser/app settings and allow notifications.'); break; }
+      Notification.requestPermission().then(p => { showToast(p === 'granted' ? `Notifications enabled for ${sectionName(state.section)}` : 'Notifications remain off'); render(); });
+    } break;
     case 'section-move': {
       const list = orderedSections(), i = list.findIndex(s => s.section === state.section), j = b.dataset.direction === 'up' ? i - 1 : i + 1;
       if (i >= 0 && j >= 0 && j < list.length) { [list[i].position, list[j].position] = [list[j].position, list[i].position]; state.sections = [...state.sections]; if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Section order saved'); else { persist(); render(); showToast('Section order saved'); } }
