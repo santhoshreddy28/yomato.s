@@ -135,11 +135,11 @@ h1,h2,h3,.brand,.stat .value{font-family:var(--head)}
 /* delivery */
 .delivery-group h3{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent-text);margin:26px 0 12px}.delivery-group h3 span{color:var(--muted);letter-spacing:0;text-transform:none;font-weight:400}
 .delivery-card{padding:16px;margin-bottom:12px;display:grid;gap:12px;max-width:680px}
-.delivery-card.waiting{opacity:.55}
+.delivery-card.waiting{opacity:1}
 .d-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.d-room{font:800 21px var(--head);letter-spacing:-.5px}
 .d-items{color:var(--soft);font-size:15px;line-height:1.5}.d-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.d-meta b{color:var(--text)}
 .call-link{display:block;text-align:center;padding:14px;border:1px solid var(--line2);border-radius:99px;color:var(--text);text-decoration:none;font-size:15px;font-weight:600}
-.delivery-card .primary-btn{padding:17px;font-size:16px}
+.delivery-card .primary-btn{padding:17px;font-size:16px;min-height:52px;width:100%;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(12,36,29,.12)}.delivery-card .primary-btn:disabled{opacity:.7;cursor:wait}.delivery-card .otp-form .primary-btn{width:auto;box-shadow:none}
 
 /* modal / toast */
 .modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(6,20,15,.62);backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px;animation:fadeIn .2s}

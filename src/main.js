@@ -581,8 +581,9 @@ function changeQty(id, d) {
 }
 /** Runs a server action, then reloads data and redraws. Errors are shown and the screen is re-synced from the server. */
 async function run(fn, okMsg) {
-  try { const result = await fn(); lastSig = await cloud.refreshData(); render(); if (okMsg) showToast(typeof okMsg === 'function' ? okMsg(result) : okMsg); }
-  catch (e) { showToast(e.message || 'Something went wrong'); try { lastSig = await cloud.refreshData(); } catch {} render(); }
+  const scrollY = window.scrollY;
+  try { const result = await fn(); lastSig = await cloud.refreshData(); render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); if (okMsg) showToast(typeof okMsg === 'function' ? okMsg(result) : okMsg); }
+  catch (e) { showToast(e.message || 'Something went wrong'); try { lastSig = await cloud.refreshData(); } catch {} render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); }
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
@@ -676,8 +677,8 @@ document.addEventListener('click', async e => {
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
     case 'admin-filter': adminFilter = b.dataset.filter; render(); break;
-    case 'delivery-status': if (CLOUD) await run(() => cloud.setStatus(id, b.dataset.status)); else { updateOrder(id, { status: b.dataset.status }); render(); } break;
-    case 'pickup': if (CLOUD) await run(() => cloud.setStatus(id, 'Out for delivery')); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
+    case 'delivery-status': if (CLOUD) { b.disabled = true; b.textContent = 'Updating…'; await run(() => cloud.setStatus(id, b.dataset.status)); } else { updateOrder(id, { status: b.dataset.status }); render(); } break;
+    case 'pickup': if (CLOUD) { b.disabled = true; b.textContent = 'Updating…'; await run(() => cloud.setStatus(id, 'Out for delivery')); } else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
     case 'signout': if (CLOUD) await cloud.signOut(); else { staffLock(PORTAL); authMsg = ''; authScreen(); } break;
