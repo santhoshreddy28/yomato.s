@@ -12,6 +12,7 @@ const app = document.querySelector('#app');
 const DEV_TICKER_STARTED = performance.now();
 const DEV_TICKER_SECONDS = 18.67;
 let juiceFilter = 'All';
+let deferredInstallPrompt = null;
 // Re-rendering a section replaces the ticker node. Keep its phase tied to the
 // page clock so changing sections never makes the rolling line jump to start.
 const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1000) % seconds).toFixed(3)}s"`;
@@ -43,7 +44,7 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 const NAV = {
   student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['shifts-admin', 'Shifts', 'clock'], ['game-admin', 'Game', 'bolt']],
-  delivery: [['active-deliveries', 'Accept orders', 'bike'], ['delivery-profit', 'Earnings', 'grid']],
+  delivery: [['active-deliveries', 'Accept orders', 'bike'], ['delivery-menu', 'Menu & availability', 'menu'], ['delivery-profit', 'Earnings', 'grid']],
 };
 const navItems = () => {
   if (PORTAL === 'admin') {
@@ -67,13 +68,16 @@ state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locke
 
 function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
 function header() {
+  const notify = typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
+  const install = deferredInstallPrompt ? `<button class="signout install-btn" data-action="install-app">Install app</button>` : '';
   return `<header class="topbar">${brand()}
   <nav class="top-links">${navItems().map(([id, label]) => `<button class="nav-btn ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>
-  <div class="top-actions">${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
+  <div class="top-actions">${notify}${install}${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
 </div></header>`;
 }
 function developmentNotice() {
-  return '';
+  if (!state.portalNotice?.enabled) return '';
+  return `<div class="development-notice"><div class="development-notice-track"><span>${esc(state.portalNotice.text)}</span><i>✦</i><span>${esc(state.portalNotice.text)}</span></div></div>`;
 }
 function mobileNav() {
   if (PORTAL === 'student') return '';
@@ -177,11 +181,14 @@ function filterJuiceCatalog(filter = document.querySelector('.juice-filter.activ
 }
 function orderCard(o, allowCancel = false) {
   return `<div class="order-card ${o.section === 'juices' ? 'juice-order' : ''}">${o.section === 'juices' ? '<div class="juice-order-ribbon">Fresh juice · Bakery</div>' : ''}<div class="order-head"><span class="order-id">Ref. ${esc(o.id)}</span><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
-  <div class="order-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
+  <div class="order-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>${o.review && state.role !== 'student' ? `<div class="review-summary">Student rating: ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : ''}
   ${o.shift ? `<div class="order-shift">Delivery between <b>${esc(o.shift.delivery)}</b></div>` : ''}
   ${o.deliveryOtp ? `<div class="order-otp">Delivery OTP <strong>${esc(o.deliveryOtp)}</strong></div>` : ''}
   <div class="order-meta"><span>Block ${esc(o.customer.block)} · Room ${esc(o.customer.room)}</span><span>${new Date(o.createdAt).toLocaleString()}</span>
-  <strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</div>`;
+  <strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>${o.status === 'Delivered' && state.role === 'student' ? (o.review ? `<div class="review-summary">Rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : `<button class="secondary-btn" data-action="rate-order" data-id="${esc(o.id)}">Rate your food</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</div>`;
+}
+function foodRatingModal(orderId) {
+  openModal(`${modalHead('Rate your food')}<form id="review-form" data-order="${esc(orderId)}"><p class="footer-note">How was your order?</p><div class="rating-stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n => `<label><input type="radio" name="rating" value="${n}" ${n === 5 ? 'checked' : ''}><span>★</span></label>`).join('')}</div><div class="field full-width"><label>What could we improve?</label><textarea name="improvement" rows="4" maxlength="500" placeholder="Tell us what would make it better"></textarea></div><button class="primary-btn full" type="submit">Submit review</button></form>`, 'review');
 }
 const STEP = { Placed: 0, Accepted: 0, Preparing: 1, 'Ready for pickup': 1, 'Out for delivery': 2, Delivered: 3 };
 function tracker(o) {
@@ -208,12 +215,13 @@ const statusClass = s => ({ 'Delivered': 'delivered', 'Ready for pickup': 'ready
 function adminOverview() {
   const orders = activeOrders(), live = orders.filter(o => o.status !== 'Cancelled');
   const active = live.filter(o => o.status !== 'Delivered'), done = live.filter(o => o.status === 'Delivered');
-  const revenue = done.reduce((a, o) => a + o.total, 0), avg = live.length ? live.reduce((a, o) => a + o.total, 0) / live.length : 0;
+  const revenue = done.reduce((a, o) => a + o.total, 0);
   const tally = {}; live.forEach(o => o.items.forEach(i => tally[i.name] = (tally[i.name] || 0) + i.qty));
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 5), topMax = top[0]?.[1] || 1;
   const blocks = ['A', 'B'].map(b => [b, live.filter(o => o.customer.block === b).length]);
   return `${pageHead('Dashboard', 'Today’s hostel food operations')}
-  <div class="stat-grid">${[['Total orders', live.length], ['Active', active.length], ['Delivered', done.length], ['Delivered revenue', money(revenue)], ['Avg. order', money(avg)]].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
+  <div class="stat-grid">${[['Total orders', live.length], ['Active', active.length], ['Delivered', done.length], ['Delivered revenue', money(revenue)]].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
+  <div class="panel section-settings"><strong>Student update line</strong><button class="secondary-btn" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn update line off' : 'Show update line'}</button><span class="muted">${esc(state.portalNotice?.text || '')}</span></div>
   <div class="panel section-settings"><strong>Section bookings</strong>${orderedSections().map(s => `<button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${sectionName(s.section)}: ${s.enabled ? 'On' : 'Off'}</button>`).join('')}</div>
   <div class="two-col"><div class="panel"><h3>Top items</h3>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><div class="bar"><i style="width:${q / topMax * 100}%"></i></div><b>${q}</b></div>`).join('') : '<p class="muted small">No sales yet.</p>'}</div>
   <div class="panel"><h3>Orders by block</h3>${blocks.map(([b, n]) => `<div class="bar-row"><span>Block ${b}</span><div class="bar"><i style="width:${live.length ? n / live.length * 100 : 0}%"></i></div><b>${n}</b></div>`).join('')}</div></div>
@@ -263,7 +271,7 @@ function adminGame() {
     <label class="game-toggle"><input name="enabled" type="checkbox" ${state.gameConfig.enabled ? 'checked' : ''}> Students can play</label>
     <div class="field"><label>Minimum discount (₹)</label><input name="minDiscount" type="number" min="0" step="1" value="${state.gameConfig.minDiscount}" required></div>
     <div class="field"><label>Maximum discount (₹)</label><input name="maxDiscount" type="number" min="0" max="10" step="1" value="${Math.min(10, state.gameConfig.maxDiscount)}" required></div>
-    <div class="field"><label>Target speed (1–3.5×)</label><input name="targetSpeed" type="number" min="1" max="3.5" step="0.1" value="${state.gameConfig.targetSpeed}" required></div>
+    <div class="field"><label>Target speed (1–10×)</label><input name="targetSpeed" type="number" min="1" max="10" step="0.1" value="${state.gameConfig.targetSpeed}" required></div>
   </div><button class="primary-btn" type="submit">Save game settings</button></form>
   <div class="game-actions-only"><button class="secondary-btn" type="button" data-action="trial-game">Play a trial game</button>
   <button class="secondary-btn" type="button" data-action="replay-all-students">Replay for all played students</button></div>`;
@@ -332,8 +340,16 @@ function deliveryProfitPage() {
     <div class="profit-summary"><div><span>Delivered orders</span><b>${orders.length}</b></div><div><span>Delivered items</span><b>${totalItems}</b></div><div class="share-box"><span>Your share</span><b>${money(yourShare)}</b></div><div class="share-box"><span>Admin share</span><b>${money(adminShare)}</b><small>${money(yourShare)} − ${money(gameDiscount)} game discount</small></div></div>
     <div class="profit-list">${rows || empty('Delivered orders will appear here.')}</div>`;
 }
+function deliveryMenu() {
+  const items = activeMenu();
+  const cfg = state.sections.find(s => s.section === state.section) || { enabled: true };
+  return `${pageHead(`${deliveryScopeName()} menu`, 'Turn items on or off for this category')}
+    <div class="panel section-settings"><strong>${deliveryScopeName()} bookings</strong><button class="secondary-btn" data-action="section-toggle" data-section="${esc(state.section)}">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button></div>
+    <div class="table-wrap"><table class="data-table menu-table"><thead><tr><th>Item</th><th>Price</th><th>Stock</th><th>Available</th></tr></thead><tbody>${items.map(item => `<tr><td><div class="dish-cell">${state.section === 'juices' ? juicePhoto(item) : photo(item)}<strong>${esc(item.name)}</strong></div></td><td data-label="Price">${money(item.price)}</td><td data-label="Stock">${item.stock == null ? '∞' : item.stock}</td><td data-label="Available"><button class="toggle ${item.available ? 'on' : ''}" data-action="toggle-food" data-id="${esc(item.id)}" aria-label="Toggle ${esc(item.name)}" aria-pressed="${item.available}"></button></td></tr>`).join('')}</tbody></table></div>`;
+}
 function deliveryPage() {
   if (state.page === 'delivery-profit') return deliveryProfitPage();
+  if (state.page === 'delivery-menu') return deliveryMenu();
   const orders = deliveryScopedOrders();
   const active = orders.filter(o => !['Delivered', 'Cancelled'].includes(o.status));
   const floorN = o => Number(o.customer.floor) || floorOf(o.customer.room);
@@ -350,7 +366,7 @@ function deliveryPage() {
 function pageContent() {
   if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'profile' ? profilePage() : menuPage();
   if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'shifts-admin' ? adminShifts() : state.page === 'game-admin' ? adminGame() : adminOverview();
-  return deliveryPage();
+  return state.page === 'delivery-menu' || state.page === 'delivery-profit' || state.page === 'active-deliveries' ? deliveryPage() : deliveryPage();
 }
 let lastMobileNavKey = '';
 function render() {
@@ -568,18 +584,26 @@ document.addEventListener('click', async e => {
       }
       break;
     }
+    case 'toggle-portal-notice': {
+      const next = { ...state.portalNotice, enabled: !state.portalNotice?.enabled };
+      if (CLOUD) await run(() => cloud.savePortalNotice(next), next.enabled ? 'Student update line is on' : 'Student update line is off');
+      else { state.portalNotice = next; persist(); render(); showToast(next.enabled ? 'Student update line is on' : 'Student update line is off'); }
+      break;
+    }
     case 'section-toggle': {
       const s = state.sections.find(x => x.section === (b.dataset.section || state.section));
       if (s) { s.enabled = !s.enabled; if (CLOUD) await run(() => cloud.saveSections(state.sections), `${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); else { persist(); render(); showToast(`${sectionName(s.section)} bookings ${s.enabled ? 'opened' : 'closed'}`); } }
       break;
     }
     case 'enable-notifications': if (typeof Notification !== 'undefined') Notification.requestPermission().then(p => { showToast(p === 'granted' ? `Notifications enabled for ${sectionName(state.section)}` : 'Notifications remain off'); render(); }); break;
+    case 'install-app': if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; render(); }); } break;
     case 'section-move': {
       const list = orderedSections(), i = list.findIndex(s => s.section === state.section), j = b.dataset.direction === 'up' ? i - 1 : i + 1;
       if (i >= 0 && j >= 0 && j < list.length) { [list[i].position, list[j].position] = [list[j].position, list[i].position]; state.sections = [...state.sections]; if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Section order saved'); else { persist(); render(); showToast('Section order saved'); } }
       break;
     }
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
+    case 'rate-order': if (state.role === 'student') foodRatingModal(id); break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'close-modal': closeModal(); break;
     case 'juice-add': {
@@ -611,7 +635,7 @@ document.addEventListener('click', async e => {
     case 'toggle-food': {
       const f = activeMenu().find(x => x.id === id); if (!f) break;
       const on = !f.available; state.cart = {};
-      if (CLOUD) { await run(() => state.section === 'juices' ? cloud.setSectionItemAvailable(id, on) : cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
+      if (CLOUD) { await run(() => (state.section !== 'rice' || PORTAL === 'delivery') ? cloud.setSectionItemAvailable(id, on) : cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
       if (state.section !== 'juices') state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
@@ -668,13 +692,19 @@ document.addEventListener('submit', e => {
   else if (f.id === 'game-form') {
     const minDiscount = Math.floor(Number(d.minDiscount)), maxDiscount = Math.floor(Number(d.maxDiscount));
     if (!Number.isFinite(minDiscount) || !Number.isFinite(maxDiscount) || minDiscount < 0 || maxDiscount < minDiscount || maxDiscount > 10) { showToast('Discounts must be between ₹0 and ₹10'); return; }
-    const config = { enabled: f.elements.enabled.checked, minDiscount, maxDiscount: Math.min(10, maxDiscount), targetSpeed: Math.min(3.5, Math.max(1, Number(d.targetSpeed))) };
+    const config = { enabled: f.elements.enabled.checked, minDiscount, maxDiscount: Math.min(10, maxDiscount), targetSpeed: Math.min(10, Math.max(1, Number(d.targetSpeed))) };
     if (CLOUD) { run(() => cloud.saveGameConfig(config), 'Game settings saved'); return; }
     state.gameConfig = config; persist(); render(); showToast('Game settings saved');
   }
   else if (f.id === 'game-replay-form') {
     if (!CLOUD) { showToast('Student game access requires the connected portal.'); return; }
     run(() => cloud.grantGameReplay(d.phone), 'Another game chance is available for that student');
+  }
+  else if (f.id === 'review-form') {
+    const order = state.orders.find(o => o.id === f.dataset.order), rating = Math.max(1, Math.min(5, Number(d.rating) || 5));
+    if (!order) return;
+    if (CLOUD) { closeModal(); run(() => cloud.submitReview(order.uuid, rating, d.improvement?.trim() || ''), 'Thanks for rating your food'); }
+    else { order.review = { rating, improvement: d.improvement?.trim() || '' }; persist(); closeModal(); render(); showToast('Thanks for rating your food'); }
   }
   else if (f.matches('.otp-form')) {
     if (!CLOUD) { showToast('OTP verification requires the secure Supabase backend.'); return; }
@@ -767,4 +797,5 @@ if (CLOUD) {
   })().catch(e => { if (PORTAL === 'student') { console.error('Student startup failed', e); studentStartupError(`Could not start the dashboard: ${e?.message || 'connection error'}`); } else { authMsg = 'Could not reach the server. Check your connection and refresh.'; authScreen(); } });
 } else if (PORTAL !== 'student' && !staffUnlocked(PORTAL)) authScreen();
 else { if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; } render(); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; render(); });
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

@@ -46,7 +46,7 @@ const juiceArtwork = name => {
   return null;
 };
 const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section: m.section || (m.business === 'drinks' ? 'juices' : 'rice') });
-const mapOrder = (o, otps = {}) => {
+const mapOrder = (o, otps = {}, reviews = {}) => {
   const business = 'food';
   return {
   id: o.code, uuid: o.id, key: o.idempotency_key, business, section: o.section || 'rice', createdAt: Date.parse(o.created_at),
@@ -54,13 +54,13 @@ const mapOrder = (o, otps = {}) => {
   shift: o.shift ? { id: o.shift, label: 'Shift ' + o.shift, delivery: SHIFTS.find(s => s.id === o.shift)?.del || '' } : null,
   customer: { name: o.customer_name, phone: o.phone, block: o.block, floor: String(o.floor), room: o.room },
   items: (o.order_items || []).map(i => ({ id: i.menu_item_id, name: i.item_name, qty: i.quantity, price: Number(i.unit_price) })),
-  subtotal: Number(o.subtotal), discount: Number(o.discount), total: Number(o.total), status: o.status, agent: o.agent,
+  subtotal: Number(o.subtotal), discount: Number(o.discount), total: Number(o.total), status: o.status, agent: o.agent, review: reviews[o.id] || null,
 };
 };
 /** Loads menu, shift times and orders into `state`. Returns a signature so callers can tell if anything changed. */
 export async function refreshData() {
   fail(await sb.rpc('sync_daily_stock'));
-  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult] = await Promise.all([
+  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult] = await Promise.all([
     sb.from('menu_items').select('*').order('created_at').order('name'),
     sb.from('shift_config').select('*').order('id'),
     sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(300),
@@ -69,6 +69,8 @@ export async function refreshData() {
     sb.rpc('get_game_config', { p_section: state.section || 'rice' }),
     state.role === 'student' ? sb.rpc('get_my_game_reward', { p_section: state.section || 'rice' }) : Promise.resolve({ data: null, error: null }),
     sb.rpc('get_section_config'),
+    sb.rpc('get_portal_notice'),
+    sb.from('order_reviews').select('*'),
   ]);
   const info = fail(booking);
   setServerClock(Date.parse(info.server_now) - Date.now());
@@ -84,8 +86,10 @@ export async function refreshData() {
     state.sections = fallback.map(base => ({ ...base, ...(sectionConfig.find(x => x.section === base.section) || {}) }));
   }
   const otpMap = Object.fromEntries(fail(otpResult).map(x => [x.order_id, x.otp]));
-  state.orders = fail(orders).map(o => mapOrder(o, otpMap));
+  const reviewMap = Object.fromEntries((fail(reviewsResult) || []).map(r => [r.order_id, { rating: r.rating, improvement: r.improvement, createdAt: r.created_at }]));
+  state.orders = fail(orders).map(o => mapOrder(o, otpMap, reviewMap));
   state.gameConfig = fail(gameConfigResult);
+  state.portalNotice = fail(noticeResult) || { enabled: false, text: '' };
   state.gamePlayed = !!state.gameConfig.played;
   const reward = fail(gameRewardResult);
   state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), scorePercent: Number(reward.score_percent ?? Number(reward.accuracy) * 100), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: reward.discount == null ? null : Number(reward.discount) } : null;
@@ -95,6 +99,8 @@ export async function refreshData() {
 /* ---- ordering ---- */
 export async function startGame(section = state.section || 'rice') { return fail(await sb.rpc('start_game', { p_section: section })); }
 export async function saveGameConfig(config) { return fail(await sb.rpc('save_game_config', { p_enabled: config.enabled, p_min_discount: config.minDiscount, p_max_discount: config.maxDiscount, p_target_speed: config.targetSpeed })); }
+export async function savePortalNotice(notice) { return fail(await sb.rpc('save_portal_notice', { p_enabled: notice.enabled, p_text: notice.text })); }
+export async function submitReview(orderId, rating, improvement) { return fail(await sb.rpc('submit_order_review', { p_order: orderId, p_rating: rating, p_improvement: improvement })); }
 export async function grantGameReplay(phone) { return fail(await sb.rpc('grant_game_replay', { p_phone: phone })); }
 export async function grantGameReplayAll() { return fail(await sb.rpc('grant_game_replay_all')); }
 export const submitGame = (id, { shots, playMs, shotData }) => sb.rpc('submit_game', { p_id: id, p_shots: shotData, p_played_ms: Math.round(playMs) }).then(fail);

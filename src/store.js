@@ -68,6 +68,7 @@ export const state = {
   set gamePlayed(value) { this.gamePlayedBySection[this.section] = !!value; },
   gameCycleKey: initialGameCycleKey,
   gameConfig: saved.gameConfig ? { ...saved.gameConfig, minDiscount: savedGameMin, maxDiscount: savedGameMax } : { enabled: true, minDiscount: 4, maxDiscount: 9, targetSpeed: 2.4 },
+  portalNotice: saved.portalNotice || { enabled: false, text: 'Some parts of the website are being updated — you can still order your food and get it delivered to your room.' },
   pendingGameRewards: saved.pendingGameRewards || {},
   get pendingGameReward() { return this.pendingGameRewards[this.section] || null; },
   set pendingGameReward(value) { if (value) this.pendingGameRewards[this.section] = value; else delete this.pendingGameRewards[this.section]; },
@@ -77,7 +78,7 @@ export const state = {
   placing: false,
 };
 
-const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, shifts: shiftConfig() });
+const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, portalNotice: state.portalNotice, shifts: shiftConfig() });
 let persistTimer = 0;
 export function persist() {
   clearTimeout(persistTimer);
