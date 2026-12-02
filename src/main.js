@@ -248,7 +248,7 @@ function fields(p, showMaggieOption = false, maggieTotals = null) {
   <div class="field"><label>Block</label><select name="block"><option value="A" ${p.block === 'A' ? 'selected' : ''}>Block A</option><option value="B" ${p.block === 'B' ? 'selected' : ''}>Block B</option></select></div>
   <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="Enter your room number" required></div>
   ${showMaggieOption ? `<div class="field full-width maggie-option-wrap"><div class="maggie-option-heading"><span class="maggie-option-kicker">One customization</span><strong>Make it yours</strong></div><label class="option-check"><input type="checkbox" name="maggieVegetables" value="1"> <span>Add vegetables <b>+ ₹10</b><small>Fresh vegetables added to your Maggie</small></span></label><strong id="maggie-price-preview" data-with="${maggieTotals?.withVeg || 0}" data-without="${maggieTotals?.withoutVeg || 0}">${money(maggieTotals?.withoutVeg || 0)}</strong></div>` : ''}
-  <div class="field full-width order-note-field"><label>Order note <span>(optional)</span></label><textarea name="orderNote" rows="3" maxlength="300" placeholder="Any extra request for the kitchen?"></textarea></div>`;
+  <div class="field full-width order-note-field"><label>Order note <span>(optional · 60 characters)</span></label><textarea name="orderNote" rows="3" maxlength="60" placeholder="Any extra request for the kitchen?"></textarea></div>`;
 }
 /** Room 612 → floor 6, 1012 → floor 10, 1121 → floor 11. */
 const floorOf = room => Math.floor((parseInt(String(room).replace(/\D/g, ''), 10) || 0) / 100);
@@ -513,7 +513,7 @@ function readCheckout() {
   const d = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
   if (!/^[0-9]{10}$/.test(d.phone || '')) { showToast('Enter a valid 10-digit mobile number'); return null; }
   if (!/^[0-9]{3,4}$/.test(d.room || '')) { showToast('Enter a valid room number'); return null; }
-  d.maggieVegetables = d.maggieVegetables === '1'; d.orderNote = String(d.orderNote || '').trim(); d.floor = String(floorOf(d.room)); state.checkout = d; state.profile = d; persist(); return d;
+  d.maggieVegetables = d.maggieVegetables === '1'; d.orderNote = String(d.orderNote || '').trim().slice(0, 60); d.floor = String(floorOf(d.room)); state.checkout = d; state.profile = d; persist(); return d;
 }
 const checkoutSubtotal = () => subtotal() + (state.section === 'maggie' && state.checkout?.maggieVegetables === true ? 10 * cartCount() : 0);
 const discountNow = () => {
