@@ -807,10 +807,10 @@ img[data-media].media-ready{opacity:1}
    the page width, fade through an inherited mask, or restart the page frame. */
 .yomato-ticker{position:relative;z-index:2;width:100%;max-width:100%;height:42px;margin:24px 0 22px;overflow:hidden;contain:paint;box-sizing:border-box;border-top:1px solid rgba(183,67,53,.28);border-bottom:1px solid rgba(183,67,53,.28);background:#f2cb62;color:#342820;white-space:nowrap}
 .yomato-ticker-track{display:flex!important;width:max-content!important;height:100%;align-items:center;gap:0!important;padding:0!important;animation:yomato-ticker-roll 8s linear infinite!important;animation-delay:var(--ticker-delay,0s)!important;will-change:transform}
-.yomato-ticker-set{display:flex;align-items:center;justify-content:space-around;gap:24px;flex:0 0 100vw;width:100vw;min-width:100vw;height:100%;padding:0 32px;box-sizing:border-box;font:800 11px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:1.1px}
+.yomato-ticker-set{display:flex;align-items:center;justify-content:flex-start;gap:44px;flex:0 0 auto;width:max-content;min-width:0;height:100%;padding:0 44px 0 0;box-sizing:border-box;font:800 11px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:1.1px}
 .yomato-ticker-set span{display:block;flex:none;white-space:nowrap}
-@keyframes yomato-ticker-roll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
-@media (max-width:760px){.yomato-ticker{height:36px;margin:20px 0 18px}.yomato-ticker-set{gap:12px;padding:0 14px;font-size:10px}}
+@keyframes yomato-ticker-roll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-25%,0,0)}}
+@media (max-width:760px){.yomato-ticker{height:36px;margin:20px 0 18px}.yomato-ticker-set{gap:28px;padding-right:28px;font-size:10px}}
 .game-visibility-btn{min-width:190px}
 
 /* Maggie variants are presented as a single, calm customization choice. */
