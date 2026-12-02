@@ -2,7 +2,7 @@
 import { GAME_SECONDS, MAX_ARROWS } from './discount.js';
 
 const ARROW_SPEED = 14;   // fixed: drag only chooses direction, never power
-const W = 360, H = 640, GOLD = '#e7be5a', IVORY = '#f6eedb', LEAF = '#1f5c45', TARGET_R = 38;
+const W = 360, H = 640, GOLD = "#ffb224", IVORY = "#fff6ec", LEAF = "#ee4a2f", TARGET_R = 38;
 
 /** Mounts the game into `frame`. Calls onEnd({hit, shots, playMs}) once. Returns { destroy }. */
 export function mountGame(frame, onEnd, { targetSpeed = 2.4 } = {}) {

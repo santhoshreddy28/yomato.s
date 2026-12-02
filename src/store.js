@@ -53,7 +53,7 @@ const savedGameMax = Math.max(savedGameMin, Math.floor(Number(saved.gameConfig?.
 
 // Only one meal may be live; normalise older saved data.
 let live = false;
-for (const m of menu) { if (m.available) { if (live) m.available = false; live = true; } }
+for (const m of menu) { if (m.available && (m.section || 'rice') === 'rice') { if (live) m.available = false; live = true; } }   // one live meal in the food section; other sections may list several
 
 export const state = {
   role: 'student', page: 'menu', menuTab: 'all', query: '', business: 'food', section: 'rice', ordersTab: 'food',
