@@ -22,7 +22,6 @@ const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1
 /** Juice is paused; only the food portals remain active. */
 const PORTAL_OVERRIDE = import.meta.env.VITE_NATIVE_PORTAL || '';
 const PATH_SCOPE = /\/delivery1(?:\/|$)/i.test(location.pathname) ? 'juices'
-  : /\/delivery2(?:\/|$)/i.test(location.pathname) ? 'maggie'
   : /\/1121(?:\/|$)/i.test(location.pathname) ? 'food' : null;
 const DELIVERY_SCOPE = window.ANNAM_DELIVERY_SCOPE || PATH_SCOPE;
 const PATH_PORTAL = /\/A1121(?:\/|$)/i.test(location.pathname) ? 'admin' : PATH_SCOPE ? 'delivery' : '';
@@ -106,7 +105,8 @@ const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, orde
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].sort((a, b) => a.position - b.position);
 const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
 const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
-const activeMenu = () => state.menu.filter(x => (x.section || 'rice') === state.section);
+const deliveryManagedSections = () => DELIVERY_SCOPE === 'juices' ? ['juices', 'maggie'] : [DELIVERY_SCOPE || 'rice'];
+const activeMenu = () => state.menu.filter(x => PORTAL === 'delivery' && DELIVERY_SCOPE === 'juices' ? deliveryManagedSections().includes(x.section || 'rice') : (x.section || 'rice') === state.section);
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
 /* ---------------- student ---------------- */
@@ -349,8 +349,8 @@ function deliveryCard(o, compact = false) {
   <div class="d-meta"><span>${o.shift ? esc(o.shift.label) + ' · ' : ''}${esc(o.customer.name)} · ${esc(o.id)}</span><b>${money(o.total)}</b></div>
   ${go ? `<a class="call-link" href="tel:${esc(o.customer.phone)}">Call ${esc(o.customer.phone)}</a>` : ''}${action}</article>`;
 }
-const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery' : DELIVERY_SCOPE === 'maggie' ? 'Maggie' : 'Food';
-const deliveryScopedOrders = () => activeOrders().filter(o => (o.section || 'rice') === (DELIVERY_SCOPE || 'rice'));
+const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery + Maggie' : 'Food';
+const deliveryScopedOrders = () => activeOrders().filter(o => deliveryManagedSections().includes(o.section || 'rice'));
 function deliveryProfitPage() {
   const now = new Date();
   const orders = deliveryScopedOrders().filter(o => { const d = new Date(o.createdAt); return o.status === 'Delivered' && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate(); });
@@ -359,8 +359,8 @@ function deliveryProfitPage() {
   const itemShare = totalItems * 10;
   const gameDiscount = orders.reduce((n, o) => n + Number(o.discount || 0), 0);
   const adminShare = Math.max(0, itemShare - gameDiscount);
-  const archived = state.profitTotals.find(x => x.section === (DELIVERY_SCOPE || state.section)) || {};
-  const archivedItems = Number(archived.delivered_items || 0), archivedSales = Number(archived.subtotal || 0), archivedDiscount = Number(archived.game_discount || 0);
+  const archived = state.profitTotals.filter(x => deliveryManagedSections().includes(x.section));
+  const archivedItems = archived.reduce((n, x) => n + Number(x.delivered_items || 0), 0), archivedSales = archived.reduce((n, x) => n + Number(x.subtotal || 0), 0), archivedDiscount = archived.reduce((n, x) => n + Number(x.game_discount || 0), 0);
   const retainedDelivery = Math.max(0, archivedSales - archivedItems * 10) + deliveryShare;
   const retainedAdmin = Math.max(0, archivedItems * 10 - archivedDiscount) + adminShare;
   const retainedDiscount = archivedDiscount + gameDiscount;
@@ -874,7 +874,7 @@ async function poll() {
     const before = seenDeliveryOrders;
     const sig = await cloud.refreshData();
     if (state.role === 'delivery' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const fresh = state.orders.filter(o => !before.has(o.id) && (o.section || 'rice') === (DELIVERY_SCOPE || state.section) && !['Delivered', 'Cancelled'].includes(o.status));
+      const fresh = state.orders.filter(o => !before.has(o.id) && deliveryManagedSections().includes(o.section || 'rice') && !['Delivered', 'Cancelled'].includes(o.status));
       fresh.forEach(o => new Notification(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
     }
     if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
