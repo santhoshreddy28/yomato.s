@@ -792,7 +792,13 @@ img[data-media].media-ready{opacity:1}
 .juice-counter-marquee-set{display:flex;align-items:center;gap:52px;flex:0 0 auto;width:max-content;padding-right:52px;white-space:nowrap}
 .juice-counter-marquee-set span{display:block;flex:none;white-space:nowrap}
 @keyframes juice-counter-roll-premium{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.juice-page .juice-counter-marquee-track{animation-delay:var(--ticker-delay,0s)!important}
 @media (max-width:760px){.juice-counter-marquee-track{animation-duration:7.5s!important}.juice-counter-marquee-set{gap:28px;padding-right:28px}}
+
+/* Empty catalogue state: use a calm premium card instead of a large dashed
+   placeholder when the section has no currently available items. */
+.juice-empty{min-height:210px;display:grid;place-items:center;align-content:center;gap:4px;padding:34px 24px;border:1px solid rgba(70,50,30,.14)!important;border-radius:20px!important;background:linear-gradient(135deg,#fffaf1,#f4ead5);box-shadow:0 14px 32px rgba(75,54,36,.08);color:#6f6255!important}
+.juice-empty span{font-size:22px!important;color:#c9902e!important}.juice-empty h3{margin:8px 0 2px!important;font:600 25px/1.1 'Fraunces Variable',Georgia,serif!important;color:#28231f!important}.juice-empty p{margin:0;color:#756b60;font:14px/1.5 'DM Sans Variable',Arial,sans-serif}
 .game-visibility-btn{min-width:190px}
 
 /* Maggie variants are presented as a single, calm customization choice. */
