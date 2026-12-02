@@ -45,7 +45,13 @@ const juiceArtwork = name => {
   if (n.includes('cold coffee')) return 'generated/cold-coffee.jpg';
   return null;
 };
-const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section: m.section || (m.business === 'drinks' ? 'juices' : 'rice') });
+const mapItem = m => {
+  const section = m.section || (m.business === 'drinks' ? 'juices' : 'rice');
+  // Keep the public Snacks label consistent while preserving the database
+  // item id and section key used by ordering and stock updates.
+  const name = section === 'rice' && /^pudina\s+rice$/i.test(String(m.name || '')) ? 'Puffed Rice' : m.name;
+  return { id: m.id, name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section };
+};
 const mapOrder = (o, otps = {}, reviews = {}) => {
   const business = 'food';
   return {
