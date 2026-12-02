@@ -71,7 +71,10 @@ const navItems = () => {
 // The Student/Admin/Delivery preview switch exists only for local demo use (npm run dev, or add ?demo to the address). Students never see it.
 const HOME = { student: 'menu', admin: 'overview', delivery: 'active-deliveries' };
 state.business = BUSINESS;
-if (PORTAL === 'delivery' && DELIVERY_SCOPE) state.section = DELIVERY_SCOPE;
+// The Food delivery portal is named "food" externally, but its persisted
+// section key is "rice". Passing "food" into section-scoped Supabase RPCs
+// causes the login refresh to fail with "Invalid section".
+if (PORTAL === 'delivery' && DELIVERY_SCOPE) state.section = DELIVERY_SCOPE === 'food' ? 'rice' : DELIVERY_SCOPE;
 state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locked to its own portal
 
 
@@ -105,7 +108,7 @@ const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, orde
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].sort((a, b) => a.position - b.position);
 const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
 const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
-const deliveryManagedSections = () => DELIVERY_SCOPE === 'juices' ? ['juices', 'maggie'] : [DELIVERY_SCOPE || 'rice'];
+const deliveryManagedSections = () => DELIVERY_SCOPE === 'juices' ? ['juices', 'maggie'] : [DELIVERY_SCOPE === 'food' ? 'rice' : (DELIVERY_SCOPE || 'rice')];
 const activeMenu = () => state.menu.filter(x => PORTAL === 'delivery' && DELIVERY_SCOPE === 'juices' ? deliveryManagedSections().includes(x.section || 'rice') : (x.section || 'rice') === state.section);
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
