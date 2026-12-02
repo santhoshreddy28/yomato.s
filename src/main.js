@@ -108,7 +108,11 @@ const orderedSections = () => [...(state.sections?.length ? state.sections : DEF
 const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
 const sectionTabs = (action = 'section-select') => `<div class="tabs section-tabs">${orderedSections().map(s => `<button class="tab ${state.section === s.section ? 'active' : ''}" data-action="${action}" data-section="${s.section}">${sectionName(s.section)}</button>`).join('')}</div>`;
 const deliveryManagedSections = () => DELIVERY_SCOPE === 'juices' ? ['juices', 'maggie'] : [DELIVERY_SCOPE === 'food' ? 'rice' : (DELIVERY_SCOPE || 'rice')];
-const activeMenu = () => state.menu.filter(x => PORTAL === 'delivery' && DELIVERY_SCOPE === 'juices' ? deliveryManagedSections().includes(x.section || 'rice') : (x.section || 'rice') === state.section);
+const activeMenu = () => state.menu.filter(x => {
+  const section = x.section || 'rice';
+  if (PORTAL === 'delivery') return deliveryManagedSections().includes(section) && section === state.section;
+  return section === state.section;
+});
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
 /* ---------------- student ---------------- */
@@ -403,7 +407,11 @@ function deliveryProfitPage() {
 function deliveryMenu() {
   // Delivery staff get the same menu editor as admin, scoped by their portal.
   // This exposes add/edit/delete, price, stock, item availability and section on/off.
-  return adminMenu();
+  const sections = deliveryManagedSections().filter(section => state.sections.some(s => s.section === section));
+  const tabs = sections.length > 1
+    ? `<div class="panel delivery-managed-tabs"><strong>Manage section</strong><div class="tabs section-tabs">${sections.map(section => `<button class="tab ${state.section === section ? 'active' : ''}" data-action="section-select" data-section="${section}">${sectionName(section)}</button>`).join('')}</div><p class="muted small">You have full menu and availability access for both sections.</p></div>`
+    : '';
+  return `${tabs}${adminMenu()}`;
 }
 function deliveryPage() {
   if (state.page === 'delivery-profit') return deliveryProfitPage();
