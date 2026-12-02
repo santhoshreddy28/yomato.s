@@ -784,6 +784,15 @@ img[data-media].media-ready{opacity:1}
 
 /* Section ordering: boundary actions stay visible but clearly inactive. */
 .section-settings button:disabled,.settings-section-row button:disabled{opacity:.34;filter:blur(.35px);cursor:not-allowed;pointer-events:none;box-shadow:none}
+
+/* Seamless two-copy ticker: each copy has real flex spacing, so words never
+   collapse together at the loop boundary. The shorter duration is 1.6x speed. */
+.juice-counter-marquee-track{gap:0!important;padding-left:0!important;animation:juice-counter-roll-premium 9.4s linear infinite!important;will-change:transform}
+.juice-counter-marquee-track::after{content:none!important;display:none!important}
+.juice-counter-marquee-set{display:flex;align-items:center;gap:52px;flex:none;padding-right:52px;white-space:nowrap}
+.juice-counter-marquee-set span{display:block;flex:none;white-space:nowrap}
+@keyframes juice-counter-roll-premium{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@media (max-width:760px){.juice-counter-marquee-track{animation-duration:9.4s!important}.juice-counter-marquee-set{gap:28px;padding-right:28px}}
 .game-visibility-btn{min-width:190px}
 
 /* Maggie variants are presented as a single, calm customization choice. */

@@ -444,7 +444,7 @@ function render() {
   const hero = '';
   app.innerHTML = `<div class="app-shell role-${state.role}${hero}">${header()}${developmentNotice()}${mobileSectionNav()}<main class="page" id="page">${pageContent()}</main>${mobileNav()}</div>`;
   const juicePage = document.querySelector('.juice-page');
-  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Yomato fresh sips"><div class="juice-counter-marquee-track" style="--ticker-delay:0s"><span>YOMATO</span><span>FRESH SIPS</span><span>MADE FOR YOUR BREAK</span><span>환영합니다</span></div></div>`);
+  if (juicePage) juicePage.querySelector('.juice-toolbar')?.insertAdjacentHTML('beforebegin', `<div class="juice-counter-marquee" aria-label="Yomato fresh sips"><div class="juice-counter-marquee-track" style="--ticker-delay:0s"><div class="juice-counter-marquee-set"><span>YOMATO</span><span>FRESH SIPS</span><span>MADE FOR YOUR BREAK</span><span>환영합니다</span></div><div class="juice-counter-marquee-set" aria-hidden="true"><span>YOMATO</span><span>FRESH SIPS</span><span>MADE FOR YOUR BREAK</span><span>환영합니다</span></div></div></div>`);
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');
