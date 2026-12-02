@@ -1,4 +1,4 @@
-import { state, STATUSES, AGENTS, money, cartEntries, cartCount, subtotal, uid, persist, maxQty, findMenuItem, issueChallenge, submitGameResult, previewDiscount, placeOrder, updateOrder, saveItem, addItem, removeItem, updateShifts, syncGameCycle } from './store.js';
+import { state, STATUSES, AGENTS, money, cartEntries, cartCount, subtotal, uid, persist, maxQty, findMenuItem, pruneCarts, issueChallenge, submitGameResult, previewDiscount, placeOrder, updateOrder, saveItem, addItem, removeItem, updateShifts, syncGameCycle } from './store.js';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
@@ -985,6 +985,6 @@ if (CLOUD) {
     return s ? enterApp() : authScreen();
   })().catch(e => { if (PORTAL === 'student') { console.error('Student startup failed', e); studentStartupError(`Could not start the dashboard: ${e?.message || 'connection error'}`); } else { authMsg = 'Could not reach the server. Check your connection and refresh.'; authScreen(); } });
 } else if (PORTAL !== 'student' && !staffUnlocked(PORTAL)) authScreen();
-else { if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; } render(); }
+else { pruneCarts(); if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; } render(); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; render(); });
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

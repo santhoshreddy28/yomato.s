@@ -1,6 +1,6 @@
 // Shared-backend layer (Supabase). Every function throws Error(message) on failure; the UI shows the message.
 import { sb } from './supabase.js';
-import { state, findMenuItem } from './store.js';
+import { state, findMenuItem, pruneCarts } from './store.js';
 import { SHIFTS, setShifts, setServerClock } from './shifts.js';
 
 const fail = r => { if (r.error) throw new Error(r.error.message || 'Something went wrong'); return r.data; };
@@ -88,6 +88,7 @@ export async function refreshData() {
   // Drinks are delivered through the same student menu, even though older rows
   // use business='drinks'. Normalize both businesses into the food storefront.
   state.menu = menuItems.filter(item => item.business === 'food' || item.business === 'drinks').map(item => ({ ...item, business: 'food', section: item.section === 'bakery' ? 'juices' : item.section }));
+  pruneCarts();
   const sectionConfig = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   if (sectionConfig.length) {
     const fallback = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];

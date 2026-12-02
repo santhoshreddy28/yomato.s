@@ -100,6 +100,26 @@ export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.
 
 export function maxQty(item) { return item.stock == null ? 99 : Math.max(0, item.stock); }
 export function isAvailable(item) { return item.available && (item.stock == null || item.stock > 0); }
+// Remove yesterday's selections (deleted, unavailable, or sold-out items) as
+// soon as the current menu is known. This prevents a stale basket from
+// repeatedly blocking checkout on the next day.
+export function pruneCarts() {
+  let changed = false;
+  for (const [section, cart] of Object.entries(state.carts || {})) {
+    const next = {};
+    for (const [id, rawQty] of Object.entries(cart || {})) {
+      const item = findMenuItem(id), qty = Math.floor(Number(rawQty) || 0);
+      if (!item || !isAvailable(item) || qty <= 0) { changed = true; continue; }
+      const capped = Math.min(qty, maxQty(item));
+      if (capped !== qty) changed = true;
+      if (capped > 0) next[id] = capped;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(cart || {})) changed = true;
+    state.carts[section] = next;
+  }
+  if (changed) persist();
+  return changed;
+}
 
 // ---- Game challenge ledger (trusted side) -------------------------------------------------------------
 export function issueChallenge() {
