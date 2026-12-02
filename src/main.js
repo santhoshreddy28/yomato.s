@@ -21,8 +21,11 @@ const showMobileUtilityButtons = isMobileDevice && !isStandaloneApp;
 const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1000) % seconds).toFixed(3)}s"`;
 /** Juice is paused; only the food portals remain active. */
 const PORTAL_OVERRIDE = import.meta.env.VITE_NATIVE_PORTAL || '';
-const DELIVERY_SCOPE = window.ANNAM_DELIVERY_SCOPE || (location.pathname.includes('/delivery1') ? 'juices' : location.pathname.includes('/delivery2') ? 'maggie' : null);
-const PATH_PORTAL = /\/A1121(?:\/|$)/i.test(location.pathname) ? 'admin' : /\/(?:1121|delivery1|delivery2)(?:\/|$)/i.test(location.pathname) ? 'delivery' : '';
+const PATH_SCOPE = /\/delivery1(?:\/|$)/i.test(location.pathname) ? 'juices'
+  : /\/delivery2(?:\/|$)/i.test(location.pathname) ? 'maggie'
+  : /\/1121(?:\/|$)/i.test(location.pathname) ? 'food' : null;
+const DELIVERY_SCOPE = window.ANNAM_DELIVERY_SCOPE || PATH_SCOPE;
+const PATH_PORTAL = /\/A1121(?:\/|$)/i.test(location.pathname) ? 'admin' : PATH_SCOPE ? 'delivery' : '';
 const PORTAL = ['admin', 'delivery'].includes(window.ANNAM_PORTAL) ? window.ANNAM_PORTAL
   : ['admin', 'delivery'].includes(PORTAL_OVERRIDE) ? PORTAL_OVERRIDE : PATH_PORTAL || 'student';
 const PORTAL_ROLE = PORTAL;
@@ -841,11 +844,16 @@ async function doAuth(d, btn) {
 }
 async function enterApp() {
   const p = await cloud.loadProfile(); if (!p) { authScreen(); return; }
-  const wrongDeliveryScope = PORTAL_ROLE === 'delivery' && DELIVERY_SCOPE && p.deliveryScope !== DELIVERY_SCOPE;
+  const wrongDeliveryScope = PORTAL_ROLE === 'delivery' && DELIVERY_SCOPE && (p.deliveryScope || 'food') !== DELIVERY_SCOPE;
   if (p.role !== PORTAL_ROLE || (PORTAL_ROLE !== 'student' && !['both', BUSINESS].includes(p.business || 'food')) || wrongDeliveryScope) {   // wrong door: keep staff access limited to its assigned service
-    const home = p.role === 'admin' || p.role === 'delivery' ? PORTAL_URL[p.role] : PORTAL_URL.student;
-    const scopeMessage = wrongDeliveryScope ? `This account is assigned to the ${esc(p.deliveryScope || 'another')} delivery portal. Use the separate credentials assigned to ${esc(deliveryScopeName())}.` : `This account is a ${esc(p.role)} account and can't open the ${PORTAL} portal.`;
-    app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}<h1>Wrong portal</h1><p class="auth-sub">${scopeMessage}</p><a class="primary-btn full big" href="${home}" style="text-align:center;display:block;text-decoration:none">Go to the ${esc(p.role)} portal</a><button class="secondary-btn full" data-action="signout">Sign out</button></div></div>`;
+    // Never let a session from another staff portal fall through to a generic
+    // delivery route. End that session and require the credentials belonging
+    // to the URL that was opened.
+    if (wrongDeliveryScope || p.role !== PORTAL_ROLE) {
+      await cloud.signOut();
+      authMsg = wrongDeliveryScope ? `Sign in with the ${deliveryScopeName()} delivery account.` : `This account cannot access the ${PORTAL} portal.`;
+      authScreen();
+    }
     return;
   }
   state.profile = { name: p.name, phone: p.phone, block: p.block || 'A', floor: p.floor, room: p.room, email: p.email, deliveryScope: p.deliveryScope };
