@@ -81,8 +81,7 @@ state.role = PORTAL_ROLE; state.page = HOME[PORTAL];   // each endpoint is locke
 function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
 function header() {
   const notify = isStandaloneApp && typeof Notification !== 'undefined' && Notification.permission !== 'granted' ? `<button class="signout notify-btn" data-action="enable-notifications">Enable notifications</button>` : '';
-  // Student APK distribution is paused while the staff portals are being finalized.
-  const install = '';
+  const install = PORTAL === 'delivery' && isMobileDevice && !isStandaloneApp ? `<button class="install-btn" data-action="install-app"><span class="ib-ico">${ico('download')}</span><span class="ib-txt"><b>Download delivery app</b><small>Notifications required</small></span></button>` : '';
   return `<header class="topbar">${brand()}
   <nav class="top-links">${navItems().map(([id, label]) => `<button class="nav-btn ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${label}</button>`).join('')}</nav>
   <div class="top-actions">${notify}${install}${!CLOUD && PORTAL !== 'student' ? `<span class="who">${state.role === 'admin' ? 'Admin' : 'Delivery'}</span><button class="signout" data-action="signout">Sign out</button>` : ''}${CLOUD && PORTAL !== 'student' ? `<span class="who">${esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1))}</span><button class="signout" data-action="signout">Sign out</button>` : ''}
@@ -683,6 +682,19 @@ document.addEventListener('click', async e => {
       if (Notification.permission === 'denied') { showToast('Notifications are blocked. Open this site’s browser/app settings and allow notifications.'); break; }
       Notification.requestPermission().then(p => { showToast(p === 'granted' ? `Notifications enabled for ${sectionName(state.section)}` : 'Notifications remain off'); render(); });
     } break;
+    case 'install-app': {
+      if (PORTAL !== 'delivery') break;
+      if (typeof Notification === 'undefined') { showToast('This browser cannot enable notifications.'); break; }
+      if (Notification.permission === 'denied') { showToast('Allow notifications in browser settings before installing the delivery app.'); break; }
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') { showToast('Notifications are required for the delivery app.'); break; }
+      if (!deferredInstallPrompt) { showToast('Use your browser menu and choose Add to home screen.'); break; }
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') showToast('Delivery app installed.');
+      deferredInstallPrompt = null; render();
+      break;
+    }
     case 'section-move': {
       const section = b.dataset.section || state.section;
       const list = orderedSections(), i = list.findIndex(s => s.section === section);
@@ -835,7 +847,7 @@ document.addEventListener('submit', e => {
 });
 
 /* ---------------- cloud: sign-in, startup, live refresh ---------------- */
-let authMode = 'signin', authMsg = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set(), seenStudentOrderStates = new Map(), startupSplashStartedAt = 0;
+let authMode = 'signin', authMsg = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set(), seenDeliveryOrderStates = new Map(), seenDeliveryReviews = new Set(), seenStudentOrderStates = new Map(), startupSplashStartedAt = 0;
 async function requestStudentNotifications() {
   if (PORTAL !== 'student' || !isStandaloneApp || typeof Notification === 'undefined' || Notification.permission !== 'default') return;
   try { await Notification.requestPermission(); } catch {}
@@ -897,7 +909,11 @@ async function enterApp() {
   if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
   const splashRemaining = Math.max(0, 3500 - (performance.now() - startupSplashStartedAt));
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
-  if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
+  if (state.role === 'delivery') {
+    seenDeliveryOrders = new Set(state.orders.map(o => o.id));
+    seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status]));
+    seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id));
+  }
   if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); }
   render();
   clearInterval(pollTimer); pollTimer = setInterval(poll, 2000);
@@ -910,8 +926,17 @@ async function poll() {
     if (state.role === 'delivery' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       const fresh = state.orders.filter(o => !before.has(o.id) && deliveryManagedSections().includes(o.section || 'rice') && !['Delivered', 'Cancelled'].includes(o.status));
       fresh.forEach(o => new Notification(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
+      state.orders.filter(o => deliveryManagedSections().includes(o.section || 'rice')).forEach(o => {
+        const previous = seenDeliveryOrderStates.get(o.id);
+        if (previous && previous !== o.status) new Notification(`Order ${o.status}`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` });
+        if (o.review && !seenDeliveryReviews.has(o.id)) new Notification('New snacks review', { body: `${o.review.rating}/5 rating received for order ${o.id}.` });
+      });
     }
-    if (state.role === 'delivery') seenDeliveryOrders = new Set(state.orders.map(o => o.id));
+    if (state.role === 'delivery') {
+      seenDeliveryOrders = new Set(state.orders.map(o => o.id));
+      seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status]));
+      seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id));
+    }
     if (state.role === 'student' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       state.orders.forEach(o => {
         const previous = seenStudentOrderStates.get(o.id);
