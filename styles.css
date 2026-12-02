@@ -770,6 +770,18 @@ img[data-media].media-ready{opacity:1}
 @media (max-width:760px){.maggie-option-wrap{padding:10px 11px}.maggie-option-wrap #maggie-price-preview{font-size:22px}}
 @media (max-width:760px){.settings-section-row{flex-wrap:wrap;gap:7px}.settings-section-row strong{flex:1 1 100%;margin-right:0}.settings-section-row .settings-section-state{margin-right:auto}.settings-section-row .secondary-btn{padding:7px 9px;font-size:12px}}
 
+/* Staff mobile controls stay compact and rectangular instead of becoming
+   oversized pills in the page header. */
+@media (max-width:760px){
+  .role-admin .page-head,.role-delivery .page-head{align-items:flex-start;flex-direction:column;gap:10px}
+  .role-admin .page-head .primary-btn,.role-admin .page-head .secondary-btn,
+  .role-delivery .page-head .primary-btn,.role-delivery .page-head .secondary-btn{
+    width:auto;min-height:0;padding:9px 13px;border-radius:10px;font-size:12px;line-height:1.1;box-shadow:0 5px 12px rgba(12,36,29,.1)
+  }
+  .role-delivery .delivery-managed-tabs{padding:18px 16px;border-radius:18px}
+  .role-delivery .delivery-managed-tabs .tab{min-width:0;padding:9px 13px;font-size:12px}
+}
+
 /* Section ordering: boundary actions stay visible but clearly inactive. */
 .section-settings button:disabled,.settings-section-row button:disabled{opacity:.34;filter:blur(.35px);cursor:not-allowed;pointer-events:none;box-shadow:none}
 .game-visibility-btn{min-width:190px}
