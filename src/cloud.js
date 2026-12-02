@@ -151,22 +151,25 @@ export async function saveMenuItem(id, { name, desc, price, stock, section }, ph
   const patch = { name, description: desc, price, stock, daily_stock_limit: stock, section };
   const old = findMenuItem(id)?.image;
   if (photo !== undefined) { patch.image = photo ? await uploadPhoto(photo) : null; }
-  fail(await sb.from('menu_items').update(patch).eq('id', id).eq('business', state.business || 'food'));
+  // Menu items are stored in the unified food catalogue. Older staff profiles
+  // may still carry business='drinks', which otherwise makes delivery edits
+  // silently miss the row or fail the RLS policy.
+  fail(await sb.from('menu_items').update(patch).eq('id', id).eq('business', 'food'));
   if (photo !== undefined) dropPhoto(old);
 }
 export async function addMenuItem({ name, desc, price, stock, section }, photo) {
   const image = photo ? await uploadPhoto(photo) : null;
-  fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: state.business || 'food', section }));
+  fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: 'food', section }));
 }
 export async function deleteMenuItem(id) {
   const old = state.menu.find(x => x.id === id)?.image;
-  fail(await sb.from('menu_items').delete().eq('id', id).eq('business', state.business || 'food')); dropPhoto(old);
+  fail(await sb.from('menu_items').delete().eq('id', id).eq('business', 'food')); dropPhoto(old);
 }
 export async function setTodayMeal(id) { fail(await sb.rpc('set_today_meal', { p_id: id })); }
 export async function setSectionItemAvailable(id, available) { fail(await sb.rpc('set_section_item_available', { p_id: id, p_available: available })); }
 export async function patchItem(id, patch) {
   const update = Object.hasOwn(patch, 'stock') ? { ...patch, daily_stock_limit: patch.stock } : patch;
-  fail(await sb.from('menu_items').update(update).eq('id', id).eq('business', state.business || 'food'));
+  fail(await sb.from('menu_items').update(update).eq('id', id).eq('business', 'food'));
 }
 export async function saveShifts(list) {
   const x = list[0];
