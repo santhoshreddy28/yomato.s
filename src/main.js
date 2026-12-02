@@ -51,7 +51,7 @@ const ico = n => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 
 /* ---------------- navigation ---------------- */
 const NAV = {
-  student: [['menu', 'Food', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
+  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['settings-admin', 'Settings', 'clock'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Accept orders', 'bike'], ['delivery-menu', 'Menu & availability', 'menu'], ['delivery-profit', 'Earnings', 'grid']],
 };
@@ -103,7 +103,7 @@ function mobileSectionNav() {
 }
 function pageHead(title, sub = '', right = '') { return `<div class="page-head"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right}</div>`; }
 const empty = msg => `<div class="empty-state">${msg}</div>`;
-const sectionName = s => ({ rice: 'Food', maggie: 'Maggie', juices: 'Fresh juice / Bakery' }[s] || s);
+const sectionName = s => ({ rice: 'Snacks', maggie: 'Maggie', juices: 'Fresh juice / Bakery' }[s] || s);
 const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].sort((a, b) => a.position - b.position);
 const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
@@ -153,13 +153,13 @@ function counterHTML(nextOnly = false) {
   <i class="sep"></i><div><span class="k">Delivered between</span><b class="t">${s.del}</b></div></div>`;
 }
 function orderBox(item) {
-  const qty = state.cart[item.id] || 1, foodShift = bookingShift(), can = state.section !== 'rice' || !!foodShift;
+  const qty = state.cart[item.id] || 1, can = true;
   const sectionOpen = state.sections.find(s => s.section === state.section)?.enabled !== false;
   const shift = shiftState(), completed = state.section === 'rice' && !shift.open && shift.key === 'n1t' && !DEMO;
   const closedMessage = completed ? `<p class="booking-complete" role="status">Today’s booking is completed. Please check back during the next shift.</p>` : '';
   const gamePromo = state.gameConfig.enabled && !state.gamePlayed
     ? '<p class="game-promo-note">Play the game for a discount.</p>' : '';
-  return `${state.section === 'rice' ? counterHTML() : ''}<div class="today-row"><div class="price-wrap"><span class="price">${money(item.price * qty)}</span><small>${qty > 1 ? qty + ' plates' : 'One plate'}</small></div><div class="qty-control"><button data-action="qty" data-id="${item.id}" data-delta="-1" aria-label="One less" ${qty <= 1 ? 'disabled' : ''}>−</button><span>${qty}</span><button data-action="qty" data-id="${item.id}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>+</button></div></div>
+  return `<div class="today-row"><div class="price-wrap"><span class="price">${money(item.price * qty)}</span><small>${qty > 1 ? qty + ' plates' : 'One plate'}</small></div><div class="qty-control"><button data-action="qty" data-id="${item.id}" data-delta="-1" aria-label="One less" ${qty <= 1 ? 'disabled' : ''}>−</button><span>${qty}</span><button data-action="qty" data-id="${item.id}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>+</button></div></div>
   ${closedMessage}<button class="primary-btn full big" data-action="checkout" ${can && sectionOpen ? '' : 'disabled'}>${can && sectionOpen ? 'Book this item' : completed ? 'Booking completed' : sectionOpen ? 'Bookings closed' : 'Section currently closed'}</button>${gamePromo}`;
 }
 // Live counter: ticks every second; the section re-renders only when a booking window opens or closes.
@@ -176,10 +176,10 @@ function menuPage() {
   const item = todayItem();
   if (!item || state.sections.find(s => s.section === state.section)?.enabled === false) {
     const foodOpen = state.section === 'rice' && state.sections.find(s => s.section === 'rice')?.enabled !== false;
-    return `<section class="today closed"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)}</span></p><h1>${foodOpen ? 'Today’s menu is being updated.' : 'This section is currently closed.'}</h1><p class="desc">${foodOpen ? 'Please check back while we prepare today’s menu.' : `Please check back when bookings open for ${sectionName(state.section).toLowerCase()}.`}</p>${foodOpen ? counterHTML(true) : ''}</div></section>`;
+    return `<section class="today closed"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)}</span></p><h1>${foodOpen ? 'Today’s menu is being updated.' : 'This section is currently closed.'}</h1><p class="desc">${foodOpen ? 'Please check back while we prepare today’s menu.' : `Please check back when bookings open for ${sectionName(state.section).toLowerCase()}.`}</p></div></section>`;
   }
   if (item.stock === 0) return state.section === 'rice'
-    ? `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>Today · Fully booked</span></p><h1>All available plates have been booked.</h1><p class="desc">Thank you for your interest. The next booking window opens in:</p>${counterHTML(true)}</div></section>`
+    ? `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>Today · Fully booked</span></p><h1>All available plates have been booked.</h1><p class="desc">Please check back when the menu is refreshed.</p></div></section>`
     : `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)} · Sold out</span></p><h1>This item is sold out.</h1><p class="desc">Please check back when the section is updated.</p></div></section>`;
   state.cart = { [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
@@ -309,7 +309,7 @@ function adminSettings() {
   return `${pageHead('Settings', 'Booking times, section access, update notice and history controls')}
   <form id="shifts-form" class="shift-admin"><div class="panel"><h3>Daily booking shift</h3><div class="form-grid">${f('open', 'Booking opens', s.open)}${f('close', 'Booking closes', s.close)}${f('ds', 'Delivery starts', s.dStart)}${f('de', 'Delivery ends', s.deEnd || s.dEnd)}</div><button class="primary-btn" type="submit">Save times</button></div></form>
   <div class="panel settings-block"><h3>Student update line</h3><p class="muted small">Currently: the website is being updated; orders placed during this period will be cancelled automatically.</p><form id="portal-notice-form"><div class="field full-width"><label>Notice text</label><input name="noticeText" value="${esc(state.portalNotice?.text || 'The website is currently being updated — orders placed during this period will be cancelled automatically.')}"></div><div class="button-row"><button class="primary-btn" type="submit">Save update line</button><button class="secondary-btn" type="button" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn line off' : 'Show line'}</button></div></form></div>
-  <div class="panel settings-block"><h3>Section bookings &amp; order</h3><p class="muted small">Turn sections on or off and choose which section appears first for students. Order wraps around at the ends.</p><div class="settings-section-list">${orderedSections().map(s => `<div class="settings-section-row"><strong>${sectionName(s.section)}</strong><span class="settings-section-state ${s.enabled ? 'on' : 'off'}">${s.enabled ? 'On' : 'Off'}</span><button class="secondary-btn" type="button" data-action="section-toggle" data-section="${s.section}">${s.enabled ? 'Turn off' : 'Turn on'}</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${s.section}" data-direction="up">Up</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${s.section}" data-direction="down">Down</button></div>`).join('')}</div></div>
+  <div class="panel settings-block"><h3>Section bookings &amp; order</h3><p class="muted small">Turn sections on or off and choose which section appears first for students.</p><div class="settings-section-list">${orderedSections().map((s, i, list) => `<div class="settings-section-row"><strong>${sectionName(s.section)}</strong><span class="settings-section-state ${s.enabled ? 'on' : 'off'}">${s.enabled ? 'On' : 'Off'}</span><button class="secondary-btn" type="button" data-action="section-toggle" data-section="${s.section}">${s.enabled ? 'Turn off' : 'Turn on'}</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${s.section}" data-direction="up" ${i === 0 ? 'disabled' : ''}>Up</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${s.section}" data-direction="down" ${i === list.length - 1 ? 'disabled' : ''}>Down</button></div>`).join('')}</div></div>
   <div class="panel danger-panel settings-block"><h3>Clear past order records</h3><p class="muted small">Profit totals are retained, but the selected section’s order details and delivery records are deleted.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>`;
 }
 function adminGame() {
@@ -368,7 +368,7 @@ function deliveryCard(o, compact = false) {
   <div class="d-meta"><span>${o.shift ? esc(o.shift.label) + ' · ' : ''}${esc(o.customer.name)} · ${esc(o.id)}</span><b>${money(o.total)}</b></div>
   ${go ? `<a class="call-link" href="tel:${esc(o.customer.phone)}">Call ${esc(o.customer.phone)}</a>` : ''}${action}</article>`;
 }
-const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery + Maggie' : 'Food';
+const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery + Maggie' : 'Snacks';
 const deliveryScopedOrders = () => activeOrders().filter(o => deliveryManagedSections().includes(o.section || 'rice'));
 function deliveryProfitPage() {
   const now = new Date();
@@ -565,8 +565,8 @@ function launchTrialGame() {
 }
 function reviewModal() {
   const total = checkoutSubtotal(), discount = discountNow();
-  const actionLabel = 'Confirm reservation';
-  openModal(`${modalHead(state.section === 'juices' ? 'Your fresh order' : 'Your reservation')}<div class="review-lines">${cartEntries().map(({ item, qty }) => `<div class="cart-row"><strong>${qty} × ${esc(item.name)}</strong><b>${money(qty * item.price)}</b></div>`).join('')}</div>
+  const actionLabel = 'Confirm order';
+  openModal(`${modalHead(state.section === 'juices' ? 'Your fresh order' : 'Your order')}<div class="review-lines">${cartEntries().map(({ item, qty }) => `<div class="cart-row"><strong>${qty} × ${esc(item.name)}</strong><b>${money(qty * item.price)}</b></div>`).join('')}</div>
   <div class="summary-line"><span>Subtotal</span><strong>${money(total)}</strong></div>
   <div class="summary-line"><span>Discount</span><strong class="accent">−${money(discount)}</strong></div>
   <div class="summary-line total"><span>Total</span><strong>${money(total - discount)}</strong></div>
@@ -734,7 +734,7 @@ document.addEventListener('click', async e => {
       if (cart[id]) delete cart[id]; else cart[id] = 1;
       state.cart = cart; persist(); render(); break;
     }
-    case 'checkout': if (state.section === 'rice' && !bookingShift()) { showToast('Booking is closed right now'); refreshCart(); break; } closeModal(); checkoutModal(); break;
+    case 'checkout': closeModal(); checkoutModal(); break;
     case 'booking-warning-yes': closeModal(); state.bookingConfirmed = true; gameChoiceModal(); break;
     case 'play-game-yes': closeModal(); launchGame(); break;
     case 'play-game-no': closeModal(); confirmOrderAutomatically(); break;

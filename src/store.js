@@ -8,7 +8,7 @@ export const AGENTS = ['Unassigned', 'Delivery 1', 'Delivery 2', 'Delivery 3'];
 const CHALLENGE_TTL = 3 * 60 * 1000;
 
 export const seedMenu = [
-  { id: 'pudina', name: 'Pudina Rice', desc: 'Fresh mint, herbs and aromatic rice', price: 70, image: 'pudina-rice.jpg', section: 'rice' },
+  { id: 'pudina', name: 'Puffed Rice', desc: 'Spiced puffed rice with fresh herbs and savoury crunch', price: 70, image: 'pudina-rice.jpg', section: 'rice' },
   { id: 'tomato', name: 'Tomato Rice', desc: 'Tangy tomato masala with rice', price: 70, image: 'tomato-rice.jpg' },
   { id: 'jeera', name: 'Jeera Rice', desc: 'Cumin, ghee and fragrant basmati', price: 70, image: 'jeera-rice.jpg' },
   { id: 'aloo', name: 'Aloo Rice', desc: 'Spiced potato tossed with rice', price: 70, image: 'aloo-rice.jpg' },
