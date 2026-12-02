@@ -214,10 +214,10 @@ function orderCard(o, allowCancel = false) {
   ${o.shift ? `<div class="order-shift">Delivery between <b>${esc(o.shift.delivery)}</b></div>` : ''}
   ${o.deliveryOtp ? `<div class="order-otp">Delivery OTP <strong>${esc(o.deliveryOtp)}</strong></div>` : ''}
   <div class="order-meta"><span>Block ${esc(o.customer.block)} · Room ${esc(o.customer.room)}</span><span>${new Date(o.createdAt).toLocaleString()}</span>
-  <strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>${o.status === 'Delivered' && state.role === 'student' ? (o.review ? `<div class="review-summary">Rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">Rate your food</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</div>`;
+  <strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>${o.status === 'Delivered' && state.role === 'student' ? (o.review ? `<div class="review-summary">Rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">Rate your snacks</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</div>`;
 }
 function foodRatingModal(orderId) {
-  openModal(`${modalHead('Rate your food')}<form id="review-form" class="food-review-form" data-order="${esc(orderId)}"><p class="review-question">How was your order?</p><div class="rating-stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n => `<label><input type="radio" name="rating" value="${n}" ${n === 5 ? 'checked' : ''}><span aria-hidden="true">★</span><em>${n}</em></label>`).join('')}</div><div class="field full-width"><label>What could we improve?</label><textarea name="improvement" rows="5" maxlength="500" placeholder="Tell us what would make it better"></textarea></div><button class="primary-btn full review-submit-btn" type="submit">Submit review</button></form>`, 'review');
+  openModal(`${modalHead('Rate your snacks')}<form id="review-form" class="food-review-form" data-order="${esc(orderId)}"><p class="review-question">How was your order?</p><div class="rating-stars" role="radiogroup" aria-label="Rating">${[1,2,3,4,5].map(n => `<label><input type="radio" name="rating" value="${n}" ${n === 5 ? 'checked' : ''}><span aria-hidden="true">★</span><em>${n}</em></label>`).join('')}</div><div class="field full-width"><label>What could we improve?</label><textarea name="improvement" rows="5" maxlength="500" placeholder="Tell us what would make it better"></textarea></div><button class="primary-btn full review-submit-btn" type="submit">Submit review</button></form>`, 'review');
 }
 const STEP = { Placed: 0, Accepted: 0, Preparing: 1, 'Ready for pickup': 1, 'Out for delivery': 2, Delivered: 3 };
 function tracker(o) {
@@ -257,7 +257,7 @@ function adminOverview() {
     const admin = Math.max(0, items * 10 - discount), delivery = Math.max(0, sales - items * 10);
     return `<div class="profit-inline"><strong>${sectionName(s.section)}</strong><span>Delivery share <b>${money(delivery)}</b></span><span>Admin share <b>${money(admin)}</b></span><span>Discount <b>${money(discount)}</b></span></div>`;
   }).join('');
-  return `${pageHead('Dashboard', 'Today’s hostel food operations')}
+  return `${pageHead('Dashboard', 'Today’s hostel snacks operations')}
   <div class="stat-grid">${[['Total orders', live.length], ['Active', active.length], ['Delivered', done.length], ['Delivered revenue', money(revenue)]].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
   <div class="panel"><h3>Total retained profit</h3><p class="muted small">These totals remain after a section’s order records are cleared.</p>${profitRows || '<p class="muted small">No profit recorded yet.</p>'}</div>
   <div class="two-col"><div class="panel"><h3>Top items</h3>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><div class="bar"><i style="width:${q / topMax * 100}%"></i></div><b>${q}</b></div>`).join('') : '<p class="muted small">No sales yet.</p>'}</div>
@@ -343,7 +343,7 @@ function readPhoto(file) {
 function foodModal(id) {
   const item = id ? activeMenu().find(x => x.id === id) : null; pendingImage = undefined; pendingBlob = undefined;
   const preview = item?.image ? `<img src="${esc(imgSrc(item.image, item.business))}" alt="">` : `<span class="ph">${esc((item?.name || '+')[0])}</span>`;
-  openModal(`${modalHead(item ? 'Edit food item' : 'Add food item')}<form id="food-form" class="form-grid" data-id="${item ? item.id : ''}">
+  openModal(`${modalHead(item ? 'Edit snack item' : 'Add snack item')}<form id="food-form" class="form-grid" data-id="${item ? item.id : ''}">
     <div class="field full-width"><label>Photo</label><div class="photo-edit"><div class="photo-preview" id="photo-preview">${preview}</div>
       <div class="photo-btns"><span class="muted small">Cropped to a portrait frame, so it always fills the picture.</span><label class="secondary-btn file-btn">${ico('image')} ${item?.image ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/*" id="photo-input" hidden></label>${item?.image ? '<button type="button" class="link-btn" data-action="remove-photo">Remove photo</button>' : ''}</div></div></div>
     <div class="field full-width"><label>Name</label><input name="name" required placeholder="e.g. Lemon Rice" value="${esc(item?.name || '')}"></div>
@@ -825,8 +825,8 @@ document.addEventListener('submit', e => {
   else if (f.id === 'review-form') {
     const order = state.orders.find(o => o.id === f.dataset.order), rating = Math.max(1, Math.min(5, Number(d.rating) || 5));
     if (!order) return;
-    if (CLOUD) { closeModal(); run(() => cloud.submitReview(order.uuid, rating, d.improvement?.trim() || ''), 'Thanks for rating your food'); }
-    else { order.review = { rating, improvement: d.improvement?.trim() || '' }; persist(); closeModal(); render(); showToast('Thanks for rating your food'); }
+    if (CLOUD) { closeModal(); run(() => cloud.submitReview(order.uuid, rating, d.improvement?.trim() || ''), 'Thanks for rating your snacks'); }
+    else { order.review = { rating, improvement: d.improvement?.trim() || '' }; persist(); closeModal(); render(); showToast('Thanks for rating your snacks'); }
   }
   else if (f.matches('.otp-form')) {
     if (!CLOUD) { showToast('OTP verification requires the secure Supabase backend.'); return; }
@@ -850,7 +850,7 @@ function studentStartupSplash() {
 }
 function authScreen() {
   const staff = PORTAL !== 'student', su = !staff && authMode === 'signup';
-  const deliveryTitle = DELIVERY_SCOPE === 'juices' ? 'Fresh Juice / Bakery delivery sign in' : DELIVERY_SCOPE === 'maggie' ? 'Maggie delivery sign in' : 'Food delivery sign in';
+const deliveryTitle = DELIVERY_SCOPE === 'juices' ? 'Fresh Juice / Bakery delivery sign in' : DELIVERY_SCOPE === 'maggie' ? 'Maggie delivery sign in' : 'Snacks delivery sign in';
   const deliverySub = DELIVERY_SCOPE ? `Staff only. Sign in to manage ${deliveryScopeName()} orders.` : 'Staff only. Enter your email and password.';
   app.innerHTML = `<div class="auth"><div class="auth-card">${brand()}
     <h1>${su ? 'Create your account' : staff ? (PORTAL_ROLE === 'admin' ? 'Admin sign in' : deliveryTitle) : 'Welcome'}</h1><p class="auth-sub">${su ? 'A few details so we can bring your meal to the right door.' : staff ? deliverySub : 'Please sign in to reserve today’s meal.'}</p>

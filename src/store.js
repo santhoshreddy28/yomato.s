@@ -68,7 +68,7 @@ export const state = {
   set gamePlayed(value) { this.gamePlayedBySection[this.section] = !!value; },
   gameCycleKey: initialGameCycleKey,
   gameConfig: saved.gameConfig ? { ...saved.gameConfig, minDiscount: savedGameMin, maxDiscount: savedGameMax } : { enabled: true, minDiscount: 4, maxDiscount: 9, targetSpeed: 2.4 },
-  portalNotice: saved.portalNotice || { enabled: false, text: 'Some parts of the website are being updated — you can still order your food and get it delivered to your room.' },
+  portalNotice: saved.portalNotice || { enabled: false, text: 'Some parts of the website are being updated — you can still order your snacks and get them delivered to your room.' },
   pendingGameRewards: saved.pendingGameRewards || {},
   get pendingGameReward() { return this.pendingGameRewards[this.section] || null; },
   set pendingGameReward(value) { if (value) this.pendingGameRewards[this.section] = value; else delete this.pendingGameRewards[this.section]; },
