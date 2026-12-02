@@ -133,7 +133,14 @@ function juicePhoto(item) {
     ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" loading="eager" decoding="async">`
     : `<span class="juice-fallback">${esc(item.name[0] || '✦')}</span>`;
 }
-const todayItem = () => state.menu.find(item => (item.section || 'rice') === state.section && item.available);
+const todayItem = () => {
+  const inSection = state.menu.filter(item => (item.section || 'rice') === state.section && item.available && item.stock !== 0);
+  // Maggie can offer several live variants. Keep the student's selected
+  // variant when they switch customization instead of jumping back to the
+  // first item on every render.
+  const selected = state.section === 'maggie' ? inSection.find(item => state.cart[item.id]) : null;
+  return selected || inSection[0];
+};
 function counterHTML(nextOnly = false) {
   const st = shiftState(), s = st.open || st.next;
   return `<div class="status-card ${st.open && !nextOnly ? 'live' : ''}"><div><span class="k">${st.open && !nextOnly ? 'Reservations close in' : 'Reservations open in'}</span><b id="counter" data-mode="${nextOnly ? 'next' : 'shift'}">${hms(nextOnly ? nextBookingIn() : st.open ? st.closesIn : st.opensIn)}</b></div>
@@ -170,9 +177,11 @@ function menuPage() {
     : `<section class="today closed sold-out"><div class="today-body"><p class="eyebrow"><span>${sectionName(state.section)} · Sold out</span></p><h1>This item is sold out.</h1><p class="desc">Please check back when the section is updated.</p></div></section>`;
   state.cart = { [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
+  const maggieChoices = state.section === 'maggie' ? state.menu.filter(x => x.section === 'maggie' && x.available && x.stock !== 0) : [];
+  const customization = maggieChoices.length > 1 ? `<div class="maggie-customization"><div><span class="maggie-customization-kicker">Choose your style</span><strong>One Maggie customization</strong></div><div class="maggie-customization-list">${maggieChoices.map(choice => `<button type="button" class="maggie-customization-btn ${choice.id === item.id ? 'active' : ''}" data-action="maggie-customize" data-id="${esc(choice.id)}"><span>${esc(choice.name.replace(/\s*maggie\s*/i, '').trim() || choice.name)}</span>${choice.stock != null && choice.stock < 5 ? `<small>Only ${choice.stock} left</small>` : ''}</button>`).join('')}</div></div>` : '';
   return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
   <div class="today-body"><p class="eyebrow"><span>Today’s meal · ${day}</span></p><h1>${esc(item.name)}</h1><p class="desc">${esc(item.desc)}</p><div class="orn" aria-hidden="true"><i></i></div>
-  <div id="order-box">${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
+  <div id="order-box">${customization}${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
 }
 function juiceBakeryPage() {
   const section = state.sections.find(s => s.section === 'juices');
@@ -268,7 +277,8 @@ function adminOrders() {
 function adminMenu() {
   const items = activeMenu(), itemLabel = sectionName(state.section).toLowerCase() + ' item';
   const cfg = state.sections.find(s => s.section === state.section) || { position: 1, order_step: 10, discount_step: 0, enabled: false };
-  const moveControls = PORTAL === 'admin' ? `<span>Move section:</span><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="up">Up</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="down">Down</button>` : '';
+  const ordered = orderedSections(), currentIndex = ordered.findIndex(s => s.section === state.section);
+  const moveControls = PORTAL === 'admin' ? `<span>Move section:</span><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="up" ${currentIndex <= 0 ? 'disabled' : ''}>Up</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="down" ${currentIndex === ordered.length - 1 ? 'disabled' : ''}>Down</button>` : '';
   return `${pageHead('Menu', 'Edit each section, rotate the order, and set its growing discount', `<button class="primary-btn" data-action="add-food">+ Add ${itemLabel}</button>`)}
   <div class="panel section-settings"><strong>${sectionName(state.section)} bookings</strong><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button>${moveControls}</div>
   <div class="table-wrap"><table class="data-table menu-table"><thead><tr><th>Dish</th><th>Price</th><th>Stock</th><th>Available today</th><th></th></tr></thead><tbody>${items.map(item => `<tr>
@@ -303,7 +313,7 @@ function adminGame() {
     <div class="field"><label>Minimum discount (₹)</label><input name="minDiscount" type="number" min="0" step="1" value="${state.gameConfig.minDiscount}" required></div>
     <div class="field"><label>Maximum discount (₹)</label><input name="maxDiscount" type="number" min="0" max="10" step="1" value="${Math.min(10, state.gameConfig.maxDiscount)}" required></div>
     <div class="field"><label>Target speed (1–10×)</label><input name="targetSpeed" type="number" min="1" max="10" step="0.1" value="${state.gameConfig.targetSpeed}" required></div>
-  </div><button class="primary-btn" type="submit">Save game settings</button></form>
+  </div><div class="button-row"><button class="primary-btn" type="submit">Save game settings</button><button class="secondary-btn game-visibility-btn" type="button" data-action="toggle-game">${state.gameConfig.enabled ? 'Hide game from students' : 'Show game to students'}</button></div></form>
   <div class="game-actions-only"><button class="secondary-btn" type="button" data-action="trial-game">Play a trial game</button>
   <button class="secondary-btn" type="button" data-action="replay-all-students">Replay for all played students</button></div>`;
 }
@@ -671,7 +681,7 @@ document.addEventListener('click', async e => {
     case 'section-move': {
       const section = b.dataset.section || state.section;
       const list = orderedSections(), i = list.findIndex(s => s.section === section);
-      const j = b.dataset.direction === 'up' ? (i - 1 + list.length) % list.length : (i + 1) % list.length;
+      const j = b.dataset.direction === 'up' ? i - 1 : i + 1;
       if (i >= 0 && j >= 0 && j < list.length) {
         [list[i].position, list[j].position] = [list[j].position, list[i].position];
         state.sections = [...state.sections];
@@ -685,6 +695,21 @@ document.addEventListener('click', async e => {
           }).then(sig => { if (sig) { lastSig = sig; render(); } }).catch(e => showToast(e.message || 'Could not save section order'));
         } else { persist(); showToast('Section order saved'); }
       }
+      break;
+    }
+    case 'maggie-customize': {
+      if (state.section !== 'maggie') break;
+      const choice = state.menu.find(x => x.id === id && x.section === 'maggie' && x.available && x.stock !== 0);
+      if (!choice) { showToast('That Maggie customization is unavailable'); break; }
+      state.cart = { [choice.id]: Math.min(maxQty(choice), 1) };
+      persist(); render();
+      break;
+    }
+    case 'toggle-game': {
+      if (PORTAL_ROLE !== 'admin') break;
+      const next = { ...state.gameConfig, enabled: !state.gameConfig.enabled };
+      if (CLOUD) await run(() => cloud.saveGameConfig(next), next.enabled ? 'Game shown to students' : 'Game hidden from students');
+      else { state.gameConfig = next; persist(); render(); showToast(next.enabled ? 'Game shown to students' : 'Game hidden from students'); }
       break;
     }
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
