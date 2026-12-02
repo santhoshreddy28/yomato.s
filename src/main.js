@@ -383,8 +383,9 @@ function deliveryCard(o, compact = false) {
 const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery + Maggie' : 'Snacks';
 const deliveryScopedOrders = () => activeOrders().filter(o => deliveryManagedSections().includes(o.section || 'rice'));
 function deliveryProfitPage() {
-  const now = new Date();
-  const orders = deliveryScopedOrders().filter(o => { const d = new Date(o.createdAt); return o.status === 'Delivered' && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate(); });
+  // Earnings are historical until an admin explicitly clears that section.
+  // Do not filter by calendar day: midnight must not erase the delivery view.
+  const orders = deliveryScopedOrders().filter(o => o.status === 'Delivered');
   const totalItems = orders.reduce((n, o) => n + o.items.reduce((m, i) => m + Number(i.qty || 0), 0), 0);
   const deliveryShare = orders.reduce((n, o) => n + Math.max(0, Number(o.subtotal || 0) - (o.items.reduce((m, i) => m + Number(i.qty || 0), 0) * 10)), 0);
   const itemShare = totalItems * 10;
@@ -401,7 +402,7 @@ function deliveryProfitPage() {
     return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>Delivered</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-share-grid"><div><span>Delivery person share</span><b>${money(delivery)}</b><small>${money(o.subtotal)} − ${money(itemFee)} item fee</small></div><div><span>Admin share</span><b>${money(admin)}</b><small>${money(itemFee)} − ${money(game)} game discount</small></div></div><div class="profit-grid"><span>Item sales <b>${money(o.subtotal)}</b></span><span>Game discount <b>${money(game)}</b></span><span>Student paid <b>${money(o.total)}</b></span></div></article>`;
   }).join('');
   return `${pageHead(`${deliveryScopeName()} · Earnings`, 'Per-order calculation for this delivery portal')}
-    <div class="profit-summary"><div><span>Delivery orders today</span><b>${orders.length}</b></div><div><span>Delivery items today</span><b>${totalItems}</b></div><div class="share-box"><span>Delivery person share today</span><b>${money(deliveryShare)}</b><small>Order sales − ₹10 × delivered items</small></div><div class="share-box"><span>Admin share today</span><b>${money(adminShare)}</b><small>${money(itemShare)} − game discount</small></div><div class="share-box"><span>Total game discount</span><b>${money(gameDiscount)}</b><small>Today’s delivered orders</small></div><div class="share-box"><span>Total delivery share</span><b>${money(retainedDelivery)}</b><small>Includes cleared delivery history</small></div></div>
+    <div class="profit-summary"><div><span>Delivered orders</span><b>${orders.length}</b></div><div><span>Delivered items</span><b>${totalItems}</b></div><div class="share-box"><span>Delivery person share</span><b>${money(deliveryShare)}</b><small>Order sales − ₹10 × delivered items</small></div><div class="share-box"><span>Admin share</span><b>${money(adminShare)}</b><small>${money(itemShare)} − game discount</small></div><div class="share-box"><span>Total game discount</span><b>${money(gameDiscount)}</b><small>All delivered orders</small></div><div class="share-box"><span>Total delivery share</span><b>${money(retainedDelivery)}</b><small>Includes cleared history</small></div></div>
     <div class="profit-list">${rows || empty('Delivered orders will appear here.')}</div>`;
 }
 function deliveryMenu() {
