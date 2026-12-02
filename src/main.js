@@ -170,8 +170,19 @@ setInterval(() => {
   if (st.key !== lastShiftKey) { lastShiftKey = st.key; refreshCart(); return; }
   el.textContent = hms(el.dataset.mode === 'next' ? nextBookingIn() : st.open ? st.closesIn : st.opensIn);
 }, 1000);
+function maggieMenuPage() {
+  const items = state.menu.filter(item => item.section === 'maggie' && item.available && item.stock !== 0);
+  if (!items.length) return `<section class="today closed"><div class="today-body"><p class="eyebrow"><span>Maggie</span></p><h1>Maggie is being prepared.</h1><p class="desc">Please check back when the available Maggie choices are updated.</p></div></section>`;
+  const cards = items.map(item => {
+    const qty = state.cart[item.id] || 0;
+    const stock = item.stock != null && item.stock <= 5 ? `<span class="maggie-stock-alert">Only ${item.stock} left</span>` : '';
+    return `<article class="maggie-card"><div class="maggie-card-art">${photo(item)}<span class="maggie-card-badge">Fresh pick</span>${stock}</div><div class="maggie-card-body"><span class="eyebrow">MAGGIE</span><h2>${esc(item.name)}</h2><p>${esc(item.desc || 'Freshly prepared noodles.')}</p><div class="maggie-card-foot"><strong>${money(item.price)}</strong><div class="qty-control" aria-label="${esc(item.name)} quantity"><button type="button" data-action="qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="Remove one" ${qty <= 0 ? 'disabled' : ''}>−</button><span>${qty}</span><button type="button" data-action="maggie-add" data-id="${esc(item.id)}" aria-label="Add one">＋</button></div></div></div></article>`;
+  }).join('');
+  return `<section class="maggie-page"><div class="maggie-page-head"><span class="juice-kicker">The Maggie counter</span><h1>Choose your Maggie</h1><p>Several freshly prepared choices can be added to one order.</p></div><div class="maggie-grid">${cards}</div>${cartEntries().length ? `<div class="juice-basket-bar"><span><b>${cartCount()}</b> item${cartCount() === 1 ? '' : 's'} added · ${money(subtotal())}</span><button class="juice-book-btn" data-action="checkout">Order now ↗</button></div>` : ''}</section>`;
+}
 function menuPage() {
   if (state.section === 'juices' || state.page === 'juices' || state.page === 'juice-menu') return juiceBakeryPage();
+  if (state.section === 'maggie') return maggieMenuPage();
   const item = todayItem();
   if (!item || state.sections.find(s => s.section === state.section)?.enabled === false) {
     const foodOpen = state.section === 'rice' && state.sections.find(s => s.section === 'rice')?.enabled !== false;
@@ -184,7 +195,7 @@ function menuPage() {
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
   const maggieChoices = state.section === 'maggie' ? state.menu.filter(x => x.section === 'maggie' && x.available && x.stock !== 0) : [];
   const customization = maggieChoices.length > 1 ? `<div class="maggie-customization"><div><span class="maggie-customization-kicker">Choose your style</span><strong>One Maggie customization</strong></div><div class="maggie-customization-list">${maggieChoices.map(choice => `<button type="button" class="maggie-customization-btn ${choice.id === item.id ? 'active' : ''}" data-action="maggie-customize" data-id="${esc(choice.id)}"><span>${esc(choice.name.replace(/\s*maggie\s*/i, '').trim() || choice.name)}</span>${choice.stock != null && choice.stock < 5 ? `<small>Only ${choice.stock} left</small>` : ''}</button>`).join('')}</div></div>` : '';
-  return `<section class="today food-today"><div class="today-art"><div class="arch"><div class="arch-in">${foodHeroPhoto(item)}</div></div></div>
+  return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
   <div class="today-body"><p class="eyebrow"><span>Today’s meal · ${day}</span></p><h1>${esc(item.name)}</h1><p class="desc">${esc(item.desc)}</p><div class="orn" aria-hidden="true"><i></i></div>
   <div id="order-box">${customization}${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
 }
@@ -738,6 +749,12 @@ document.addEventListener('click', async e => {
       if (!item) { showToast('This item is no longer available'); break; }
       state.section = 'juices'; const juiceCart = Object.fromEntries(Object.entries(state.cart).filter(([cartId]) => state.menu.find(x => x.id === cartId)?.section === 'juices')); const next = Math.min(maxQty(item), (juiceCart[item.id] || 0) + 1); state.cart = { ...juiceCart, [item.id]: next }; persist(); const scrollY = window.scrollY; const selectedFilter = juiceFilter; render(); requestAnimationFrame(() => { window.scrollTo(0, scrollY); filterJuiceCatalog(selectedFilter); }); showToast(`${item.name} added to basket`); break;
     }
+    case 'maggie-add': {
+      const item = state.menu.find(x => x.id === id && x.section === 'maggie' && x.available && x.stock !== 0);
+      if (!item) { showToast('This Maggie is no longer available'); break; }
+      const next = Math.min(maxQty(item), (state.cart[item.id] || 0) + 1);
+      state.cart = { ...state.cart, [item.id]: next }; persist(); render(); showToast(`${item.name} added to basket`); break;
+    }
     case 'juice-select': {
       const item = state.menu.find(x => x.id === id && (x.section || 'rice') === 'juices' && x.available && x.stock !== 0);
       if (!item) break;
@@ -763,7 +780,7 @@ document.addEventListener('click', async e => {
       const f = activeMenu().find(x => x.id === id); if (!f) break;
       const on = !f.available; state.cart = {};
       if (CLOUD) { await run(() => (state.section !== 'rice' || PORTAL === 'delivery') ? cloud.setSectionItemAvailable(id, on) : cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
-      if (state.section !== 'juices') state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
+      if (state.section === 'rice') state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
     case 'admin-filter': adminFilter = b.dataset.filter; render(); break;
