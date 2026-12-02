@@ -128,6 +128,12 @@ function photo(item) {
     ? `<img src="${esc(imgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" decoding="async" fetchpriority="high">`
     : `<span class="ph">${esc(item.name[0])}</span>`;
 }
+function foodHeroPhoto(item) {
+  // Food gets the dedicated dark editorial hero treatment. Juice/Bakery and
+  // Maggie continue using their own menu artwork and card layouts.
+  if ((item.section || 'rice') === 'rice') return `<img src="${esc(ROOT + 'images/foods/spicy-masala-rice.png')}" alt="${esc(item.name)}" data-media="menu" decoding="async" fetchpriority="high">`;
+  return photo(item);
+}
 function juicePhoto(item) {
   return item.image
     ? `<img src="${esc(juiceImgSrc(item.image))}" alt="${esc(item.name)}" data-media="menu" loading="eager" decoding="async">`
@@ -179,7 +185,7 @@ function menuPage() {
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
   const maggieChoices = state.section === 'maggie' ? state.menu.filter(x => x.section === 'maggie' && x.available && x.stock !== 0) : [];
   const customization = maggieChoices.length > 1 ? `<div class="maggie-customization"><div><span class="maggie-customization-kicker">Choose your style</span><strong>One Maggie customization</strong></div><div class="maggie-customization-list">${maggieChoices.map(choice => `<button type="button" class="maggie-customization-btn ${choice.id === item.id ? 'active' : ''}" data-action="maggie-customize" data-id="${esc(choice.id)}"><span>${esc(choice.name.replace(/\s*maggie\s*/i, '').trim() || choice.name)}</span>${choice.stock != null && choice.stock < 5 ? `<small>Only ${choice.stock} left</small>` : ''}</button>`).join('')}</div></div>` : '';
-  return `<section class="today"><div class="today-art"><div class="arch"><div class="arch-in">${photo(item)}</div></div></div>
+  return `<section class="today food-today"><div class="today-art"><div class="arch"><div class="arch-in">${foodHeroPhoto(item)}</div></div></div>
   <div class="today-body"><p class="eyebrow"><span>Today’s meal · ${day}</span></p><h1>${esc(item.name)}</h1><p class="desc">${esc(item.desc)}</p><div class="orn" aria-hidden="true"><i></i></div>
   <div id="order-box">${customization}${item.stock != null && item.stock <= 5 ? `<div class="stock-warning" role="status">ONLY ${item.stock} LEFT</div>` : ''}${orderBox(item)}</div></div></section>`;
 }
