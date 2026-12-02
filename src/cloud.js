@@ -59,6 +59,7 @@ const mapOrder = (o, otps = {}, reviews = {}) => {
   deliveryOtp: otps[o.id],
   shift: o.shift ? { id: o.shift, label: 'Shift ' + o.shift, delivery: SHIFTS.find(s => s.id === o.shift)?.del || '' } : null,
   customer: { name: o.customer_name, phone: o.phone, block: o.block, floor: String(o.floor), room: o.room },
+  note: o.order_note || o.note || '',
   items: (o.order_items || []).map(i => ({ id: i.menu_item_id, name: i.item_name, qty: i.quantity, price: Number(i.unit_price) })),
   subtotal: Number(o.subtotal), discount: Number(o.discount), total: Number(o.total), status: o.status, agent: o.agent, review: reviews[o.id] || null,
 };
@@ -122,7 +123,7 @@ export const submitGame = (id, { shots, playMs, shotData }) => sb.rpc('submit_ga
 export async function placeOrder({ key, items, customer, challengeId }) {
   return fail(await sb.rpc('place_order', {
     p_key: key, p_items: items.map(({ id, qty }) => ({ id, qty })),
-    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, business: state.business || 'food', section: state.section || 'rice', maggie_vegetables: customer.maggie_vegetables !== false }, p_challenge: challengeId || '00000000-0000-0000-0000-000000000000',
+    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, note: customer.orderNote || '', business: state.business || 'food', section: state.section || 'rice', maggie_vegetables: customer.maggie_vegetables !== false }, p_challenge: challengeId || '00000000-0000-0000-0000-000000000000',
   }));
 }
 

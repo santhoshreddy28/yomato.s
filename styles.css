@@ -756,12 +756,15 @@ img[data-media].media-ready{opacity:1}
 
 /* Maggie add-on: make the ₹10 choice and live total unmistakable. */
 .maggie-option-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 14px;border:1px solid rgba(239,194,75,.45);border-radius:7px;background:rgba(255,250,241,.72)}
+.maggie-option-wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 18px;padding:16px 18px;border:1px solid rgba(31,107,84,.22);border-radius:16px;background:linear-gradient(135deg,#fffaf0,#f5edda);box-shadow:0 10px 24px rgba(21,56,43,.08)}
+.maggie-option-heading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}.maggie-option-heading strong{font:600 15px/1.1 'Fraunces Variable',Georgia,serif;color:#15382b}.maggie-option-kicker{font:700 10px/1 'DM Sans Variable',Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#b74335}
 .maggie-option-wrap .option-check{display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink);font-weight:600}
 .maggie-option-wrap .option-check input{width:18px;height:18px;accent-color:#18394c}
 .maggie-option-wrap .option-check span{display:flex;flex-direction:column;gap:3px}
 .maggie-option-wrap .option-check b{color:#b74335;font-size:12px}
 .maggie-option-wrap .option-check small{color:var(--muted);font-size:11px;font-weight:400}
 .maggie-option-wrap #maggie-price-preview{font:500 25px/1 'Fraunces Variable',Georgia,serif;color:var(--ink);white-space:nowrap}
+.order-note-field textarea{width:100%;min-height:78px;resize:vertical;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;background:var(--surface);color:var(--text);font:14px/1.45 'DM Sans Variable',Arial,sans-serif}.order-note-field label span{color:var(--muted);font-weight:400}.delivery-order-note{margin:10px 0;padding:10px 12px;border-left:3px solid var(--accent);border-radius:8px;background:var(--accent-dim);color:var(--text);font-size:13px;line-height:1.4}.delivery-order-note span{display:block;margin-bottom:3px;color:var(--accent-text);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 @media (max-width:760px){.maggie-option-wrap{padding:10px 11px}.maggie-option-wrap #maggie-price-preview{font-size:22px}}
 @media (max-width:760px){.settings-section-row{flex-wrap:wrap;gap:7px}.settings-section-row strong{flex:1 1 100%;margin-right:0}.settings-section-row .settings-section-state{margin-right:auto}.settings-section-row .secondary-btn{padding:7px 9px;font-size:12px}}
 
