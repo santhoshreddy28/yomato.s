@@ -1067,7 +1067,7 @@ function authScreen() {
   <div class="auth-card">${brand()}
     <h1>Staff sign in</h1><p class="auth-sub">Admins and delivery partners: sign in with your username and password.</p>
     <form id="auth-form" class="form-grid" autocomplete="on">
-      <div class="field full-width"><label for="s-user">Username</label><input id="s-user" name="username" value="${esc(lastUser)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. admin or delivery1" required></div>
+      <div class="field full-width"><label for="s-user">Username</label><input id="s-user" name="username" value="${esc(lastUser)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username" required></div>
       <div class="field full-width"><label for="s-pass">Password</label><div class="pw-wrap"><input id="s-pass" name="password" type="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-action="toggle-pw" aria-label="Show or hide password">Show</button></div></div>
       ${authMsg ? `<p class="auth-msg full-width" role="alert">${esc(authMsg)}</p>` : ''}
       <div class="field full-width"><button class="primary-btn full big" type="submit">Sign in</button></div>

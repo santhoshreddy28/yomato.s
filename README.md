@@ -57,7 +57,7 @@ The app handles the Android back button (closes a sheet → returns to the first
 npm install
 npm run dev            # without Supabase variables it runs a local demo (add ?demo)
 ```
-Demo staff logins (dev server only, never in production builds): `admin / admin123`, `delivery / delivery123`, `delivery1 / delivery123`.
+Demo staff logins exist only on the local dev server (see src/staff.js).
 
 ## Notes
 - Students are identified by an anonymous session per device; reinstalling or clearing app data means entering the room once more (old orders stay in the database).
