@@ -358,3 +358,12 @@ h1,h2,h3,h4{margin:0}
 .game-visibility-btn{min-width:190px}
 
 @media (max-width:759px){.hero{padding:18px 18px 16px}.hero h1{font-size:clamp(26px,7.4vw,34px);margin-bottom:14px}.hero-hello{margin-bottom:6px}.status-card{padding:11px 14px}.status-card b{font-size:19px}.status-card b.t{font-size:14px}.chips{margin-top:8px}}
+
+.status-pill{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:9px 14px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);font-size:13px;font-weight:600;color:rgba(255,246,236,.85)}
+.status-pill b{color:#fff;font-weight:800}.status-pill i{width:1px;height:14px;background:rgba(255,255,255,.3)}.status-pill span:last-child{display:inline-flex;align-items:center;gap:6px}.status-pill .ico{width:15px;height:15px}
+.status-pill .sc-dot{background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.7);animation:pulse 1.8s infinite}
+@media (max-width:759px){.hero h1{margin-bottom:12px}}
+@media (min-width:760px){.hero .status-pill{grid-column:1;grid-row:3;justify-self:start}}
+.order-card .reorder-btn,.order-card .rate-food-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:calc(50% - 5px);min-width:0;padding-inline:10px;margin:10px 0 0;vertical-align:top;font-size:14px}
+.order-card .reorder-btn:only-of-type,.order-card .rate-food-btn:only-of-type{width:100%}
+.order-card .reorder-btn+.rate-food-btn{margin-left:10px}

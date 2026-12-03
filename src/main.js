@@ -257,7 +257,7 @@ function studentHero(nextOnly = false) {
   const first = (state.profile.name || '').split(' ')[0], [a, b] = HERO_COPY[state.section] || HERO_COPY.rice;
   return `<section class="hero"><span class="hero-glow" aria-hidden="true"></span><span class="hero-grain" aria-hidden="true"></span>
   <p class="hero-hello">${greeting()}${first ? `, ${esc(first)}` : ''} ${ico('sparkle')}</p><h1>${a}<br><em>${b}</em></h1>
-  ${`<div class="status-card live"><div class="sc-main"><span class="sc-dot" aria-hidden="true"></span><div><span class="k">Ordering is</span><b>Open now</b></div></div><div class="sc-side"><span class="k">${ico('bike')} Delivered</span><b class="t">Straight to your room</b></div></div>`}</section>`;
+  <div class="status-pill"><span class="sc-dot" aria-hidden="true"></span><b>Ordering open</b><i></i><span>${ico('bike')} Delivered to your room</span></div></section>`;
 }
 const studentPage = (inner, nextOnly = false) => `<div class="student-page">${studentHero(nextOnly)}${sectionChips()}${inner}</div>`;
 const unit = () => state.section === 'maggie' ? 'bowl' : 'plate';
