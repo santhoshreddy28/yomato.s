@@ -377,7 +377,7 @@ function fields(p) {
   ${blockRoomFields(p)}`;
 }
 const blockRoomFields = p => `<div class="field"><label>Block</label><select name="block"><option value="A" ${p.block === 'A' ? 'selected' : ''}>Block A</option><option value="B" ${p.block === 'B' ? 'selected' : ''}>Block B</option></select></div>
-  <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="e.g. 1026" required></div>`;
+  <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="Room number" required></div>`;
 /** Only the per-order extras: optional Maggie vegetables and a short kitchen note. */
 const checkoutExtras = (showMaggieOption, maggieTotals) => `
   ${showMaggieOption ? `<div class="field full-width maggie-option-wrap"><label class="option-check"><input type="checkbox" name="maggieVegetables" value="1"> <span>Add vegetables <b>+ ₹10</b><small>Fresh vegetables added to your Maggie</small></span></label><strong id="maggie-price-preview" data-with="${maggieTotals?.withVeg || 0}" data-without="${maggieTotals?.withoutVeg || 0}">${money(maggieTotals?.withoutVeg || 0)}</strong></div>` : ''}
@@ -1055,7 +1055,7 @@ function welcomeScreen() {
       <div class="field full-width"><label for="w-name">Full name</label><input id="w-name" name="name" value="${esc(p.name)}" autocomplete="name" placeholder="Your name" required></div>
       <div class="field full-width"><label for="w-phone">Mobile number</label><input id="w-phone" name="phone" value="${esc(p.phone)}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
       <div class="field full-width"><label>Block</label><div class="seg" role="radiogroup" aria-label="Block"><label><input type="radio" name="block" value="A" ${p.block !== 'B' ? 'checked' : ''}><span>Block A</span></label><label><input type="radio" name="block" value="B" ${p.block === 'B' ? 'checked' : ''}><span>Block B</span></label></div></div>
-      <div class="field full-width"><label for="w-room">Room number</label><input id="w-room" name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="e.g. 1026" required></div>
+      <div class="field full-width"><label for="w-room">Room number</label><input id="w-room" name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="Room number" required></div>
       <p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
       <div class="field full-width"><button class="primary-btn full big" type="submit">Start ordering ${ico('chevron')}</button></div>
     </form>
