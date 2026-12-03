@@ -87,8 +87,9 @@ jobs:
         run: |
           mkdir -p public/downloads
           cp out/yomato.apk public/downloads/yomato.apk
+          echo '{"versionCode": ${{ github.run_number }}, "versionName": "2.0.${{ github.run_number }}"}' > public/downloads/version.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f public/downloads/yomato.apk
+          git add -f public/downloads/yomato.apk public/downloads/version.json
           git commit -m "Update Android APK (build ${{ github.run_number }})" || echo "No changes"
           git push

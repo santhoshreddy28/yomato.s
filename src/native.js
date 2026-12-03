@@ -24,3 +24,23 @@ export async function initNative(onBack) {
     App.addListener('backButton', () => { if (!onBack()) App.exitApp(); });
   } catch { /* plugin missing: Android default (exit) */ }
 }
+
+/* In-app update prompt. The installed build number is compared with version.json, which the APK
+   workflow publishes next to the APK. GitHub raw is used so it works from inside the app. */
+const REPO = import.meta.env.VITE_GITHUB_REPO || 'santhoshreddy28/yomato.s';
+export const UPDATE_APK_URL = `https://raw.githubusercontent.com/${REPO}/main/public/downloads/yomato.apk`;
+export async function checkUpdate() {
+  if (!isNativeApp) return null;
+  try {
+    const { App } = await import('@capacitor/app');
+    const installed = parseInt((await App.getInfo()).build, 10) || 0;
+    const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/public/downloads/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const latest = await r.json();
+    return latest.versionCode > installed ? latest : null;
+  } catch { return null; }
+}
+export async function openUpdate() {
+  try { const { App } = await import('@capacitor/app'); await App.openUrl({ url: UPDATE_APK_URL }); }
+  catch { window.open(UPDATE_APK_URL, '_system'); }
+}

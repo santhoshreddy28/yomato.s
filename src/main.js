@@ -7,7 +7,7 @@ import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
 import * as cloud from './cloud.js';
 import { staffLock, staffLogin, staffEmail, staffRoleFromSession } from './staff.js';
-import { initNative, isNativeApp, apkUrl, checkApk } from './native.js';
+import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, openUpdate } from './native.js';
 
 const app = document.querySelector('#app');
 const DEV_TICKER_STARTED = performance.now();
@@ -858,6 +858,7 @@ document.addEventListener('click', async e => {
     case 'edit-address': closeModal(); addressModal(); break;
     case 'change-address': closeModal(); addressModal('checkout'); break;
     case 'toggle-pw': { const i = b.closest('.pw-wrap')?.querySelector('input'); if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; } break; }
+    case 'update-app': openUpdate(); break;
     case 'get-apk': if (!apkReady) { e.preventDefault(); showToast('The Android app is being prepared — please try again shortly.'); } break;
     case 'dismiss-apk': try { sessionStorage.setItem('yomato.apk.dismissed', '1'); } catch {} document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = ''; }); break;
     case 'toggle-game': {
@@ -1042,8 +1043,11 @@ function studentStartupSplash() {
 /* "Get the app" prompt: only on Android phones using a browser, and only when an APK is actually hosted. */
 let apkReady = false;
 const apkVisible = () => !isNativeApp && !isStandaloneApp && /Android/i.test(navigator.userAgent) && !(() => { try { return sessionStorage.getItem('yomato.apk.dismissed'); } catch { return false; } })();
-const apkCard = () => apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button></div>` : '';
+let updateInfo = null;
+const updateCard = () => updateInfo ? `<div class="apk-card update"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>New Yomato update</b><small>Update to get the new app icon and latest improvements</small></div><button class="primary-btn apk-btn" data-action="update-app">Update now</button></div>` : '';
+const apkCard = () => updateCard() || (apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button></div>` : '');
 const apkSlot = () => `<div class="apk-slot">${apkCard()}</div>`;
+checkUpdate().then(u => { updateInfo = u; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
 checkApk().then(ok => { apkReady = ok; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
 
 function welcomeScreen() {
