@@ -3,15 +3,25 @@
     {
       "source": "/downloads/(.*\\.apk)",
       "headers": [
+        { "key": "Content-Type", "value": "application/vnd.android.package-archive" },
         { "key": "Content-Disposition", "value": "attachment; filename=\"yomato.apk\"" },
         { "key": "Cache-Control", "value": "no-transform, no-cache" },
         { "key": "X-Content-Type-Options", "value": "nosniff" }
       ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ],
   "redirects": [
-    { "source": "/delivery1", "destination": "/delivery1/", "permanent": false },
-    { "source": "/1121", "destination": "/1121/", "permanent": false },
-    { "source": "/A1121", "destination": "/A1121/", "permanent": false }
+    { "source": "/staff", "destination": "/?staff", "permanent": false },
+    { "source": "/staff/", "destination": "/?staff", "permanent": false },
+    { "source": "/A1121", "destination": "/?staff", "permanent": false },
+    { "source": "/A1121/", "destination": "/?staff", "permanent": false },
+    { "source": "/1121", "destination": "/?staff", "permanent": false },
+    { "source": "/1121/", "destination": "/?staff", "permanent": false },
+    { "source": "/delivery1", "destination": "/?staff", "permanent": false },
+    { "source": "/delivery1/", "destination": "/?staff", "permanent": false }
   ]
 }

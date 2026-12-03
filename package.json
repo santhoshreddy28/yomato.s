@@ -1,16 +1,15 @@
 {
   "name": "hosteleats-hostel-food-ordering",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Minimalist hostel food ordering app (web + Android via Capacitor)",
+  "description": "Yomato \u2014 hostel food ordering (students + staff) for web and Android (Capacitor)",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "images": "python3 scripts/split-collage.py",
     "android:sync": "npm run build && npx cap sync android",
-    "apk": "bash scripts/build-apk.sh"
+    "apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "devDependencies": {
     "@capacitor/android": "^7.0.0",
@@ -19,6 +18,8 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/status-bar": "^7.0.6",
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@supabase/supabase-js": "^2.119.0"

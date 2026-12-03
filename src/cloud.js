@@ -16,6 +16,8 @@ export async function signUp({ email, password, name, phone, block, room }) {
   return !!d.session;
 }
 export const signOut = () => sb.auth.signOut();
+/** Stores the student's name, mobile, block and room on their account (needs the save_student_profile migration). */
+export async function saveProfile({ name, phone, block, room }) { fail(await sb.rpc('save_student_profile', { p_name: name, p_phone: phone, p_block: block, p_room: room })); }
 /** Students have no login screen: each browser gets a silent anonymous session (needs "Anonymous sign-ins" switched on in Supabase). */
 export async function signInGuest() { fail(await sb.auth.signInAnonymously()); }
 export async function loadProfile() {

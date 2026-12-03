@@ -2,3 +2,7 @@ node_modules/
 dist/
 output/
 *.log
+.env
+.env.*
+!.env.example
+android/capacitor-cordova-android-plugins/

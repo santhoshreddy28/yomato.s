@@ -6,7 +6,8 @@ import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './sh
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
 import * as cloud from './cloud.js';
-import { staffUnlocked, staffLock, staffLogin } from './staff.js';
+import { staffLock, staffLogin, staffEmail, staffRoleFromSession } from './staff.js';
+import { initNative, isNativeApp, apkUrl, checkApk } from './native.js';
 
 const app = document.querySelector('#app');
 const DEV_TICKER_STARTED = performance.now();
@@ -19,23 +20,19 @@ const showMobileUtilityButtons = isMobileDevice && !isStandaloneApp;
 // Re-rendering a section replaces the ticker node. Keep its phase tied to the
 // page clock so changing sections never makes the rolling line jump to start.
 const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1000) % seconds).toFixed(3)}s"`;
-/** Juice is paused; only the food portals remain active. */
-const PORTAL_OVERRIDE = import.meta.env.VITE_NATIVE_PORTAL || '';
-const PATH_SCOPE = /\/delivery1(?:\/|$)/i.test(location.pathname) ? 'juices'
-  : /\/1121(?:\/|$)/i.test(location.pathname) ? 'food' : null;
-const DELIVERY_SCOPE = window.ANNAM_DELIVERY_SCOPE || PATH_SCOPE;
-const PATH_PORTAL = /\/A1121(?:\/|$)/i.test(location.pathname) ? 'admin' : PATH_SCOPE ? 'delivery' : '';
-const PORTAL = ['admin', 'delivery'].includes(window.ANNAM_PORTAL) ? window.ANNAM_PORTAL
-  : ['admin', 'delivery'].includes(PORTAL_OVERRIDE) ? PORTAL_OVERRIDE : PATH_PORTAL || 'student';
-const PORTAL_ROLE = PORTAL;
+/* One app, two doors. Students never see a login (they onboard once with their room);
+   staff open /?staff (or /staff) and sign in with a username + password. Their account role
+   (admin | delivery) decides which console opens — see enterApp(). */
+const STAFF_ROLES = ['admin', 'delivery'];
+const LEGACY_STAFF_PATH = /\/(?:A1121|1121|delivery1)(?:\/|$)/i.test(location.pathname);
+const MODE = (new URLSearchParams(location.search).has('staff') || /\/staff(?:\/|$)/i.test(location.pathname) || LEGACY_STAFF_PATH) ? 'staff' : 'student';
+let PORTAL = 'student', PORTAL_ROLE = 'student', DELIVERY_SCOPE = null;
 // Do not render the student's default Food page while the saved section order
 // is still being hydrated. The old default was visible for a moment, then the
 // async config switched it to the first configured section (usually Maggie).
-let studentBootReady = PORTAL !== 'student';
+let studentBootReady = false;
 const BUSINESS = 'food';
-const ROOT = PORTAL === 'student' ? './' : '../';
-// Staff endpoints:  /1121/ (delivery)   /A1121/ (admin)
-const PORTAL_URL = { student: ROOT, admin: ROOT + 'A1121/', delivery: ROOT + '1121/' };
+const ROOT = './';
 const IMG_BASE = ROOT + 'images/foods/';
 const money2 = n => '₹' + Number(n || 0).toFixed(2);
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -145,12 +142,15 @@ const navItems = () => {
 };
 // Each endpoint is locked to its own portal; the student/admin/delivery preview switch exists only in local demo mode.
 const HOME = { student: 'menu', admin: 'overview', delivery: 'active-deliveries' };
-state.business = BUSINESS;
 // The Food delivery portal is named "food" externally, but its persisted
 // section key is "rice". Passing "food" into section-scoped Supabase RPCs
 // causes the login refresh to fail with "Invalid section".
-if (PORTAL === 'delivery' && DELIVERY_SCOPE) state.section = DELIVERY_SCOPE === 'food' ? 'rice' : DELIVERY_SCOPE;
-state.role = PORTAL_ROLE; state.page = HOME[PORTAL];
+function setPortal(role, scope = null) {
+  PORTAL = PORTAL_ROLE = role; DELIVERY_SCOPE = role === 'delivery' ? (scope || 'food') : null;
+  state.business = BUSINESS; state.role = role; state.page = HOME[role];
+  if (role === 'delivery') state.section = DELIVERY_SCOPE === 'food' ? 'rice' : DELIVERY_SCOPE;
+}
+setPortal('student');
 
 const sectionName = s => ({ rice: 'Snacks', maggie: 'Maggie', juices: 'Fresh juice / Bakery' }[s] || s);
 const STUDENT_LABEL = { menu: 'Snacks', maggie: 'Maggie', juices: 'Juice & Bakery' };
@@ -259,7 +259,7 @@ function studentHero(nextOnly = false) {
   <p class="hero-hello">${greeting()}${first ? `, ${esc(first)}` : ''} ${ico('sparkle')}</p><h1>${a}<br><em>${b}</em></h1>
   <div class="status-pill"><span class="sc-dot" aria-hidden="true"></span><b>Ordering open</b><i></i><span>${ico('bike')} Delivered to your room</span></div></section>`;
 }
-const studentPage = (inner, nextOnly = false) => `<div class="student-page">${studentHero(nextOnly)}${sectionChips()}${inner}</div>`;
+const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${studentHero(nextOnly)}${sectionChips()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
 const unit = () => state.section === 'maggie' ? 'bowl' : 'plate';
 function orderBox(item) {
   const qty = state.cart[item.id] || 1;
@@ -372,14 +372,17 @@ function studentOrders() {
   ${past.length ? `<h2 class="group-title">Past orders</h2>${past.map(o => orderCard(o, false)).join('')}` : ''}
   ${mine.length ? '' : empty('Your orders will show up here, with live tracking, as soon as you book.', browse)}</div>`;
 }
-function fields(p, showMaggieOption = false, maggieTotals = null, noteField = false) {
+function fields(p) {
   return `<div class="field full-width"><label>Full name</label><input name="name" value="${esc(p.name)}" placeholder="Your name" autocomplete="name" required></div>
   <div class="field full-width"><label>Mobile number</label><input name="phone" value="${esc(p.phone)}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
-  <div class="field"><label>Block</label><select name="block"><option value="A" ${p.block === 'A' ? 'selected' : ''}>Block A</option><option value="B" ${p.block === 'B' ? 'selected' : ''}>Block B</option></select></div>
-  <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="e.g. 1026" required></div>
-  ${showMaggieOption ? `<div class="field full-width maggie-option-wrap"><label class="option-check"><input type="checkbox" name="maggieVegetables" value="1"> <span>Add vegetables <b>+ ₹10</b><small>Fresh vegetables added to your Maggie</small></span></label><strong id="maggie-price-preview" data-with="${maggieTotals?.withVeg || 0}" data-without="${maggieTotals?.withoutVeg || 0}">${money(maggieTotals?.withoutVeg || 0)}</strong></div>` : ''}
-  ${noteField ? `<div class="field full-width order-note-field"><label>Order note <span>(optional · 60 characters)</span></label><textarea name="orderNote" rows="2" maxlength="60" placeholder="Any extra request for the kitchen?"></textarea></div>` : ''}`;
+  ${blockRoomFields(p)}`;
 }
+const blockRoomFields = p => `<div class="field"><label>Block</label><select name="block"><option value="A" ${p.block === 'A' ? 'selected' : ''}>Block A</option><option value="B" ${p.block === 'B' ? 'selected' : ''}>Block B</option></select></div>
+  <div class="field"><label>Room number</label><input name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="e.g. 1026" required></div>`;
+/** Only the per-order extras: optional Maggie vegetables and a short kitchen note. */
+const checkoutExtras = (showMaggieOption, maggieTotals) => `
+  ${showMaggieOption ? `<div class="field full-width maggie-option-wrap"><label class="option-check"><input type="checkbox" name="maggieVegetables" value="1"> <span>Add vegetables <b>+ ₹10</b><small>Fresh vegetables added to your Maggie</small></span></label><strong id="maggie-price-preview" data-with="${maggieTotals?.withVeg || 0}" data-without="${maggieTotals?.withoutVeg || 0}">${money(maggieTotals?.withoutVeg || 0)}</strong></div>` : ''}
+  <div class="field full-width order-note-field"><label>Order note <span>(optional · 60 characters)</span></label><textarea name="orderNote" rows="2" maxlength="60" placeholder="Any extra request for the kitchen?"></textarea></div>`;
 /** Room 612 → floor 6, 1012 → floor 10, 1121 → floor 11. */
 const floorOf = room => Math.floor((parseInt(String(room).replace(/\D/g, ''), 10) || 0) / 100);
 
@@ -616,19 +619,26 @@ const closeModal = () => document.querySelector('.modal-backdrop')?.remove();
 const modalHead = t => `<div class="modal-head"><h2>${t}</h2><button class="close-btn" data-action="close-modal" aria-label="Close">${ico('close')}</button></div>`;
 
 /* ---------------- cart & checkout ---------------- */
+function addressModal(returnTo = '') {
+  state.addressReturn = returnTo;
+  openModal(`${modalHead(returnTo ? 'Where shall we bring it?' : 'Delivery details')}<form id="address-form" class="form-grid">${fields(state.profile)}<div class="field full-width"><button class="primary-btn full" type="submit">${returnTo ? 'Save & continue' : 'Save details'}</button></div></form>`, 'checkout');
+}
 function checkoutModal() {
+  if (!profileComplete(state.profile)) { addressModal('checkout'); return; }   // normally never: onboarding collects this once
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
-  const canPlayNow = state.gameConfig.enabled;
+  const p = state.profile;
   const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Continue to booking confirmation';
   const maggieTotals = state.section === 'maggie' ? { withVeg: subtotal() + 10 * cartCount(), withoutVeg: subtotal() } : null;
-  openModal(`${modalHead('Where shall we bring it?')}<form id="checkout-form" class="form-grid">${fields(state.profile, state.section === 'maggie', maggieTotals, true)}<p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
+  openModal(`${modalHead('Almost there')}<form id="checkout-form" class="form-grid">
+  <div class="deliver-card full-width"><span class="dc-ico">${ico('pin')}</span><div><small>Delivering to</small><b>${esc(p.name)}</b><span>Block ${esc(p.block)} · Room ${esc(p.room)}</span><span>+91 ${esc(p.phone)}</span></div><button type="button" class="link-btn" data-action="change-address">Change</button></div>
+  ${checkoutExtras(state.section === 'maggie', maggieTotals)}<p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
   <div class="field full-width"><button class="primary-btn full" type="submit">${playLabel}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
-  const d = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
-  if (!/^[0-9]{10}$/.test(d.phone || '')) { showToast('Enter a valid 10-digit mobile number'); return null; }
-  if (!/^[0-9]{3,4}$/.test(d.room || '')) { showToast('Enter a valid room number'); return null; }
-  d.maggieVegetables = d.maggieVegetables === '1'; d.orderNote = String(d.orderNote || '').trim().slice(0, 60); d.floor = String(floorOf(d.room)); state.checkout = d; state.profile = d; persist(); return d;
+  const form = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
+  const err = validateDetails(state.profile); if (err) { closeModal(); addressModal('checkout'); showToast(err); return null; }
+  const d = { ...state.profile, maggieVegetables: form.maggieVegetables === '1', orderNote: String(form.orderNote || '').trim().slice(0, 60) };
+  d.floor = String(floorOf(d.room)); state.checkout = d; persist(); return d;
 }
 const checkoutSubtotal = () => subtotal() + (state.section === 'maggie' && state.checkout?.maggieVegetables === true ? 10 * cartCount() : 0);
 const discountNow = () => {
@@ -846,7 +856,10 @@ document.addEventListener('click', async e => {
       }
       break;
     }
-    case 'edit-address': openModal(`${modalHead('Delivery address')}<form id="address-form" class="form-grid">${fields(state.profile)}<div class="field full-width"><button class="primary-btn full" type="submit">Save address</button></div></form>`, 'checkout'); break;
+    case 'edit-address': closeModal(); addressModal(); break;
+    case 'change-address': closeModal(); addressModal('checkout'); break;
+    case 'toggle-pw': { const i = b.closest('.pw-wrap')?.querySelector('input'); if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; } break; }
+    case 'dismiss-apk': try { sessionStorage.setItem('yomato.apk.dismissed', '1'); } catch {} document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = ''; }); break;
     case 'toggle-game': {
       if (PORTAL_ROLE !== 'admin') break;
       const next = { ...state.gameConfig, enabled: !state.gameConfig.enabled };
@@ -910,9 +923,8 @@ document.addEventListener('click', async e => {
     case 'pickup': if (CLOUD) await updateDeliveryStatus(id, 'Out for delivery', b); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
-    case 'signout': if (CLOUD) await cloud.signOut(); else { staffLock(PORTAL); authMsg = ''; authScreen(); } break;
+    case 'signout': if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
     case 'retry-student': location.reload(); break;
-    case 'auth-mode': authMode = authMode === 'signin' ? 'signup' : 'signin'; authMsg = ''; authScreen(); break;
   }
 });
 // A missing/broken photo must never show a different food: fall back to a neutral tile.
@@ -942,9 +954,13 @@ app.addEventListener('change', async e => {
 document.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f).entries());
   if (f.id === 'address-form') {
-    if (!/^[0-9]{10}$/.test(d.phone || '')) { showToast('Enter a valid 10-digit mobile number'); return; }
-    if (!/^[0-9]{3,4}$/.test(d.room || '')) { showToast('Enter a valid room number'); return; }
-    state.profile = { ...state.profile, name: d.name.trim(), phone: d.phone, block: d.block, room: d.room, floor: String(floorOf(d.room)) }; persist(); closeModal(); render(); showToast('Delivery address saved');
+    const err = validateDetails(d); if (err) { showToast(err); return; }
+    const back = state.addressReturn; state.addressReturn = '';
+    saveStudentDetails(d, f.querySelector('button[type=submit]')).then(() => { closeModal(); if (back === 'checkout') checkoutModal(); else { render(); showToast('Delivery details saved'); } });
+  }
+  else if (f.id === 'welcome-form') {
+    const err = validateDetails(d); if (err) { showToast(err); return; }
+    saveStudentDetails(d, f.querySelector('button[type=submit]')).then(() => { if (CLOUD) enterApp(); else startStudentDemo(); });
   }
   else if (f.id === 'checkout-form') { if (readCheckout()) bookingConfirmationModal(); }
   else if (f.id === 'food-form') {
@@ -990,8 +1006,28 @@ document.addEventListener('submit', e => {
   else if (f.id === 'auth-form') { doAuth(d, f.querySelector('button[type=submit]')); }
 });
 
-/* ---------------- cloud: sign-in, startup, live refresh ---------------- */
-let authMode = 'signin', authMsg = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set(), seenDeliveryOrderStates = new Map(), seenDeliveryReviews = new Set(), seenStudentOrderStates = new Map(), startupSplashStartedAt = 0;
+/* ---------------- sign-in: students onboard once, staff use username + password ---------------- */
+let authMsg = '', lastUser = '', lastSig = '', pollTimer = 0, seenDeliveryOrders = new Set(), seenDeliveryOrderStates = new Map(), seenDeliveryReviews = new Set(), seenStudentOrderStates = new Map(), startupSplashStartedAt = 0, quietSignOut = false;
+const STUDENT_KEY = 'yomato.student.v1';
+const readSavedStudent = () => { try { return JSON.parse(localStorage.getItem(STUDENT_KEY) || 'null') || {}; } catch { return {}; } };
+const writeSavedStudent = d => { try { localStorage.setItem(STUDENT_KEY, JSON.stringify({ name: d.name, phone: d.phone, block: d.block, room: d.room })); } catch { /* private mode */ } };
+const profileComplete = p => !!p && String(p.name || '').trim().length >= 2 && /^[0-9]{10}$/.test(p.phone || '') && /^[0-9]{3,4}$/.test(p.room || '') && ['A', 'B'].includes(p.block);
+function validateDetails(d) {
+  if (String(d.name || '').trim().length < 2) return 'Enter your full name';
+  if (!/^[0-9]{10}$/.test(d.phone || '')) return 'Enter a valid 10-digit mobile number';
+  if (!['A', 'B'].includes(d.block)) return 'Choose Block A or B';
+  if (!/^[0-9]{3,4}$/.test(d.room || '')) return 'Enter a valid room number';
+  return '';
+}
+/** Remembers the student's details on this device (and in their account when the database allows it). */
+async function saveStudentDetails(d, btn) {
+  const details = { name: String(d.name).trim().replace(/\s+/g, ' '), phone: d.phone, block: d.block, room: d.room, floor: String(floorOf(d.room)) };
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  writeSavedStudent(details);
+  state.profile = { ...state.profile, ...details };
+  if (CLOUD) { try { await cloud.saveProfile(details); } catch (e) { console.warn('Profile will sync with the next order', e); } } else persist();
+  return details;
+}
 async function requestStudentNotifications() {
   if (PORTAL !== 'student' || !isStandaloneApp || typeof Notification === 'undefined' || Notification.permission !== 'default') return;
   try { await Notification.requestPermission(); } catch {}
@@ -1003,56 +1039,77 @@ function studentStartupSplash() {
   startupSplashStartedAt = performance.now();
   app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="splash-logo">${brand()}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>`;
 }
-function authScreen() {
-  const staff = PORTAL !== 'student', su = !staff && authMode === 'signup';
-  const deliveryTitle = DELIVERY_SCOPE === 'juices' ? 'Fresh Juice / Bakery delivery' : DELIVERY_SCOPE === 'maggie' ? 'Maggie delivery' : 'Snacks delivery';
-  const deliverySub = DELIVERY_SCOPE ? `Staff only. Sign in to manage ${deliveryScopeName()} orders.` : 'Staff only. Enter your email and password.';
-  app.innerHTML = `<div class="auth role-${PORTAL}"><div class="auth-side" aria-hidden="true"><span class="hero-glow"></span><span class="hero-grain"></span><div class="auth-art">${ILLUS.rice}${ILLUS.noodles}${ILLUS.coffee}</div><p>${staff ? 'Run the kitchen,<br><em>smoothly.</em>' : 'Hot meals,<br><em>cold sips.</em>'}</p></div>
-  <div class="auth-card">${brand()}
-    <h1>${su ? 'Create your account' : staff ? (PORTAL_ROLE === 'admin' ? 'Admin sign in' : deliveryTitle) : 'Welcome back'}</h1><p class="auth-sub">${su ? 'A few details so we can bring your meal to the right door.' : staff ? deliverySub : 'Please sign in to reserve today’s meal.'}</p>
-    <form id="auth-form" class="form-grid">
-      ${su ? `<div class="field full-width"><label>Full name</label><input name="name" autocomplete="name" required></div>
-      <div class="field full-width"><label>Mobile number</label><input name="phone" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
-      <div class="field"><label>Block</label><select name="block"><option value="A">Block A</option><option value="B">Block B</option></select></div>
-      <div class="field"><label>Room number</label><input name="room" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="e.g. 1026" required></div>` : ''}
-      <div class="field full-width"><label>${!CLOUD && staff ? `${PORTAL_ROLE === 'admin' ? 'Admin' : 'Delivery'} ID` : 'Email'}</label><input name="email" ${!CLOUD && staff ? '' : 'type="email"'} autocomplete="${!CLOUD && staff ? 'username' : 'email'}" ${!CLOUD && staff ? 'autocapitalize="characters"' : ''} required></div>
-      <div class="field full-width"><label>Password</label><input name="password" type="password" ${!CLOUD && staff ? '' : 'minlength="6" '}autocomplete="${su ? 'new-password' : 'current-password'}" required></div>
-      ${authMsg ? `<p class="auth-msg full-width" role="status">${esc(authMsg)}</p>` : ''}
-      <div class="field full-width"><button class="primary-btn full big" type="submit">${su ? 'Create account' : 'Sign in'}</button></div>
+/* "Get the app" prompt: only on Android phones using a browser, and only when an APK is actually hosted. */
+let apkReady = false;
+const apkVisible = () => apkReady && !isNativeApp && !isStandaloneApp && /Android/i.test(navigator.userAgent) && !(() => { try { return sessionStorage.getItem('yomato.apk.dismissed'); } catch { return false; } })();
+const apkCard = () => apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button></div>` : '';
+const apkSlot = () => `<div class="apk-slot">${apkCard()}</div>`;
+checkApk().then(ok => { apkReady = ok; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
+
+function welcomeScreen() {
+  const p = state.profile || {};
+  app.innerHTML = `<div class="auth role-student welcome"><div class="auth-side" aria-hidden="true"><span class="hero-glow"></span><span class="hero-grain"></span><div class="auth-art">${ILLUS.rice}${ILLUS.noodles}${ILLUS.coffee}</div><p>Hot meals,<br><em>cold sips.</em></p></div>
+  <div class="auth-card">${brand()}${apkSlot()}
+    <h1>Welcome to Yomato</h1><p class="auth-sub">Tell us where to deliver once — we’ll remember it. You can change it any time from the top right.</p>
+    <form id="welcome-form" class="form-grid" autocomplete="on">
+      <div class="field full-width"><label for="w-name">Full name</label><input id="w-name" name="name" value="${esc(p.name)}" autocomplete="name" placeholder="Your name" required></div>
+      <div class="field full-width"><label for="w-phone">Mobile number</label><input id="w-phone" name="phone" value="${esc(p.phone)}" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" autocomplete="tel" required></div>
+      <div class="field full-width"><label>Block</label><div class="seg" role="radiogroup" aria-label="Block"><label><input type="radio" name="block" value="A" ${p.block !== 'B' ? 'checked' : ''}><span>Block A</span></label><label><input type="radio" name="block" value="B" ${p.block === 'B' ? 'checked' : ''}><span>Block B</span></label></div></div>
+      <div class="field full-width"><label for="w-room">Room number</label><input id="w-room" name="room" value="${esc(p.room)}" inputmode="numeric" pattern="[0-9]{3,4}" maxlength="4" placeholder="e.g. 1026" required></div>
+      <p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
+      <div class="field full-width"><button class="primary-btn full big" type="submit">Start ordering ${ico('chevron')}</button></div>
     </form>
-    ${staff ? '' : `<p class="auth-switch">${su ? 'Already have an account?' : 'New here?'} <button class="link-btn" data-action="auth-mode">${su ? 'Sign in' : 'Create an account'}</button></p>`}</div></div>`;
+    <p class="auth-switch">Hostel staff? <a class="link-btn" href="./?staff">Staff sign in</a></p></div></div>`;
+}
+/** Staff door: one page for admins and delivery partners. The account's role decides what opens. */
+function authScreen() {
+  app.innerHTML = `<div class="auth role-staff"><div class="auth-side" aria-hidden="true"><span class="hero-glow"></span><span class="hero-grain"></span><div class="auth-art">${ILLUS.rice}${ILLUS.noodles}${ILLUS.coffee}</div><p>Run the kitchen,<br><em>smoothly.</em></p></div>
+  <div class="auth-card">${brand()}
+    <h1>Staff sign in</h1><p class="auth-sub">Admins and delivery partners: sign in with your username and password.</p>
+    <form id="auth-form" class="form-grid" autocomplete="on">
+      <div class="field full-width"><label for="s-user">Username</label><input id="s-user" name="username" value="${esc(lastUser)}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. admin or delivery1" required></div>
+      <div class="field full-width"><label for="s-pass">Password</label><div class="pw-wrap"><input id="s-pass" name="password" type="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-action="toggle-pw" aria-label="Show or hide password">Show</button></div></div>
+      ${authMsg ? `<p class="auth-msg full-width" role="alert">${esc(authMsg)}</p>` : ''}
+      <div class="field full-width"><button class="primary-btn full big" type="submit">Sign in</button></div>
+    </form>
+    <p class="auth-switch">Ordering food? <a class="link-btn" href="./">Open the student app</a></p></div></div>`;
+  if (lastUser) document.querySelector('#s-pass')?.focus();
 }
 async function doAuth(d, btn) {
-  btn.disabled = true; authMsg = '';
+  btn.disabled = true; btn.textContent = 'Signing in…'; authMsg = '';
   try {
-    if (authMode === 'signup' && PORTAL === 'student') {
-      const signedIn = await cloud.signUp({ email: d.email.trim(), password: d.password, name: d.name.trim(), phone: d.phone, block: d.block, room: d.room });
-      if (!signedIn) { authMode = 'signin'; authMsg = 'Account created. Check your email to confirm it, then sign in.'; authScreen(); return; }
-    } else if (!CLOUD) { staffLogin(PORTAL, d.email, d.password); render(); return; }
-    else await cloud.signIn(d.email.trim(), d.password);
+    const username = String(d.username || '').trim(); lastUser = username;
+    if (!username || !d.password) throw new Error('Enter your username and password.');
+    if (!CLOUD) { const r = staffLogin(username, d.password); setPortal(r.role, r.scope); pruneCarts(); render(); return; }
+    await cloud.signIn(staffEmail(username), d.password);
     await enterApp();
-  } catch (e) { authMsg = e.message; authScreen(); }
+  } catch (e) { authMsg = /invalid login|invalid credentials/i.test(e.message) ? 'Wrong username or password. Please try again.' : e.message; authScreen(); }
 }
 async function enterApp() {
-  const p = await cloud.loadProfile(); if (!p) { authScreen(); return; }
-  const wrongDeliveryScope = PORTAL_ROLE === 'delivery' && DELIVERY_SCOPE && (p.deliveryScope || 'food') !== DELIVERY_SCOPE;
-  if (p.role !== PORTAL_ROLE || (PORTAL_ROLE !== 'student' && !['both', BUSINESS].includes(p.business || 'food')) || wrongDeliveryScope) {   // wrong door: keep staff access limited to its assigned service
-    // Never let a session from another staff portal fall through to a generic
-    // delivery route. End that session and require the credentials belonging
-    // to the URL that was opened.
-    if (wrongDeliveryScope || p.role !== PORTAL_ROLE) {
-      await cloud.signOut();
-      authMsg = wrongDeliveryScope ? `Sign in with the ${deliveryScopeName()} delivery account.` : `This account cannot access the ${PORTAL} portal.`;
-      authScreen();
+  let p = await cloud.loadProfile();
+  if (!p) { if (MODE === 'staff') authScreen(); else studentStartupError('We could not load your profile. Please try again.'); return; }
+  if (MODE === 'staff') {
+    // Role-based access: the account (not the page) decides which console opens.
+    if (!STAFF_ROLES.includes(p.role) || !['both', BUSINESS].includes(p.business || 'food')) {
+      await cloud.signOut(); authMsg = 'This account does not have staff access.'; authScreen(); return;
     }
-    return;
+    setPortal(p.role, p.deliveryScope);
+  } else {
+    if (p.role !== 'student') {   // a staff session must never open the student app
+      quietSignOut = true; try { await sb.auth.signOut({ scope: 'local' }); await cloud.signInGuest(); } finally { quietSignOut = false; }
+      p = await cloud.loadProfile();
+      if (!p) { studentStartupError('We could not load your profile. Please try again.'); return; }
+    }
+    const saved = readSavedStudent();
+    if (!profileComplete(p) && profileComplete(saved)) { p = { ...p, ...saved, floor: String(floorOf(saved.room)) }; cloud.saveProfile(saved).catch(() => {}); }
+    if (!profileComplete(p)) { state.profile = { ...state.profile, name: p.name || '', phone: p.phone || '', block: p.block || 'A', room: p.room || '', floor: p.floor || '1' }; welcomeScreen(); return; }
+    setPortal('student');
   }
   state.profile = { name: p.name, phone: p.phone, block: p.block || 'A', floor: p.floor, room: p.room, email: p.email, deliveryScope: p.deliveryScope };
   state.gamePlayed = p.gamePlayed;
-  state.business = BUSINESS; state.role = PORTAL_ROLE; state.page = HOME[PORTAL];
   lastSig = await cloud.refreshData();
   if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
-  const splashRemaining = Math.max(0, 3500 - (performance.now() - startupSplashStartedAt));
+  const splashRemaining = PORTAL === 'student' ? Math.max(0, 1200 - (performance.now() - startupSplashStartedAt)) : 0;
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
   if (state.role === 'delivery') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
   if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); }
@@ -1088,18 +1145,42 @@ async function poll() {
     if (!busy) { lastSig = sig; render(); }   // if the person is mid-edit, redraw on the next poll instead
   } catch { /* offline: try again next time */ }
 }
+function startStudentDemo() {
+  pruneCarts(); setPortal('student');
+  if (!profileComplete(state.profile)) { welcomeScreen(); return; }
+  state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; render();
+}
+if (MODE === 'staff') document.title = 'Yomato · Staff';
 if (CLOUD) {
-  studentStartupSplash();
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') { clearInterval(pollTimer); state.cart = {}; authMode = 'signin'; authMsg = ''; if (PORTAL === 'student') location.reload(); else authScreen(); } });
+  if (MODE === 'student') studentStartupSplash();
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !quietSignOut) { clearInterval(pollTimer); state.cart = {}; authMsg = ''; if (MODE === 'student') location.reload(); else authScreen(); } });
   (async () => {
     let s = await cloud.getSession();
-    if (PORTAL === 'student') { if (!s) await cloud.signInGuest(); return enterApp(); }   // students: no login screen
-    if (s?.user?.is_anonymous) { await sb.auth.signOut({ scope: 'local' }); s = null; }  // a student's guest session must not block the staff sign-in
+    if (MODE === 'student') { if (!s) await cloud.signInGuest(); return enterApp(); }   // students: silent session, then a one-time details screen
+    if (s?.user?.is_anonymous) { quietSignOut = true; try { await sb.auth.signOut({ scope: 'local' }); } finally { quietSignOut = false; } s = null; }  // a student's guest session must not block staff sign-in
     return s ? enterApp() : authScreen();
-  })().catch(e => { if (PORTAL === 'student') { console.error('Student startup failed', e); studentStartupError(`Could not start the dashboard: ${e?.message || 'connection error'}`); } else { authMsg = 'Could not reach the server. Check your connection and refresh.'; authScreen(); } });
-} else if (PORTAL !== 'student' && !staffUnlocked(PORTAL)) authScreen();
-else { pruneCarts(); if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; } render(); }
+  })().catch(e => { if (MODE === 'student') { console.error('Student startup failed', e); studentStartupError(`Could not start the dashboard: ${e?.message || 'connection error'}`); } else { authMsg = 'Could not reach the server. Check your connection and refresh.'; authScreen(); } });
+} else if (MODE === 'staff') {
+  const r = staffRoleFromSession();
+  if (r) { setPortal(r.role, r.scope); pruneCarts(); render(); } else authScreen();
+} else startStudentDemo();
 const netBanner = () => { document.querySelector('.net-banner')?.remove(); if (!navigator.onLine) document.body.insertAdjacentHTML('beforeend', '<div class="net-banner" role="status">You’re offline — showing the last saved menu</div>'); };
 window.addEventListener('online', () => { netBanner(); if (CLOUD) poll(); }); window.addEventListener('offline', netBanner);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; render(); });
-if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if (import.meta.env.PROD && !isNativeApp && 'serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+
+/* Android hardware back: close a sheet, else step back to the home tab, else leave the app. */
+function handleBack() {
+  if (document.querySelector('.modal-backdrop')) { closeModal(); return true; }
+  if (document.querySelector('.game-screen')) return true;               // never drop a game mid-shot
+  if (MODE === 'staff' && document.querySelector('.auth')) { location.href = './'; return true; }
+  if (document.querySelector('.auth,.startup-splash')) return false;
+  const home = PORTAL === 'student' ? firstStudentPage() : HOME[PORTAL];
+  if (state.page !== home) {
+    const tab = document.querySelector(`[data-action="nav"][data-page="${home}"]`);
+    if (tab) tab.click(); else { state.page = home; render(); }
+    return true;
+  }
+  return false;
+}
+initNative(handleBack);

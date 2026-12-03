@@ -367,3 +367,37 @@ h1,h2,h3,h4{margin:0}
 .order-card .reorder-btn,.order-card .rate-food-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:calc(50% - 5px);min-width:0;padding-inline:10px;margin:10px 0 0;vertical-align:top;font-size:14px}
 .order-card .reorder-btn:only-of-type,.order-card .rate-food-btn:only-of-type{width:100%}
 .order-card .reorder-btn+.rate-food-btn{margin-left:10px}
+
+/* ---------- onboarding, staff sign-in, app download, native polish ---------- */
+.auth-card .brand{justify-self:start}
+.auth-switch a.link-btn,.page-foot a{color:var(--accent-text);font-weight:700;text-decoration:none}
+.auth-switch{margin:10px 0 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:16px;background:var(--card);border:1.5px solid var(--line2)}
+.seg label{position:relative;display:block;margin:0}
+.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;height:42px;border-radius:11px;font-weight:700;font-size:14.5px;color:var(--muted);transition:background .18s,color .18s,box-shadow .18s}
+.seg input:checked+span{background:var(--brand);color:#fff;box-shadow:0 6px 14px -6px rgba(238,74,47,.7)}
+.seg input:focus-visible+span{outline:3px solid var(--brand-soft);outline-offset:1px}
+.pw-wrap{position:relative;display:block}.pw-wrap input{padding-right:70px}
+.pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:36px;padding:0 12px;border:0;border-radius:10px;background:var(--brand-soft);color:var(--brand-d);font-weight:800;font-size:12.5px}
+.auth-card .primary-btn.big{display:flex;align-items:center;justify-content:center;gap:8px}.auth-card .primary-btn .ico{width:18px;height:18px}
+.deliver-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;background:var(--brand-soft);border:1px solid rgba(238,74,47,.18)}
+.deliver-card .dc-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--brand);color:#fff}.deliver-card .dc-ico .ico{width:19px;height:19px}
+.deliver-card div{display:grid;gap:1px;min-width:0}.deliver-card small{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.deliver-card b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.deliver-card span:not(.dc-ico){font-size:13px;color:var(--muted);font-weight:600}
+.deliver-card .link-btn{align-self:center;padding:8px 10px;border-radius:10px;background:#fff}
+.apk-slot:empty{display:none}.apk-slot{margin:0 0 12px}
+.apk-card{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 40px 12px 12px;border-radius:18px;background:linear-gradient(135deg,#2a1b14,#5a2a1b);color:#fff6ec;box-shadow:0 14px 30px -18px rgba(42,27,20,.9)}
+.apk-ico{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.14)}.apk-ico .ico{width:21px;height:21px}
+.apk-copy{display:grid;gap:1px;min-width:0}.apk-copy b{font-size:14.5px}.apk-copy small{font-size:12px;opacity:.75;line-height:1.3}
+.apk-btn{padding:10px 14px;font-size:13px;white-space:nowrap;text-decoration:none;border-radius:12px;min-height:0}
+.apk-x{position:absolute;top:4px;right:4px;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:rgba(255,246,236,.7);font-size:20px;line-height:1}
+.welcome .apk-slot{margin:0 0 6px}
+.page-foot{margin:26px 0 6px;text-align:center;font-size:12.5px;color:var(--muted)}
+.role-staff.auth .portal-pill{justify-self:start}
+html,body{overscroll-behavior:none}
+body{-webkit-touch-callout:none;touch-action:manipulation}
+input,textarea,select{-webkit-touch-callout:default;user-select:text}
+button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
+@media (max-width:420px){.apk-card{grid-template-columns:auto 1fr}.apk-btn{grid-column:1/-1;justify-self:stretch;text-align:center}}
+.welcome .apk-slot{margin:16px 0 4px}

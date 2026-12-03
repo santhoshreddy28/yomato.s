@@ -2,5 +2,10 @@
   "appId": "in.yomato.app",
   "appName": "Yomato",
   "webDir": "dist",
-  "bundledWebRuntime": false
+  "backgroundColor": "#FDF3E7",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "backgroundColor": "#FDF3E7" },
+  "plugins": {
+    "StatusBar": { "style": "DARK", "backgroundColor": "#2A1B14", "overlaysWebView": false }
+  }
 }
