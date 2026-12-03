@@ -50,6 +50,7 @@ jobs:
       - name: Build web app and sync into the Android project
         run: |
           npm run build
+          rm -rf dist/downloads   # never package the hosted APK inside the APK itself
           npx cap sync android
 
       - name: Restore signing key (optional)
