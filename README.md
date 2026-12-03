@@ -5,7 +5,7 @@ One codebase, one Supabase database, three ways in:
 | Who | How they get in |
 |---|---|
 | **Students** | Open the site (or the Android app). First launch asks name, mobile, block and room **once**; after that nothing is asked again. The address can be changed any time from the **top-right "Deliver to" chip**. |
-| **Admin / Delivery** | Open `/?staff` (also `/staff`, and the old `/A1121`, `/1121`, `/delivery1` links redirect there). Sign in with **username + password**. The account's role decides what opens: `admin` → admin console, `delivery` → delivery console (limited to the account's delivery scope). |
+| **Admin / Delivery** | Tap **Staff sign in** at the bottom of the student app (opens `/?staff`). The old `/A1121`, `/1121`, `/delivery1` pages are gone. Sign in with **username + password**. The account's role decides what opens: `admin` → admin console, `delivery` → delivery console (limited to the account's delivery scope). |
 | **Android** | One APK (the same student app). Android phones browsing the site see a **Download APK** button once the APK is hosted. |
 
 ## 1. Supabase (same database as before)
@@ -37,7 +37,7 @@ The Android SDK is not available everywhere, so the repo builds the APK for you 
 2. **Actions → "Build Android APK" → Run workflow** (leave "Commit the APK" ticked). After ~5 minutes the APK is
    attached to the run **and** committed to `public/downloads/yomato.apk`.
 3. Vercel redeploys automatically; from then on Android users on Chrome see **Download APK** on the welcome screen and at the top of the menu.
-   (The button only appears when the file really exists, so it never leads to a 404.)
+   (Until the APK is hosted the button shows a friendly "being prepared" message instead of a broken download.)
 
 **Keep updates installable (recommended, one-time):** create a signing key and store it as secrets so every build uses the same key:
 

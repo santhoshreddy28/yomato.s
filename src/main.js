@@ -21,11 +21,10 @@ const showMobileUtilityButtons = isMobileDevice && !isStandaloneApp;
 // page clock so changing sections never makes the rolling line jump to start.
 const tickerStyle = seconds => `style="--ticker-delay:-${((performance.now() / 1000) % seconds).toFixed(3)}s"`;
 /* One app, two doors. Students never see a login (they onboard once with their room);
-   staff open /?staff (or /staff) and sign in with a username + password. Their account role
+   staff use the "Staff sign in" link (/?staff) and sign in with a username + password. Their account role
    (admin | delivery) decides which console opens — see enterApp(). */
 const STAFF_ROLES = ['admin', 'delivery'];
-const LEGACY_STAFF_PATH = /\/(?:A1121|1121|delivery1)(?:\/|$)/i.test(location.pathname);
-const MODE = (new URLSearchParams(location.search).has('staff') || /\/staff(?:\/|$)/i.test(location.pathname) || LEGACY_STAFF_PATH) ? 'staff' : 'student';
+const MODE = new URLSearchParams(location.search).has('staff') ? 'staff' : 'student';
 let PORTAL = 'student', PORTAL_ROLE = 'student', DELIVERY_SCOPE = null;
 // Do not render the student's default Food page while the saved section order
 // is still being hydrated. The old default was visible for a moment, then the
@@ -859,6 +858,7 @@ document.addEventListener('click', async e => {
     case 'edit-address': closeModal(); addressModal(); break;
     case 'change-address': closeModal(); addressModal('checkout'); break;
     case 'toggle-pw': { const i = b.closest('.pw-wrap')?.querySelector('input'); if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; } break; }
+    case 'get-apk': if (!apkReady) { e.preventDefault(); showToast('The Android app is being prepared — please try again shortly.'); } break;
     case 'dismiss-apk': try { sessionStorage.setItem('yomato.apk.dismissed', '1'); } catch {} document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = ''; }); break;
     case 'toggle-game': {
       if (PORTAL_ROLE !== 'admin') break;
@@ -1041,8 +1041,8 @@ function studentStartupSplash() {
 }
 /* "Get the app" prompt: only on Android phones using a browser, and only when an APK is actually hosted. */
 let apkReady = false;
-const apkVisible = () => apkReady && !isNativeApp && !isStandaloneApp && /Android/i.test(navigator.userAgent) && !(() => { try { return sessionStorage.getItem('yomato.apk.dismissed'); } catch { return false; } })();
-const apkCard = () => apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button></div>` : '';
+const apkVisible = () => !isNativeApp && !isStandaloneApp && /Android/i.test(navigator.userAgent) && !(() => { try { return sessionStorage.getItem('yomato.apk.dismissed'); } catch { return false; } })();
+const apkCard = () => apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button></div>` : '';
 const apkSlot = () => `<div class="apk-slot">${apkCard()}</div>`;
 checkApk().then(ok => { apkReady = ok; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
 
