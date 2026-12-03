@@ -1,6 +1,6 @@
 // Shared-backend layer (Supabase). Every function throws Error(message) on failure; the UI shows the message.
 import { sb } from './supabase.js';
-import { state, findMenuItem } from './store.js';
+import { state, findMenuItem, pruneCarts } from './store.js';
 import { SHIFTS, setShifts, setServerClock } from './shifts.js';
 
 const fail = r => { if (r.error) throw new Error(r.error.message || 'Something went wrong'); return r.data; };
@@ -45,7 +45,13 @@ const juiceArtwork = name => {
   if (n.includes('cold coffee')) return 'generated/cold-coffee.jpg';
   return null;
 };
-const mapItem = m => ({ id: m.id, name: m.name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section: m.section || (m.business === 'drinks' ? 'juices' : 'rice') });
+const mapItem = m => {
+  const section = m.section || (m.business === 'drinks' ? 'juices' : 'rice');
+  // Keep the public Snacks label consistent while preserving the database
+  // item id and section key used by ordering and stock updates.
+  const name = section === 'rice' && /^pudina\s+rice$/i.test(String(m.name || '')) ? 'Puffed Rice' : m.name;
+  return { id: m.id, name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section };
+};
 const mapOrder = (o, otps = {}, reviews = {}) => {
   const business = 'food';
   return {
@@ -53,6 +59,7 @@ const mapOrder = (o, otps = {}, reviews = {}) => {
   deliveryOtp: otps[o.id],
   shift: o.shift ? { id: o.shift, label: 'Shift ' + o.shift, delivery: SHIFTS.find(s => s.id === o.shift)?.del || '' } : null,
   customer: { name: o.customer_name, phone: o.phone, block: o.block, floor: String(o.floor), room: o.room },
+  note: o.order_note || o.note || '',
   items: (o.order_items || []).map(i => ({ id: i.menu_item_id, name: i.item_name, qty: i.quantity, price: Number(i.unit_price) })),
   subtotal: Number(o.subtotal), discount: Number(o.discount), total: Number(o.total), status: o.status, agent: o.agent, review: reviews[o.id] || null,
 };
@@ -81,6 +88,7 @@ export async function refreshData() {
   // Drinks are delivered through the same student menu, even though older rows
   // use business='drinks'. Normalize both businesses into the food storefront.
   state.menu = menuItems.filter(item => item.business === 'food' || item.business === 'drinks').map(item => ({ ...item, business: 'food', section: item.section === 'bakery' ? 'juices' : item.section }));
+  pruneCarts();
   const sectionConfig = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   if (sectionConfig.length) {
     const fallback = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
@@ -116,7 +124,7 @@ export const submitGame = (id, { shots, playMs, shotData }) => sb.rpc('submit_ga
 export async function placeOrder({ key, items, customer, challengeId }) {
   return fail(await sb.rpc('place_order', {
     p_key: key, p_items: items.map(({ id, qty }) => ({ id, qty })),
-    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, business: state.business || 'food', section: state.section || 'rice', maggie_vegetables: customer.maggie_vegetables !== false }, p_challenge: challengeId || '00000000-0000-0000-0000-000000000000',
+    p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room, note: customer.orderNote || '', business: state.business || 'food', section: state.section || 'rice', maggie_vegetables: customer.maggie_vegetables !== false }, p_challenge: challengeId || '00000000-0000-0000-0000-000000000000',
   }));
 }
 
@@ -144,22 +152,25 @@ export async function saveMenuItem(id, { name, desc, price, stock, section }, ph
   const patch = { name, description: desc, price, stock, daily_stock_limit: stock, section };
   const old = findMenuItem(id)?.image;
   if (photo !== undefined) { patch.image = photo ? await uploadPhoto(photo) : null; }
-  fail(await sb.from('menu_items').update(patch).eq('id', id).eq('business', state.business || 'food'));
+  // Menu items are stored in the unified food catalogue. Older staff profiles
+  // may still carry business='drinks', which otherwise makes delivery edits
+  // silently miss the row or fail the RLS policy.
+  fail(await sb.from('menu_items').update(patch).eq('id', id).eq('business', 'food'));
   if (photo !== undefined) dropPhoto(old);
 }
 export async function addMenuItem({ name, desc, price, stock, section }, photo) {
   const image = photo ? await uploadPhoto(photo) : null;
-  fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: state.business || 'food', section }));
+  fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: 'food', section }));
 }
 export async function deleteMenuItem(id) {
   const old = state.menu.find(x => x.id === id)?.image;
-  fail(await sb.from('menu_items').delete().eq('id', id).eq('business', state.business || 'food')); dropPhoto(old);
+  fail(await sb.from('menu_items').delete().eq('id', id).eq('business', 'food')); dropPhoto(old);
 }
 export async function setTodayMeal(id) { fail(await sb.rpc('set_today_meal', { p_id: id })); }
 export async function setSectionItemAvailable(id, available) { fail(await sb.rpc('set_section_item_available', { p_id: id, p_available: available })); }
 export async function patchItem(id, patch) {
   const update = Object.hasOwn(patch, 'stock') ? { ...patch, daily_stock_limit: patch.stock } : patch;
-  fail(await sb.from('menu_items').update(update).eq('id', id).eq('business', state.business || 'food'));
+  fail(await sb.from('menu_items').update(update).eq('id', id).eq('business', 'food'));
 }
 export async function saveShifts(list) {
   const x = list[0];

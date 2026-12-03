@@ -8,7 +8,7 @@ export const AGENTS = ['Unassigned', 'Delivery 1', 'Delivery 2', 'Delivery 3'];
 const CHALLENGE_TTL = 3 * 60 * 1000;
 
 export const seedMenu = [
-  { id: 'pudina', name: 'Pudina Rice', desc: 'Fresh mint, herbs and aromatic rice', price: 70, image: 'pudina-rice.jpg', section: 'rice' },
+  { id: 'pudina', name: 'Puffed Rice', desc: 'Spiced puffed rice with fresh herbs and savoury crunch', price: 70, image: 'pudina-rice.jpg', section: 'rice' },
   { id: 'tomato', name: 'Tomato Rice', desc: 'Tangy tomato masala with rice', price: 70, image: 'tomato-rice.jpg' },
   { id: 'jeera', name: 'Jeera Rice', desc: 'Cumin, ghee and fragrant basmati', price: 70, image: 'jeera-rice.jpg' },
   { id: 'aloo', name: 'Aloo Rice', desc: 'Spiced potato tossed with rice', price: 70, image: 'aloo-rice.jpg' },
@@ -68,7 +68,7 @@ export const state = {
   set gamePlayed(value) { this.gamePlayedBySection[this.section] = !!value; },
   gameCycleKey: initialGameCycleKey,
   gameConfig: saved.gameConfig ? { ...saved.gameConfig, minDiscount: savedGameMin, maxDiscount: savedGameMax } : { enabled: true, minDiscount: 4, maxDiscount: 9, targetSpeed: 2.4 },
-  portalNotice: saved.portalNotice || { enabled: false, text: 'Some parts of the website are being updated — you can still order your food and get it delivered to your room.' },
+  portalNotice: saved.portalNotice || { enabled: false, text: 'Some parts of the website are being updated — you can still order your snacks and get them delivered to your room.' },
   pendingGameRewards: saved.pendingGameRewards || {},
   get pendingGameReward() { return this.pendingGameRewards[this.section] || null; },
   set pendingGameReward(value) { if (value) this.pendingGameRewards[this.section] = value; else delete this.pendingGameRewards[this.section]; },
@@ -100,6 +100,26 @@ export const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.
 
 export function maxQty(item) { return item.stock == null ? 99 : Math.max(0, item.stock); }
 export function isAvailable(item) { return item.available && (item.stock == null || item.stock > 0); }
+// Remove yesterday's selections (deleted, unavailable, or sold-out items) as
+// soon as the current menu is known. This prevents a stale basket from
+// repeatedly blocking checkout on the next day.
+export function pruneCarts() {
+  let changed = false;
+  for (const [section, cart] of Object.entries(state.carts || {})) {
+    const next = {};
+    for (const [id, rawQty] of Object.entries(cart || {})) {
+      const item = findMenuItem(id), qty = Math.floor(Number(rawQty) || 0);
+      if (!item || !isAvailable(item) || qty <= 0) { changed = true; continue; }
+      const capped = Math.min(qty, maxQty(item));
+      if (capped !== qty) changed = true;
+      if (capped > 0) next[id] = capped;
+    }
+    if (JSON.stringify(next) !== JSON.stringify(cart || {})) changed = true;
+    state.carts[section] = next;
+  }
+  if (changed) persist();
+  return changed;
+}
 
 // ---- Game challenge ledger (trusted side) -------------------------------------------------------------
 export function issueChallenge() {
@@ -136,8 +156,7 @@ export function placeOrder({ key, customer, challengeId }) {
   if (existing) return { ok: true, order: existing, duplicate: true };
   const entries = cartEntries();
   if (!entries.length) return { ok: false, error: 'Your cart is empty' };
-  const shift = state.section === 'rice' ? bookingShift() : { id: null, label: 'Direct booking', del: '' };
-  if (!shift) return { ok: false, error: 'Booking is closed right now' };
+  const shift = { id: null, label: 'Direct booking', del: '' };   // snacks no longer use a reservation window
   for (const { item, qty } of entries) {
     if (!item.available) return { ok: false, error: `${item.name} is no longer available` };
     if (item.stock != null && qty > item.stock) return { ok: false, error: `Only ${item.stock} left of ${item.name}` };
@@ -148,7 +167,7 @@ export function placeOrder({ key, customer, challengeId }) {
   const order = {
     id: 'AN-' + String(Date.now()).slice(-6), key, business: state.business || 'food', section: state.section || 'rice', shift: { id: shift.id, label: shift.label, delivery: shift.del }, createdAt: Date.now(), customer, gameChallengeId: challengeId || null,
     items: entries.map(({ item, qty }) => ({ id: item.id, name: item.name, qty, price: item.section === 'maggie' && customer.maggieVegetables === true ? item.price + 10 : item.price })),
-    subtotal: sub, discount, total: Math.max(0, sub - discount), status: 'Placed', agent: 'Unassigned',
+    note: String(customer.orderNote || '').slice(0, 60), subtotal: sub, discount, total: Math.max(0, sub - discount), status: 'Placed', agent: 'Unassigned',
   };
   for (const { item, qty } of entries) if (item.stock != null) item.stock -= qty;
   state.orders.unshift(order);
