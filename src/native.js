@@ -40,7 +40,12 @@ export async function checkUpdate() {
     return latest.versionCode > installed ? latest : null;
   } catch { return null; }
 }
-export async function openUpdate() {
-  try { const { App } = await import('@capacitor/app'); await App.openUrl({ url: UPDATE_APK_URL }); }
-  catch { window.open(UPDATE_APK_URL, '_system'); }
+/** Downloads inside the app and opens Android's installer. onProgress(percent). Resolves with a status string. */
+export async function installUpdate(onProgress) {
+  const Updater = window.Capacitor.registerPlugin('ApkUpdater');
+  const handle = await Updater.addListener('progress', e => onProgress?.(e.percent));
+  try {
+    const r = await Updater.downloadAndInstall({ url: UPDATE_APK_URL });
+    return r.needsPermission ? 'permission' : 'installing';
+  } finally { handle.remove(); }
 }
