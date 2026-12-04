@@ -39,13 +39,7 @@ The Android SDK is not available everywhere, so the repo builds the APK for you 
 3. Vercel redeploys automatically; from then on Android users on Chrome see **Download APK** on the welcome screen and at the top of the menu.
    (Until the APK is hosted the button shows a friendly "being prepared" message instead of a broken download.)
 
-**Keep updates installable (recommended, one-time):** create a signing key and store it as secrets so every build uses the same key:
-
-```bash
-keytool -genkeypair -v -keystore yomato.jks -alias yomato -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 yomato.jks        # paste into secret ANDROID_KEYSTORE_BASE64
-```
-Also add `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`yomato`), `ANDROID_KEY_PASSWORD`. Keep `yomato.jks` safe and never commit it.
+**Updates install over the old app:** every build is signed with the same permanent key (`android/yomato-release.jks`), so a new APK installs on top of the previous one. (Builds made before this change used throwaway keys: uninstall those once, then install the new APK.) Because this repo is public, you can later switch to a private key stored in GitHub secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`); the workflow uses them automatically. Switching keys means one more uninstall.
 
 Local build (needs Android Studio / SDK 34+ and JDK 21): `npm run apk` → `android/app/build/outputs/apk/debug/`.
 

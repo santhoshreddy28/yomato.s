@@ -18,19 +18,17 @@ android {
     }
     signingConfigs {
         release {
-            // Set by the CI workflow from repository secrets. Without them the APK is signed with the
-            // Android debug key, which still installs fine (but updates need the same key each time).
-            if (System.getenv("KEYSTORE_PATH")) {
-                storeFile file(System.getenv("KEYSTORE_PATH"))
-                storePassword System.getenv("KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KEY_ALIAS")
-                keyPassword System.getenv("KEY_PASSWORD")
-            }
+            // One permanent key for every build, so each new APK installs OVER the previous one.
+            // Override with the KEYSTORE_* environment variables (CI secrets) to use your own private key.
+            storeFile System.getenv("KEYSTORE_PATH") ? file(System.getenv("KEYSTORE_PATH")) : file("${rootDir}/yomato-release.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: "yomato-release-2026"
+            keyAlias System.getenv("KEY_ALIAS") ?: "yomato"
+            keyPassword System.getenv("KEY_PASSWORD") ?: "yomato-release-2026"
         }
     }
     buildTypes {
         release {
-            signingConfig System.getenv("KEYSTORE_PATH") ? signingConfigs.release : signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
