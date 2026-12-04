@@ -401,3 +401,5 @@ input,textarea,select{-webkit-touch-callout:default;user-select:text}
 button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 @media (max-width:420px){.apk-card{grid-template-columns:auto 1fr}.apk-btn{grid-column:1/-1;justify-self:stretch;text-align:center}}
 .welcome .apk-slot{margin:16px 0 4px}
+.danger-btn{margin-top:10px;color:#c0341d!important;border-color:rgba(192,52,29,.35)!important;background:transparent!important;font-weight:700}
+.danger-btn:hover{background:rgba(192,52,29,.08)!important}

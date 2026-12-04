@@ -427,8 +427,9 @@ function adminOrders() {
     <ul class="lines">${o.items.map(i => `<li><span class="qty-badge">${i.qty}×</span><span>${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></li>`).join('')}</ul>
     ${o.note ? `<div class="order-note"><span>Order note</span>${esc(o.note)}</div>` : ''}
     <div class="ticket-total"><span>${o.discount ? `Discount −${money(o.discount)}` : 'Total'}</span><strong>${money(o.total)}</strong></div>
-    <div class="ticket-ctl"><label>Status<select class="select-small" data-order-status="${o.id}" ${['Cancelled', 'Delivered'].includes(o.status) ? 'disabled' : ''}>${STATUSES.filter(s => s !== 'Delivered' || o.status === 'Delivered').map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-    <label>Agent<select class="select-small" data-agent="${o.id}">${AGENTS.map(a => `<option ${o.agent === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div></article>`).join('')}</div>` : empty('No orders to show.')}`;
+    <div class="ticket-ctl"><label>Status<select class="select-small" data-order-status="${o.id}">${STATUSES.map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <label>Agent<select class="select-small" data-agent="${o.id}">${AGENTS.map(a => `<option ${o.agent === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
+    ${o.status === 'Cancelled' ? '' : `<button class="secondary-btn danger-btn full" data-action="staff-cancel" data-id="${o.id}">Cancel order</button>`}</article>`).join('')}</div>` : empty('No orders to show.')}`;
 }
 function adminMenu() {
   const items = activeMenu(), itemLabel = sectionName(state.section).toLowerCase() + ' item';
@@ -507,7 +508,7 @@ function deliveryCard(o, compact = false) {
   <ul class="lines">${o.items.map(i => `<li><span class="qty-badge">${i.qty}×</span><span>${esc(i.name)}</span></li>`).join('')}</ul>
   ${o.note ? `<div class="order-note"><span>Order note</span>${esc(o.note)}</div>` : ''}
   <div class="d-meta"><span>${ico('user')}${esc(o.customer.name)} · ${esc(o.id)}</span><b>${money(o.total)}</b></div>
-  ${go ? `<a class="call-link" href="tel:${esc(o.customer.phone)}">${ico('phone')} Call ${esc(o.customer.phone)}</a>` : ''}${action}</article>`;
+  ${go ? `<a class="call-link" href="tel:${esc(o.customer.phone)}">${ico('phone')} Call ${esc(o.customer.phone)}</a>` : ''}${action}${['Delivered', 'Cancelled'].includes(o.status) ? '' : `<button class="secondary-btn danger-btn full" data-action="staff-cancel" data-id="${o.id}">Cancel order</button>`}</article>`;
 }
 const deliveryScopeName = () => DELIVERY_SCOPE === 'juices' ? 'Fresh juice / Bakery + Maggie' : 'Snacks';
 const deliveryScopedOrders = () => activeOrders().filter(o => deliveryManagedSections().includes(o.section || 'rice'));
@@ -930,6 +931,8 @@ document.addEventListener('click', async e => {
     case 'delivery-status': if (CLOUD) await updateDeliveryStatus(id, b.dataset.status, b); else { updateOrder(id, { status: b.dataset.status }); render(); } break;
     case 'pickup': if (CLOUD) await updateDeliveryStatus(id, 'Out for delivery', b); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
+    case 'staff-cancel': if (!confirm('Cancel this order? The student will see it as cancelled.')) break;
+      if (CLOUD) await run(() => cloud.setStatus(id, 'Cancelled'), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
     case 'signout': setOnline(false); if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
     case 'retry-student': location.reload(); break;
