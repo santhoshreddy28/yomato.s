@@ -49,3 +49,28 @@ export async function installUpdate(onProgress) {
     return r.needsPermission ? 'permission' : 'installing';
   } finally { handle.remove(); }
 }
+
+/* ---------- alerts: native notifications inside the APK, the Web Notification API elsewhere ---------- */
+let notifId = Math.floor(Date.now() / 1000) % 1000000, LN = null;
+async function ln() { return LN || (LN = (await import('@capacitor/local-notifications')).LocalNotifications); }
+/** Ask for permission and create the high-priority channel. Returns true when alerts can be shown. */
+export async function initAlerts() {
+  if (isNativeApp) {
+    try {
+      const L = await ln(); const st = await L.checkPermissions();
+      const ok = st.display === 'granted' || (await L.requestPermissions()).display === 'granted';
+      await L.createChannel({ id: 'orders', name: 'Order alerts', description: 'New orders and delivery updates', importance: 5, visibility: 1, vibration: true, sound: 'default', lights: true });
+      return ok;
+    } catch { return false; }
+  }
+  return typeof Notification !== 'undefined' && Notification.permission === 'granted';
+}
+export async function notify(title, body) {
+  if (isNativeApp) { try { const L = await ln(); await L.schedule({ notifications: [{ id: ++notifId % 2147483000, title, body, channelId: 'orders' }] }); } catch { /* ignore */ } return; }
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification(title, { body }); } catch { /* ignore */ } }
+}
+/** Delivery riders: keep the app running in the background while they are online. */
+export async function setOnline(on) {
+  if (!isNativeApp) return;
+  try { const K = window.Capacitor.registerPlugin('KeepAlive'); await (on ? K.start() : K.stop()); } catch { /* ignore */ }
+}

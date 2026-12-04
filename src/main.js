@@ -7,7 +7,7 @@ import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
 import * as cloud from './cloud.js';
 import { staffLock, staffLogin, staffEmail, staffRoleFromSession } from './staff.js';
-import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, installUpdate } from './native.js';
+import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, installUpdate, initAlerts, notify, setOnline } from './native.js';
 
 const app = document.querySelector('#app');
 const DEV_TICKER_STARTED = performance.now();
@@ -931,7 +931,7 @@ document.addEventListener('click', async e => {
     case 'pickup': if (CLOUD) await updateDeliveryStatus(id, 'Out for delivery', b); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
-    case 'signout': if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
+    case 'signout': setOnline(false); if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
     case 'retry-student': location.reload(); break;
   }
 });
@@ -1037,6 +1037,7 @@ async function saveStudentDetails(d, btn) {
   return details;
 }
 async function requestStudentNotifications() {
+  if (isNativeApp) { initAlerts(); return; }
   if (PORTAL !== 'student' || !isStandaloneApp || typeof Notification === 'undefined' || Notification.permission !== 'default') return;
   try { await Notification.requestPermission(); } catch {}
 }
@@ -1122,31 +1123,31 @@ async function enterApp() {
   if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
   const splashRemaining = PORTAL === 'student' ? Math.max(0, 1200 - (performance.now() - startupSplashStartedAt)) : 0;
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
-  if (state.role === 'delivery') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
+  if (state.role === 'delivery') { initAlerts(); setOnline(true); seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
   if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); }
   render();
   clearInterval(pollTimer); pollTimer = setInterval(poll, 2000);
 }
 async function poll() {
-  if (document.hidden || !sb) return;
+  if ((document.hidden && !isNativeApp) || !sb) return;   // in the APK keep polling so riders are alerted in the background
   try {
     const before = seenDeliveryOrders;
     const sig = await cloud.refreshData();
-    if (state.role === 'delivery' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    if (state.role === 'delivery') {
       const fresh = state.orders.filter(o => !before.has(o.id) && deliveryManagedSections().includes(o.section || 'rice') && !['Delivered', 'Cancelled'].includes(o.status));
-      fresh.forEach(o => new Notification(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
+      fresh.forEach(o => notify(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
       state.orders.filter(o => deliveryManagedSections().includes(o.section || 'rice')).forEach(o => {
         const previous = seenDeliveryOrderStates.get(o.id);
-        if (previous && previous !== o.status) new Notification(`Order ${o.status}`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` });
-        if (o.review && !seenDeliveryReviews.has(o.id)) new Notification('New order review', { body: `${o.review.rating}/5 rating received for order ${o.id}.` });
+        if (previous && previous !== o.status) notify(`Order ${o.status}`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` });
+        if (o.review && !seenDeliveryReviews.has(o.id)) notify('New order review', { body: `${o.review.rating}/5 rating received for order ${o.id}.` });
       });
     }
     if (state.role === 'delivery') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
-    if (state.role === 'student' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    if (state.role === 'student') {
       state.orders.forEach(o => {
         const previous = seenStudentOrderStates.get(o.id);
         if (o.status === 'Out for delivery' && previous !== 'Out for delivery') {
-          new Notification('Yomato order is out for delivery', { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Your delivery is on the way.` });
+          notify('Yomato order is out for delivery', { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Your delivery is on the way.` });
         }
       });
     }
