@@ -859,6 +859,14 @@ document.addEventListener('click', async e => {
     case 'edit-address': closeModal(); addressModal(); break;
     case 'change-address': closeModal(); addressModal('checkout'); break;
     case 'toggle-pw': { const i = b.closest('.pw-wrap')?.querySelector('input'); if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; } break; }
+    case 'install-help': openModal(`${modalHead('Phone blocking the install?')}<div class="help-steps">
+      <p class="muted small">Yomato is a new app that isn’t on the Play Store yet, so Samsung and Google show a warning. It is safe to continue — follow these steps.</p>
+      <ol><li><b>Download</b> the APK. If Chrome says “this type of file can harm your device”, tap <b>OK</b>.</li>
+      <li>If it says <b>“unknown apps” not allowed</b>: tap <b>Settings</b> → switch on <b>Allow from this source</b> → go back and tap Install.</li>
+      <li>If <b>Play Protect</b> says “App blocked” or “Unsafe app”: tap <b>More details</b> → <b>Install anyway</b>.</li>
+      <li>On <b>Samsung</b> with no “Install anyway” button: open <b>Settings → Security and privacy → Auto Blocker</b> and switch it <b>off</b>, install Yomato, then switch it back on.</li>
+      <li>Updating an older Yomato that won’t install? <b>Uninstall</b> the old app first.</li></ol>
+      <p class="help-alt"><b>Still stuck?</b> Use Chrome’s menu (⋮) → <b>Add to Home screen</b>. You get the same Yomato on your home screen without installing an APK.</p></div>`); break;
     case 'update-app': {
       const card = b.closest('.apk-card'), msg = card?.querySelector('[data-update-msg]'); if (b.disabled) break;
       b.disabled = true; b.textContent = 'Downloading…';
@@ -923,7 +931,7 @@ document.addEventListener('click', async e => {
     case 'toggle-food': {
       const f = activeMenu().find(x => x.id === id); if (!f) break;
       const on = !f.available; state.cart = {};
-      if (CLOUD) { await run(() => (state.section !== 'rice' || PORTAL === 'delivery') ? cloud.setSectionItemAvailable(id, on) : cloud.setTodayMeal(on ? id : null), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
+      if (CLOUD) { await run(() => cloud.setSectionItemAvailable(id, on), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
       if (state.section === 'rice') state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
@@ -1056,7 +1064,7 @@ let apkReady = false;
 const apkVisible = () => !isNativeApp && !isStandaloneApp && /Android/i.test(navigator.userAgent) && !(() => { try { return sessionStorage.getItem('yomato.apk.dismissed'); } catch { return false; } })();
 let updateInfo = null;
 const updateCard = () => updateInfo ? `<div class="apk-card update"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>New Yomato update</b><small data-update-msg>Get the latest look and improvements</small></div><button class="primary-btn apk-btn" data-action="update-app">Update now</button></div>` : '';
-const apkCard = () => updateCard() || (apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button></div>` : '');
+const apkCard = () => updateCard() || (apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button><button class="apk-help" data-action="install-help">Install blocked or “unknown app”? Tap for help</button></div>` : '');
 const apkSlot = () => `<div class="apk-slot">${apkCard()}</div>`;
 checkUpdate().then(u => { updateInfo = u; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
 checkApk().then(ok => { apkReady = ok; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
