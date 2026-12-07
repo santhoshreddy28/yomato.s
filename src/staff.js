@@ -14,6 +14,8 @@ export function staffRoleFromSession() {
   if (get('delivery') === '1') return { role: 'delivery', scope: get('scope') || 'food' };
   return null;
 }
+// Backwards-compatible guard used by the app shell before rendering a staff portal.
+export const staffUnlocked = portal => staffRoleFromSession()?.role === portal;
 export const staffLock = () => { set('admin', null); set('delivery', null); set('scope', null); };
 export function staffLogin(username, password) {
   if (!import.meta.env.DEV) throw new Error('Staff sign-in needs the connected Supabase project.');
