@@ -96,7 +96,7 @@ h1,h2,h3,h4{margin:0}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--n,2),1fr);height:calc(var(--tab-h) + var(--safe-b));padding:6px 10px var(--safe-b);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
 .tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:var(--muted);font-size:11px;font-weight:700;border-radius:14px;transition:color .2s}
 .tabbar button.active{color:var(--brand)}.tabbar button.active:before{content:"";position:absolute;top:-7px;width:26px;height:3px;border-radius:0 0 4px 4px;background:var(--brand)}
-.tabbar-student{--n:2}.tabbar-student button .badge-dot{top:4px;right:calc(50% - 26px)}
+.tabbar-student{--n:3}.tabbar-student button .badge-dot{top:4px;right:calc(50% - 26px)}
 .tabbar.scroll{display:flex;overflow-x:auto;scrollbar-width:none}.tabbar.scroll button{flex:1 0 76px}
 .sidebar{display:none}
 
@@ -214,8 +214,8 @@ h1,h2,h3,h4{margin:0}
 .summary-line{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;color:var(--ink2)}.summary-line.total{border-top:1px dashed var(--line2);margin-top:6px;padding-top:12px;font-size:17px;color:var(--ink);font-weight:800;margin-bottom:14px}.summary-line .accent{color:var(--green)}
 .booking-final-note{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--red-soft);color:var(--red);font-size:13px;font-weight:700}
 .footer-note{color:var(--muted);font-size:12.5px;margin:14px 0 0;line-height:1.55}
-.rating-stars{display:flex;gap:6px;justify-content:center;margin:6px 0 18px;flex-direction:row-reverse}.rating-stars label{position:relative;cursor:pointer}.rating-stars input{position:absolute;opacity:0}.rating-stars span{font-size:44px;line-height:1;color:var(--line2);transition:.15s}.rating-stars em{display:none}
-.rating-stars label:hover span,.rating-stars label:hover~label span,.rating-stars input:checked~span,.rating-stars label:has(input:checked)~label span{color:var(--amber)}
+.rating-stars{display:flex;gap:6px;justify-content:center;margin:6px 0 4px}.rating-stars label{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}.rating-stars input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.rating-stars span{display:block;font-size:44px;line-height:1;color:var(--line2);transition:color .15s,transform .15s}.rating-stars label.on span{color:var(--amber);transform:scale(1.04)}.rating-readout{text-align:center;margin:0 0 14px;font-weight:700;color:var(--ink2);font-size:14px}
+.rating-stars label:hover span,.rating-stars label:has(~ label:hover) span{color:var(--amber)}
 .review-question{text-align:center;color:var(--muted);margin:0 0 6px}.food-review-form{display:grid;gap:14px}.food-review-form textarea{resize:vertical}
 .photo-edit{display:flex;gap:14px;align-items:center}.photo-preview{width:96px;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--bg2);flex:none;display:grid;place-items:center;color:var(--muted)}.photo-preview img{width:100%;height:100%;object-fit:cover}.photo-btns{display:grid;gap:8px;justify-items:start}.ph{display:grid;place-items:center}
 .toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + 82px + var(--safe-b));transform:translateX(-50%);z-index:90;max-width:min(92vw,420px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;box-shadow:var(--shadow-lg);animation:toast .35s var(--ease)}
@@ -413,3 +413,25 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .split-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12.5px;color:var(--muted)}
 .split-cells span{display:grid;gap:2px}.split-cells b{font-size:15px;color:var(--ink)}
 @media (max-width:520px){.split-cells{grid-template-columns:1fr 1fr}}
+
+/* ---- yesterday's reviews ---- */
+.review-list{display:grid;gap:12px}.review-card{padding:16px 18px;display:grid;gap:8px}.review-card-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.review-card .stars{color:var(--amber);letter-spacing:2px;font-size:18px;line-height:1}.review-card .stars i{color:var(--line2);font-style:normal}
+.review-card p{margin:0;color:var(--ink2);line-height:1.5}.review-card .meta{display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12.5px}
+.review-avg{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--ink2);font-weight:700}
+/* ---- promotions ---- */
+.promo-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 0 16px;-webkit-overflow-scrolling:touch}
+.promo-card{position:relative;flex:0 0 min(86%,360px);scroll-snap-align:start;display:grid;grid-template-columns:112px 1fr;overflow:hidden;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.promo-card:only-child{flex-basis:100%}.promo-art{background:var(--bg2);min-height:132px}.promo-art img{width:100%;height:100%;object-fit:cover;display:block}.promo-art .ph{display:grid;place-items:center;height:100%;color:var(--muted)}
+.promo-body{padding:13px 14px;display:grid;gap:6px;align-content:start}.promo-tag{justify-self:start;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--green);background:var(--green-soft);padding:3px 8px;border-radius:99px}
+.promo-body h4{margin:0;font-size:16px;line-height:1.25}.promo-body p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+.promo-price{display:flex;gap:8px;align-items:baseline;font-weight:800}.promo-price s{color:var(--muted);font-weight:500;font-size:13px}.promo-end{font-size:11.5px;color:var(--muted)}
+.promo-cta{justify-self:start;padding:8px 14px;font-size:13.5px}
+.promo-admin-list{display:grid;gap:12px}.promo-row{display:grid;grid-template-columns:84px 1fr auto;gap:12px;align-items:center;padding:12px}.promo-row .promo-art{min-height:0;height:84px;border-radius:12px;overflow:hidden}
+.promo-row.off{opacity:.6}.promo-row small{color:var(--muted)}
+@media (max-width:520px){.promo-row{grid-template-columns:64px 1fr}.promo-row .row-actions{grid-column:1/-1}}
+/* ---- forced update ---- */
+.update-required{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:#0b0b0c;color:#f5f1ea;text-align:center}
+.update-required .ur-card{max-width:380px;display:grid;gap:16px;justify-items:center}.update-required .brand{filter:none}
+.update-required h1{font-family:var(--sans);font-size:clamp(24px,7vw,30px);margin:0;line-height:1.15}.update-required p{margin:0;color:#b9b1a6;line-height:1.55}
+.update-required .primary-btn{width:100%;padding:15px 18px;font-size:16px}

@@ -69,7 +69,7 @@ const mapOrder = (o, otps = {}, reviews = {}) => {
 /** Loads menu, shift times and orders into `state`. Returns a signature so callers can tell if anything changed. */
 export async function refreshData() {
   fail(await sb.rpc('sync_daily_stock'));
-  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult, profitResult] = await Promise.all([
+  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult, profitResult, ledgerResult, promoResult, yReviewResult] = await Promise.all([
     sb.from('menu_items').select('*').order('created_at').order('name'),
     sb.from('shift_config').select('*').order('id'),
     sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(300),
@@ -81,6 +81,9 @@ export async function refreshData() {
     sb.rpc('get_portal_notice'),
     sb.from('order_reviews').select('*'),
     sb.rpc('get_profit_totals'),
+    state.role === 'student' ? Promise.resolve({ data: null, error: { message: 'skip' } }) : sb.rpc('get_earnings_summary'),
+    sb.from('promotions').select('*').order('position').order('created_at', { ascending: false }),
+    state.role === 'student' && state.page === 'reviews' ? sb.rpc('get_yesterday_reviews') : Promise.resolve({ data: null, error: { message: 'skip' } }),
   ]);
   const info = fail(booking);
   setServerClock(Date.parse(info.server_now) - Date.now());
@@ -109,10 +112,14 @@ export async function refreshData() {
   state.gameConfig = fail(gameConfigResult);
   state.portalNotice = noticeResult?.error ? { enabled: false, text: '' } : (noticeResult.data || { enabled: false, text: '' });
   state.profitTotals = profitResult?.error ? [] : (profitResult.data || []);
+  // Ledger totals are permanent. Until the migration is applied the old calculation keeps working (ledger = null).
+  if (state.role !== 'student') state.ledger = ledgerResult?.error ? null : (ledgerResult.data || []).map(r => ({ section: r.section, orders: Number(r.delivered_orders), items: Number(r.items), paid: Number(r.paid), game: Number(r.game_discount), admin: Number(r.admin_share), delivery: Number(r.delivery_fee), rider: Number(r.rider_share) }));
+  state.promos = promoResult?.error ? [] : (promoResult.data || []).map(mapPromo);
+  if (state.role === 'student' && state.page === 'reviews' && !yReviewResult?.error) state.yReviews = (yReviewResult.data || []).map(r => ({ id: r.review_id, rating: Number(r.rating), text: r.improvement, items: r.item_names, createdAt: r.created_at, date: r.review_date, reviewer: r.reviewer }));
   state.gamePlayed = !!state.gameConfig.played;
   const reward = fail(gameRewardResult);
   state.pendingGameReward = reward ? { id: reward.id, hit: reward.hit, bullseye: reward.bullseye, accuracy: Number(reward.accuracy), scorePercent: Number(reward.score_percent ?? Number(reward.accuracy) * 100), arrows: reward.arrows, arrowRewards: Array.isArray(reward.arrow_rewards) ? reward.arrow_rewards.map(Number) : [], minDiscount: Number(reward.min_discount), maxDiscount: Number(reward.max_discount), discount: reward.discount == null ? null : Number(reward.discount) } : null;
-  return JSON.stringify([state.menu, state.orders, state.sections, state.gameConfig, state.pendingGameReward, state.profitTotals, SHIFTS.map(s => s.book + s.del)]);
+  return JSON.stringify([state.menu, state.orders, state.sections, state.gameConfig, state.pendingGameReward, state.profitTotals, state.ledger, state.promos, state.yReviews, SHIFTS.map(s => s.book + s.del)]);
 }
 
 /* ---- ordering ---- */
@@ -180,3 +187,28 @@ export async function saveShifts(list) {
 }
 export async function saveSections(sections) { fail(await sb.rpc('save_section_config', { p_sections: sections })); }
 export async function clearSectionOrders(section) { return fail(await sb.rpc('clear_section_orders', { p_section: section })); }
+
+/* ---- promotions (admin) ---- */
+export const mapPromo = p => ({ id: p.id, title: p.title, desc: p.description || '', image: p.image || '', price: p.price == null ? null : Number(p.price), regular: p.regular_price == null ? null : Number(p.regular_price), cta: p.cta_label || 'Order now', url: p.cta_url || '', active: p.is_active !== false, starts: p.starts_at || null, ends: p.ends_at || null, position: p.position || 0 });
+/** photo: undefined = keep, null = remove, Blob = new upload */
+export async function savePromotion(id, d, photo) {
+  const row = { title: d.title, description: d.desc, price: d.price, regular_price: d.regular, cta_label: d.cta, cta_url: d.url || null, is_active: d.active, starts_at: d.starts, ends_at: d.ends };
+  if (photo !== undefined) row.image = photo ? await uploadPhoto(photo) : null;
+  const old = state.promos.find(x => x.id === id)?.image;
+  if (id) fail(await sb.from('promotions').update(row).eq('id', id)); else fail(await sb.from('promotions').insert(row));
+  if (id && photo !== undefined) dropPhoto(old);
+}
+export async function deletePromotion(id) {
+  const old = state.promos.find(x => x.id === id)?.image;
+  fail(await sb.from('promotions').delete().eq('id', id)); dropPhoto(old);
+}
+export const togglePromotion = async (id, active) => fail(await sb.from('promotions').update({ is_active: active }).eq('id', id));
+
+/* ---- app version gate ---- */
+export async function getAppVersionConfig() {
+  const { data, error } = await sb.rpc('get_app_version_config');
+  if (error) throw new Error(error.message);
+  const r = Array.isArray(data) ? data[0] : data;
+  return r ? { latest: Number(r.latest_version_code) || 0, min: Number(r.min_version_code) || 0, url: r.update_url || '' } : null;
+}
+export const setAppVersionConfig = async ({ latest, min, url }) => fail(await sb.rpc('set_app_version_config', { p_latest: latest, p_min: min, p_url: url || null }));

@@ -7,7 +7,7 @@ import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
 import * as cloud from './cloud.js';
 import { staffLock, staffLogin, staffEmail, staffRoleFromSession } from './staff.js';
-import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, installUpdate, initAlerts, notify, setOnline } from './native.js';
+import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, installUpdate, initAlerts, notify, setOnline, checkVersionGate } from './native.js';
 
 const app = document.querySelector('#app');
 const DEV_TICKER_STARTED = performance.now();
@@ -125,7 +125,7 @@ const illustration = item => `<span class="illus illus-${illusFor(item)}">${ILLU
 
 /* ---------------- navigation ---------------- */
 const NAV = {
-  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders']],
+  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders'], ['reviews', 'Yesterday’s reviews', 'star']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['settings-admin', 'Settings', 'settings'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Orders', 'bike'], ['delivery-menu', 'Menu', 'menu'], ['delivery-profit', 'Earnings', 'wallet']],
 };
@@ -133,12 +133,12 @@ const navItems = () => {
   if (PORTAL === 'admin') {
     const pages = { rice: 'food-menu', maggie: 'maggie-menu', juices: 'juice-menu' };
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), s.section === 'juices' ? 'cup' : 'bowl']).filter(x => x[0]);
-    return [NAV.admin[0], NAV.admin[1], ...sectionLinks, NAV.admin[2], NAV.admin[3]];
+    return [NAV.admin[0], NAV.admin[1], ...sectionLinks, ['promos', 'Promotions', 'gift'], NAV.admin[2], NAV.admin[3]];
   }
   if (PORTAL === 'student') {
     const pages = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
-    return [...sectionLinks, NAV.student.find(x => x[0] === 'orders')];
+    return [...sectionLinks, NAV.student.find(x => x[0] === 'orders'), NAV.student.find(x => x[0] === 'reviews')];
   }
   return NAV[PORTAL] || NAV[state.role];
 };
@@ -208,7 +208,7 @@ function developmentNotice() {
 const activeStudentOrders = () => (CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone)).filter(o => !['Delivered', 'Cancelled'].includes(o.status));
 function studentTabs() {
   const n = activeStudentOrders().length;
-  return [{ page: firstStudentPage(), label: 'Menu', ic: 'home', active: state.page !== 'orders', badge: 0 }, { page: 'orders', label: 'My orders', ic: 'orders', active: state.page === 'orders', badge: n }];
+  return [{ page: firstStudentPage(), label: 'Menu', ic: 'home', active: !['orders', 'reviews'].includes(state.page), badge: 0 }, { page: 'orders', label: 'My orders', ic: 'orders', active: state.page === 'orders', badge: n }, { page: 'reviews', label: 'Reviews', ic: 'star', active: state.page === 'reviews', badge: 0 }];
 }
 function tabbar() {
   if (PORTAL === 'student') {
@@ -261,7 +261,7 @@ function studentHero(nextOnly = false) {
   <p class="hero-hello">${greeting()}${first ? `, ${esc(first)}` : ''} ${ico('sparkle')}</p><h1>${a}<br><em>${b}</em></h1>
   <div class="status-pill"><span class="sc-dot" aria-hidden="true"></span><b>Ordering open</b><i></i><span>${ico('bike')} Delivered to your room</span></div></section>`;
 }
-const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${studentHero(nextOnly)}${sectionChips()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
+const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${studentHero(nextOnly)}${sectionChips()}${promoStrip()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
 const unit = () => state.section === 'maggie' ? 'bowl' : 'plate';
 function orderBox(item) {
   const qty = state.cart[item.id] || 1;
@@ -360,11 +360,20 @@ function orderCard(o, allowCancel = false) {   // compact receipt: past orders, 
   <div class="order-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
   ${o.review && !student ? `<div class="review-summary">${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : ''}
   <div class="order-meta"><span>${ico('pin')} Block ${esc(o.customer.block)} · Room ${esc(o.customer.room)}${student ? '' : ` · ${esc(o.customer.name)}`}</span><strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>
-  ${student && ['Delivered', 'Cancelled'].includes(o.status) ? `<button class="secondary-btn reorder-btn" data-action="reorder" data-id="${esc(o.id)}">${ico('bolt')} Order again</button>` : ''}${o.status === 'Delivered' && student ? (o.review ? `<div class="review-summary">You rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">${ico('star')} Rate your order</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</article>`;
+  ${student && ['Delivered', 'Cancelled'].includes(o.status) ? `<button class="secondary-btn reorder-btn" data-action="reorder" data-id="${esc(o.id)}">${ico('bolt')} Order again</button>` : ''}${o.status === 'Delivered' && student ? (o.review ? `<div class="review-summary">You rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''} <button class="link-btn" data-action="rate-order" data-id="${esc(o.id)}">Edit</button></div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">${ico('star')} Rate your order</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</article>`;
 }
 function foodRatingModal(orderId) {
-  openModal(`${modalHead('How was your order?')}<form id="review-form" class="food-review-form" data-order="${esc(orderId)}"><p class="review-question">Tap a star to rate your order.</p><div class="rating-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="rating" value="${n}" ${n === 5 ? 'checked' : ''}><span aria-hidden="true">★</span><em>${n}</em></label>`).join('')}</div><div class="field full-width"><label>What could we improve?</label><textarea name="improvement" rows="4" maxlength="500" placeholder="Tell us what would make it better"></textarea></div><button class="primary-btn full review-submit-btn" type="submit">Submit review</button></form>`, 'review');
+  const prev = state.orders.find(o => o.id === orderId)?.review, cur = prev?.rating || 0;
+  // Stars are in natural 1→5 order, left to right. The highlight is driven by the checked radio (see syncStars).
+  openModal(`${modalHead(prev ? 'Edit your rating' : 'How was your order?')}<form id="review-form" class="food-review-form" data-order="${esc(orderId)}"><p class="review-question">Tap a star to rate your order.</p><div class="rating-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<label class="${n <= cur ? 'on' : ''}" title="${n} star${n > 1 ? 's' : ''}"><input type="radio" name="rating" value="${n}" ${n === cur ? 'checked' : ''} aria-label="${n} star${n > 1 ? 's' : ''}"><span aria-hidden="true">★</span></label>`).join('')}</div><p class="rating-readout" aria-live="polite">${cur ? `${cur} / 5` : 'Choose 1 to 5 stars'}</p><div class="field full-width"><label>What could we improve?</label><textarea name="improvement" rows="4" maxlength="500" placeholder="Tell us what would make it better">${esc(prev?.improvement || '')}</textarea></div><button class="primary-btn full review-submit-btn" type="submit">${prev ? 'Update review' : 'Submit review'}</button></form>`, 'review');
 }
+/** Lights stars 1..n for the chosen rating and updates the readout. */
+function syncStars(form) {
+  const n = Number(form.querySelector('input[name=rating]:checked')?.value || 0);
+  form.querySelectorAll('.rating-stars label').forEach((l, i) => l.classList.toggle('on', i < n));
+  const out = form.querySelector('.rating-readout'); if (out) out.textContent = n ? `${n} / 5` : 'Choose 1 to 5 stars';
+}
+document.addEventListener('change', e => { if (e.target.name === 'rating' && e.target.form?.id === 'review-form') syncStars(e.target.form); });
 function studentOrders() {
   const mine = CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone);
   const live = mine.filter(o => !['Delivered', 'Cancelled'].includes(o.status)), past = mine.filter(o => ['Delivered', 'Cancelled'].includes(o.status));
@@ -400,7 +409,69 @@ function orderSplit(o) {
 const sumSplits = list => list.reduce((a, o) => { const x = orderSplit(o); a.orders++; a.admin += x.admin; a.delivery += x.delivery; a.rider += x.rider; a.game += x.game; a.paid += x.paid; return a; }, { orders: 0, admin: 0, delivery: 0, rider: 0, game: 0, paid: 0 });
 /** Adds the totals kept from cleared order history (see clear_section_orders). */
 const withArchive = (t, rows) => rows.reduce((a, r) => ({ ...a, orders: a.orders + Number(r.delivered_orders || 0), admin: a.admin + Number(r.admin_share || 0), delivery: a.delivery + Number(r.delivery_fee || 0), rider: a.rider + Number(r.rider_share || 0), game: a.game + Number(r.game_discount || 0) }), t);
+/** Permanent totals: from the earnings ledger when the migration is applied, else the old calculation. */
+function earnTotals(sections, delivered) {
+  if (CLOUD && state.ledger) return state.ledger.filter(r => sections.includes(r.section === 'bakery' ? 'juices' : r.section)).reduce((a, r) => ({ orders: a.orders + r.orders, admin: a.admin + r.admin, delivery: a.delivery + r.delivery, rider: a.rider + r.rider, game: a.game + r.game, paid: a.paid + r.paid }), { orders: 0, admin: 0, delivery: 0, rider: 0, game: 0, paid: 0 });
+  return withArchive(sumSplits(delivered), state.profitTotals.filter(x => sections.includes(x.section)));
+}
 const splitCells = x => `<span>Paid <b>${money(x.paid)}</b></span><span>Admin <b>${money(x.admin)}</b></span><span>Delivery ₹${DELIVERY_CUT} <b>${money(x.delivery)}</b></span><span>Delivery person <b>${money(x.rider)}</b></span>`;
+
+/* ---------------- yesterday's reviews ---------------- */
+const istDay = ms => new Date(ms + 19800000).toISOString().slice(0, 10);   // calendar day in Asia/Kolkata (UTC+5:30, no DST)
+const istDate = iso => new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
+function yesterdayReviews() {
+  if (CLOUD) return state.yReviews;
+  const y = istDay(Date.now() - 864e5);
+  return state.orders.filter(o => o.review?.createdAt && istDay(Date.parse(o.review.createdAt)) === y)
+    .map(o => ({ id: o.id, rating: o.review.rating, text: o.review.improvement, items: o.items.map(i => i.name).join(', '), createdAt: o.review.createdAt, reviewer: 'Anonymous student' }));
+}
+const starRow = n => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+function reviewsPage() {
+  const list = yesterdayReviews(), avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
+  return `<div class="wrap">${pageHead('Yesterday’s reviews', 'What other students said about their orders yesterday.')}
+  ${list.length ? `<div class="review-avg">${starRow(Math.round(avg))}<span>${avg.toFixed(1)} average · ${list.length} review${list.length > 1 ? 's' : ''}</span></div>
+  <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Your order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${esc(r.reviewer || 'Anonymous student')}</span><span>·</span><span>${istDate(r.createdAt)}</span></div></article>`).join('')}</div>` : empty('No reviews from yesterday yet. Check back tomorrow.')}</div>`;
+}
+
+/* ---------------- promotions ---------------- */
+const promoLive = p => p.active && (!p.starts || Date.parse(p.starts) <= Date.now()) && (!p.ends || Date.parse(p.ends) > Date.now());
+const toLocalInput = iso => { if (!iso) return ''; const d = new Date(iso), n = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}T${n(d.getHours())}:${n(d.getMinutes())}`; };
+const fromLocalInput = v => v ? new Date(v).toISOString() : null;
+const promoArt = p => p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async">` : `<span class="ph">${ico('gift')}</span>`;
+function promoStrip() {
+  if (PORTAL !== 'student') return '';
+  const list = state.promos.filter(promoLive).sort((a, b) => (a.position || 0) - (b.position || 0));
+  if (!list.length) return '';
+  return `<section class="promo-strip" aria-label="Offers">${list.map(p => `<article class="promo-card"><div class="promo-art">${promoArt(p)}</div><div class="promo-body"><span class="promo-tag">Live offer</span><h4>${esc(p.title)}</h4>${p.desc ? `<p>${esc(p.desc)}</p>` : ''}${p.price != null || p.regular != null ? `<div class="promo-price">${p.price != null ? `<span>${money(p.price)}</span>` : ''}${p.regular != null && p.regular !== p.price ? `<s>${money(p.regular)}</s>` : ''}</div>` : ''}${p.ends ? `<span class="promo-end">Ends ${istDate(p.ends)}</span>` : ''}<button class="primary-btn promo-cta" data-action="promo-cta" data-id="${esc(p.id)}">${esc(p.cta)}</button></div></article>`).join('')}</section>`;
+}
+function adminPromos() {
+  const list = [...state.promos].sort((a, b) => (a.position || 0) - (b.position || 0));
+  return `${pageHead('Store / Promotions', 'Offers and ads shown to students at the top of the menu', `<button class="primary-btn" data-action="add-promo">${ico('plus')} Add promotion</button>`)}
+  ${list.length ? `<div class="promo-admin-list">${list.map(p => { const live = promoLive(p); return `<article class="promo-row card ${p.active ? '' : 'off'}"><div class="promo-art">${promoArt(p)}</div><div><strong>${esc(p.title)}</strong><br><small>${live ? 'Live now' : !p.active ? 'Disabled' : (p.starts && Date.parse(p.starts) > Date.now() ? 'Scheduled' : 'Expired')}${p.price != null ? ` · ${money(p.price)}` : ''}${p.regular != null ? ` (was ${money(p.regular)})` : ''}${p.starts ? ` · from ${istDate(p.starts)}` : ''}${p.ends ? ` · until ${istDate(p.ends)}` : ''}</small></div><div class="row-actions"><button class="toggle ${p.active ? 'on' : ''}" data-action="toggle-promo" data-id="${esc(p.id)}" aria-label="Enable ${esc(p.title)}" aria-pressed="${p.active}"></button><button class="icon-btn" data-action="edit-promo" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.title)}">${ico('edit')}</button><button class="icon-btn danger" data-action="delete-promo" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">${ico('trash')}</button></div></article>`; }).join('')}</div>` : empty('No promotions yet. Add one and it appears in the student app straight away.')}
+  <p class="footer-note">Promotions are advertisements, separate from the food menu. Disabled and expired ones are hidden from students.</p>`;
+}
+function promoModal(id) {
+  const p = id ? state.promos.find(x => x.id === id) : null; pendingImage = undefined; pendingBlob = undefined;
+  const preview = p?.image ? `<img src="${esc(p.image)}" alt="">` : `<span class="ph">${ico('image')}</span>`;
+  openModal(`${modalHead(p ? 'Edit promotion' : 'Add promotion')}<form id="promo-form" class="form-grid" data-id="${p ? esc(p.id) : ''}">
+    <div class="field full-width"><label>Image</label><div class="photo-edit"><div class="photo-preview" id="photo-preview">${preview}</div><div class="photo-btns"><label class="secondary-btn file-btn">${ico('image')} ${p?.image ? 'Change image' : 'Upload image'}<input type="file" accept="image/*" id="photo-input" hidden></label></div></div></div>
+    <div class="field full-width"><label>Title</label><input name="title" required maxlength="80" value="${esc(p?.title || '')}"></div>
+    <div class="field full-width"><label>Short description</label><input name="desc" maxlength="240" value="${esc(p?.desc || '')}"></div>
+    <div class="field"><label>Promo price (₹)</label><input name="price" type="number" min="0" step="1" value="${p?.price ?? ''}"></div>
+    <div class="field"><label>Regular price (₹)</label><input name="regular" type="number" min="0" step="1" value="${p?.regular ?? ''}"></div>
+    <div class="field"><label>Button label</label><input name="cta" maxlength="24" required value="${esc(p?.cta || 'Order now')}"></div>
+    <div class="field"><label>Button link (optional)</label><input name="url" type="url" placeholder="https://…" value="${esc(p?.url || '')}"></div>
+    <div class="field"><label>Starts</label><input name="starts" type="datetime-local" value="${toLocalInput(p?.starts)}"></div>
+    <div class="field"><label>Expires</label><input name="ends" type="datetime-local" value="${toLocalInput(p?.ends)}"></div>
+    <div class="field full-width"><label class="option-check"><input type="checkbox" name="active" ${!p || p.active ? 'checked' : ''}> <span>Enabled</span></label></div>
+    <div class="field full-width"><button class="primary-btn full" type="submit">${p ? 'Save changes' : 'Publish promotion'}</button></div></form>`, 'food');
+}
+
+/* ---------------- forced update ---------------- */
+function updateRequiredScreen(url) {
+  clearInterval(pollTimer);
+  app.innerHTML = `<div class="update-required" role="alertdialog" aria-labelledby="ur-title"><div class="ur-card">${brand()}<h1 id="ur-title">Your App Version Has Expired!</h1><p>A new version of Yomato is available. Please install the latest version to continue using the application.</p><button class="primary-btn" data-action="get-latest" data-url="${esc(url)}">Download Latest Version</button></div></div>`;
+}
 
 /* ---------------- admin ---------------- */
 const PIPELINE = [['Placed', 'Placed'], ['Accepted', 'Accepted'], ['Preparing', 'Preparing'], ['Ready for pickup', 'Ready'], ['Out for delivery', 'On the way'], ['Delivered', 'Delivered']];
@@ -412,7 +483,7 @@ function adminOverview() {
   const top = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 5), topMax = top[0]?.[1] || 1;
   const blocks = ['A', 'B'].map(b => [b, live.filter(o => o.customer.block === b).length]);
   const profitRows = orderedSections().map(sec => {
-    const t = withArchive(sumSplits(live.filter(o => o.status === 'Delivered' && (o.section || 'rice') === sec.section)), state.profitTotals.filter(x => x.section === sec.section));
+    const t = earnTotals([sec.section], live.filter(o => o.status === 'Delivered' && (o.section || 'rice') === sec.section));
     return `<div class="profit-inline"><strong>${ico(sec.section === 'juices' ? 'cup' : 'bowl')}${sectionName(sec.section)} <small>${t.orders} orders</small></strong><span>Admin share <b>${money(t.admin)}</b></span><span>Delivery (₹${DELIVERY_CUT}/order) <b>${money(t.delivery)}</b></span><span>Delivery person share <b>${money(t.rider)}</b></span><span>Game discount <b>${money(t.game)}</b></span></div>`;
   }).join('');
   const splitRows = done.slice(0, 40).map(o => { const x = orderSplit(o); return `<article class="split-row"><div class="split-top"><strong>${esc(o.id)}</strong><span class="muted small">Room ${esc(o.customer.room)} · ${sectionName(o.section || 'rice')}</span></div><div class="split-cells">${splitCells(x)}</div>${x.game ? `<small class="muted">Game discount ${money(x.game)} deducted from admin’s ${money(ADMIN_CUT)}</small>` : ''}</article>`; }).join('');
@@ -463,7 +534,8 @@ function adminSettings() {
   return `${pageHead('Settings', 'Section access, update notice and history controls')}
   <div class="panel settings-block"><h3>${ico('bell')} Student update line</h3><p class="muted small">Shown as a scrolling banner at the top of the student app.</p><form id="portal-notice-form"><div class="field full-width"><label>Notice text</label><input name="noticeText" value="${esc(state.portalNotice?.text || 'The website is currently being updated — orders placed during this period will be cancelled automatically.')}"></div><div class="button-row"><button class="primary-btn" type="submit">Save update line</button><button class="secondary-btn" type="button" data-action="toggle-portal-notice">${state.portalNotice?.enabled ? 'Turn line off' : 'Show line'}</button></div></form></div>
   <div class="panel settings-block"><h3>${ico('store')} Section bookings &amp; order</h3><p class="muted small">Move sections freely; reaching the end wraps to the other side.</p><div class="settings-section-list">${orderedSections().map(s => `<div class="settings-section-row"><strong>${ico(s.section === 'juices' ? 'cup' : 'bowl')}${sectionName(s.section)}</strong><span class="settings-section-state ${s.enabled ? 'on' : 'off'}">${s.enabled ? 'On' : 'Off'}</span><div class="row-actions"><button class="secondary-btn" data-action="section-toggle" data-section="${s.section}">${s.enabled ? 'Turn off' : 'Turn on'}</button><button class="secondary-btn" data-action="section-move" data-section="${s.section}" data-direction="up">Up</button><button class="secondary-btn" data-action="section-move" data-section="${s.section}" data-direction="down">Down</button></div></div>`).join('')}</div></div>
-  <div class="panel danger-panel settings-block"><h3>${ico('trash')} Clear past order records</h3><p class="muted small">Profit totals are retained, but the selected section’s order details and delivery records are deleted.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>`;
+  <div class="panel settings-block"><h3>${ico('bolt')} App version control</h3><p class="muted small">Android APK builds below the minimum see a full-screen “update required” page. Use the build number of “Build Android APK” (e.g. 13). 0 = nothing is blocked.</p><form id="version-form" class="form-grid"><div class="field"><label>Latest build</label><input name="latest" type="number" min="0" step="1" value="${state.versionCfg?.latest ?? 0}" required></div><div class="field"><label>Minimum supported build</label><input name="min" type="number" min="0" step="1" value="${state.versionCfg?.min ?? 0}" required></div><div class="field full-width"><label>Download page</label><input name="url" type="url" value="${esc(state.versionCfg?.url || 'https://xomato.vercel.app')}" required></div><div class="field full-width"><button class="primary-btn" type="submit">Save version settings</button></div></form></div>
+  <div class="panel danger-panel settings-block"><h3>${ico('trash')} Clear past order records</h3><p class="muted small">Earnings are kept permanently in the ledger. Only the selected section’s order details and delivery records are removed from view.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>`;
 }
 function adminGame() {
   return `${pageHead('Game controls', 'The archery mini-game students can play for a discount')}
@@ -501,6 +573,7 @@ function foodModal(id) {
       <div class="photo-btns"><span class="muted small">Cropped to a portrait frame, so it always fills the picture.</span><label class="secondary-btn file-btn">${ico('image')} ${item?.image ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/*" id="photo-input" hidden></label>${item?.image ? '<button type="button" class="link-btn" data-action="remove-photo">Remove photo</button>' : ''}</div></div></div>
     <div class="field full-width"><label>Name</label><input name="name" required placeholder="e.g. Lemon Rice" value="${esc(item?.name || '')}"></div>
     <div class="field full-width"><label>Description</label><input name="desc" placeholder="Short description" value="${esc(item?.desc || '')}"></div>
+    <div class="field"><label>Category</label><select name="section">${orderedSections().map(x => `<option value="${x.section}" ${(item?.section || state.section) === x.section ? 'selected' : ''}>${sectionName(x.section)}</option>`).join('')}</select></div>
     <div class="field"><label>Price (₹)</label><input name="price" type="number" min="1" required value="${item ? item.price : ''}"></div>
     <div class="field"><label>Stock (optional)</label><input name="stock" type="number" min="0" placeholder="Unlimited" value="${item?.stock ?? ''}"></div>
     <div class="field full-width"><button class="primary-btn full" type="submit">${item ? 'Save changes' : 'Add to menu'}</button></div></form>`, 'food');
@@ -530,7 +603,7 @@ function deliveryProfitPage() {
   // Earnings are historical until an admin explicitly clears that section: midnight must not erase them.
   const orders = deliveryScopedOrders().filter(o => o.status === 'Delivered');
   const totalItems = orders.reduce((n, o) => n + o.items.reduce((m, i) => m + Number(i.qty || 0), 0), 0);
-  const t = withArchive(sumSplits(orders), state.profitTotals.filter(x => deliveryManagedSections().includes(x.section)));
+  const t = earnTotals(deliveryManagedSections(), orders);
   const rows = orders.map(o => {
     const x = orderSplit(o);
     return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>Delivered</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-share-grid"><div><span>Your share</span><b>${money(x.rider)}</b><small>${money(x.paid)} − ${money(x.admin)} admin − ${money(x.delivery)} delivery</small></div><div><span>Delivery fee</span><b>${money(x.delivery)}</b><small>Yours · ${money(x.rider + x.delivery)} in total</small></div></div><div class="profit-grid"><span>Admin share <b>${money(x.admin)}</b></span><span>Game discount <b>${money(x.game)}</b></span><span>Student paid <b>${money(x.paid)}</b></span></div></article>`;
@@ -563,8 +636,8 @@ function deliveryPage() {
 
 /* ---------------- shell ---------------- */
 function pageContent() {
-  if (state.role === 'student') return state.page === 'orders' ? studentOrders() : menuPage();
-  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'game-admin' ? adminGame() : adminOverview();
+  if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'reviews' ? reviewsPage() : menuPage();
+  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'promos' ? adminPromos() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return deliveryPage();
 }
 let animatePage = true, lastNavKey = '';
@@ -805,7 +878,7 @@ document.addEventListener('click', async e => {
       const nextSection = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
       state.section = nextSection;
        state.page = page; if (MODE === 'staff') try { localStorage.setItem('yomato.staffPage', page); } catch { /* ignore */ }
-       state.query = ''; window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); renderNavigation();
+       state.query = ''; window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); renderNavigation(); if (page === 'reviews' && CLOUD) cloud.refreshData().then(() => render()).catch(() => {});
       if (CLOUD) {
         const requestedSection = state.section;
          cloud.refreshData().then(sig => { if (state.section === requestedSection) lastSig = sig; }).catch(() => {});
@@ -837,7 +910,10 @@ document.addEventListener('click', async e => {
       if (!section) break;
       const label = sectionName(section);
       if (!confirm(`Clear every past and current ${label} order and its details? This cannot be undone.`)) break;
-      if (!CLOUD) { state.orders = state.orders.filter(o => (o.section || 'rice') !== section); persist(); render(); showToast(`${label} order records cleared`); break; }
+      if (!CLOUD) {
+        const gone = state.orders.filter(o => (o.section || 'rice') === section && o.status === 'Delivered'), x = sumSplits(gone);   // earnings outlive the cleared records
+        if (gone.length) { const row = state.profitTotals.find(r => r.section === section) || (state.profitTotals.push({ section, delivered_orders: 0, admin_share: 0, delivery_fee: 0, rider_share: 0, game_discount: 0 }), state.profitTotals.at(-1)); row.delivered_orders += x.orders; row.admin_share += x.admin; row.delivery_fee += x.delivery; row.rider_share += x.rider; row.game_discount += x.game; }
+        state.orders = state.orders.filter(o => (o.section || 'rice') !== section); persist(); render(); showToast(`${label} order records cleared`); break; }
       await run(() => cloud.clearSectionOrders(section), `${label} order records cleared`);
       break;
     }
@@ -932,6 +1008,12 @@ document.addEventListener('click', async e => {
     case 'place-order': submitOrder(b); break;
     case 'trial-game': if (PORTAL_ROLE === 'admin') launchTrialGame(); break;
     case 'replay-all-students': if (PORTAL_ROLE === 'admin') { if (CLOUD) run(() => cloud.grantGameReplayAll(), count => count ? `Another chance granted to ${count} student${count === 1 ? '' : 's'}` : 'No played students need another chance'); else showToast('Student game access requires the connected portal.'); } break;
+    case 'add-promo': promoModal(); break;
+    case 'edit-promo': promoModal(id); break;
+    case 'toggle-promo': { const p = state.promos.find(x => x.id === id); if (!p) break; if (CLOUD) await run(() => cloud.togglePromotion(id, !p.active), p.active ? 'Promotion disabled' : 'Promotion enabled'); else { p.active = !p.active; persist(); render(); } break; }
+    case 'delete-promo': { const p = state.promos.find(x => x.id === id); if (p && confirm(`Delete “${p.title}”?`)) { if (CLOUD) await run(() => cloud.deletePromotion(id), 'Promotion deleted'); else { state.promos = state.promos.filter(x => x.id !== id); persist(); render(); showToast('Promotion deleted'); } } break; }
+    case 'promo-cta': { const p = state.promos.find(x => x.id === id); if (!p) break; if (/^https?:\/\//i.test(p.url)) window.open(p.url, '_blank', 'noopener'); else { state.page = firstStudentPage(); window.scrollTo({ top: 0 }); render(); } break; }
+    case 'get-latest': if (/^https:\/\//i.test(b.dataset.url || '')) location.href = b.dataset.url; break;
     case 'add-food': foodModal(); break;
     case 'edit-food': foodModal(id); break;
     case 'remove-photo': pendingImage = null; document.getElementById('photo-preview').innerHTML = '<span class="ph">–</span>'; b.remove(); break;
@@ -992,11 +1074,27 @@ document.addEventListener('submit', e => {
   }
   else if (f.id === 'checkout-form') { if (readCheckout()) bookingConfirmationModal(); }
   else if (f.id === 'food-form') {
-    const data = { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))), section: state.section };
+    const data = { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))), section: d.section || state.section };
     const editing = f.dataset.id, photo = pendingImage === undefined ? undefined : (pendingImage === null ? null : pendingBlob);
     if (CLOUD) { closeModal(); showToast('Saving…'); run(() => editing ? cloud.saveMenuItem(editing, data, photo) : cloud.addMenuItem(data, photo), editing ? 'Saved' : 'Added — switch it on to serve it today'); return; }
     if (editing) { if (pendingImage !== undefined) data.image = pendingImage; saveItem(editing, data); closeModal(); render(); showToast('Saved'); }
     else { addItem({ ...data, image: pendingImage || null }); closeModal(); render(); showToast('Added — switch it on to serve it today'); }
+  }
+  else if (f.id === 'promo-form') {
+    const num = v => v === '' || v == null ? null : Math.max(0, Number(v));
+    const data = { title: d.title.trim(), desc: (d.desc || '').trim(), price: num(d.price), regular: num(d.regular), cta: d.cta.trim() || 'Order now', url: (d.url || '').trim(), active: !!f.querySelector('[name=active]').checked, starts: fromLocalInput(d.starts), ends: fromLocalInput(d.ends) };
+    if (data.starts && data.ends && Date.parse(data.ends) <= Date.parse(data.starts)) { showToast('Expiry must be after the start'); return; }
+    const editing = f.dataset.id, photo = pendingImage === undefined ? undefined : (pendingImage === null ? null : pendingBlob);
+    if (CLOUD) { closeModal(); showToast('Saving…'); run(() => cloud.savePromotion(editing || null, data, photo), editing ? 'Promotion saved' : 'Promotion published'); return; }
+    const row = { ...data, image: pendingImage === undefined ? (state.promos.find(x => x.id === editing)?.image || '') : (pendingImage || '') };
+    if (editing) Object.assign(state.promos.find(x => x.id === editing), row); else state.promos.push({ id: uid(), position: state.promos.length, ...row });
+    persist(); closeModal(); render(); showToast(editing ? 'Promotion saved' : 'Promotion published');
+  }
+  else if (f.id === 'version-form') {
+    const cfg = { latest: Math.max(0, Math.floor(Number(d.latest))), min: Math.max(0, Math.floor(Number(d.min))), url: d.url.trim() };
+    if (cfg.min > cfg.latest) { showToast('Minimum build cannot be higher than the latest build'); return; }
+    if (!CLOUD) { state.versionCfg = cfg; render(); showToast('Version settings need the Supabase backend to take effect'); return; }
+    run(async () => { await cloud.setAppVersionConfig(cfg); state.versionCfg = cfg; }, 'Version settings saved');
   }
   else if (f.id === 'shifts-form') {
     const tm = v => v.split(':').map(Number);
@@ -1022,10 +1120,11 @@ document.addEventListener('submit', e => {
     run(() => cloud.grantGameReplay(d.phone), 'Another game chance is available for that student');
   }
   else if (f.id === 'review-form') {
-    const order = state.orders.find(o => o.id === f.dataset.order), rating = Math.max(1, Math.min(5, Number(d.rating) || 5));
+    const order = state.orders.find(o => o.id === f.dataset.order), rating = Math.round(Number(d.rating));
     if (!order) return;
+    if (!(rating >= 1 && rating <= 5)) { showToast('Tap a star from 1 to 5 first'); return; }
     if (CLOUD) { closeModal(); run(() => cloud.submitReview(order.uuid, rating, d.improvement?.trim() || ''), 'Thanks for rating your order'); }
-    else { order.review = { rating, improvement: d.improvement?.trim() || '' }; persist(); closeModal(); render(); showToast('Thanks for rating your order'); }
+    else { order.review = { rating, improvement: d.improvement?.trim() || '', createdAt: new Date().toISOString() }; persist(); closeModal(); render(); showToast('Thanks for rating your order'); }
   }
   else if (f.matches('.otp-form')) {
     if (!CLOUD) { showToast('OTP verification requires the secure Supabase backend.'); return; }
@@ -1141,6 +1240,7 @@ async function enterApp() {
   state.profile = { name: p.name, phone: p.phone, block: p.block || 'A', floor: p.floor, room: p.room, email: p.email, deliveryScope: p.deliveryScope };
   state.gamePlayed = p.gamePlayed;
   lastSig = await cloud.refreshData();
+  if (PORTAL === 'admin' && CLOUD) cloud.getAppVersionConfig().then(c => { if (c) state.versionCfg = c; }).catch(() => {});
   if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
   const splashRemaining = PORTAL === 'student' ? Math.max(0, 1200 - (performance.now() - startupSplashStartedAt)) : 0;
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
@@ -1192,6 +1292,9 @@ if (CLOUD) {
   if (MODE === 'student') studentStartupSplash();
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && !quietSignOut) { clearInterval(pollTimer); state.cart = {}; authMsg = ''; if (MODE === 'student') location.reload(); else authScreen(); } });
   (async () => {
+    // APK only: an installed build below the configured minimum cannot continue (browsers are never blocked).
+    const gate = await Promise.race([checkVersionGate(cloud.getAppVersionConfig), new Promise(r => setTimeout(() => r(null), 4000))]);
+    if (gate?.required) { updateRequiredScreen(gate.url); return; }
     let s = await cloud.getSession();
     if (MODE === 'student') { if (!s) await cloud.signInGuest(); return enterApp(); }   // students: silent session, then a one-time details screen
     if (s?.user?.is_anonymous) { quietSignOut = true; try { await sb.auth.signOut({ scope: 'local' }); } finally { quietSignOut = false; } s = null; }  // a student's guest session must not block staff sign-in
@@ -1209,6 +1312,7 @@ if (import.meta.env.PROD && !isNativeApp && 'serviceWorker' in navigator && loca
 
 /* Android hardware back: close a sheet, else step back to the home tab, else leave the app. */
 function handleBack() {
+  if (document.querySelector('.update-required')) return false;           // expired build: Back leaves the app
   if (document.querySelector('.modal-backdrop')) { closeModal(); return true; }
   if (document.querySelector('.game-screen')) return true;               // never drop a game mid-shot
   if (MODE === 'staff' && document.querySelector('.auth')) { leaveStaff(); return true; }

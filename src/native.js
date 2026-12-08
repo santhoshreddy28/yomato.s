@@ -76,3 +76,22 @@ export async function setOnline(on) {
   if (!isNativeApp) return;
   try { const K = window.Capacitor.registerPlugin('KeepAlive'); await (on ? K.start() : K.stop()); } catch { /* ignore */ }
 }
+
+/** Installed build number (Android versionCode), or 0 when not inside the APK. */
+export async function installedBuild() {
+  if (!isNativeApp) return 0;
+  try { const { App } = await import('@capacitor/app'); return parseInt((await App.getInfo()).build, 10) || 0; } catch { return 0; }
+}
+/**
+ * Forced-update gate. `fetchConfig` returns { latest, min, url } from the database.
+ * → { required: bool, optional: bool, url }. Never throws: on any failure the app simply keeps working.
+ */
+export async function checkVersionGate(fetchConfig) {
+  const none = { required: false, optional: false, url: 'https://xomato.vercel.app' };
+  if (!isNativeApp) return none;
+  try {
+    const [installed, cfg] = await Promise.all([installedBuild(), fetchConfig()]);
+    if (!installed || !cfg) return none;
+    return { required: cfg.min > 0 && installed < cfg.min, optional: cfg.latest > 0 && installed < cfg.latest, url: cfg.url || none.url };
+  } catch { return none; }
+}
