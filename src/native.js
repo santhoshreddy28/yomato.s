@@ -66,6 +66,8 @@ export async function initAlerts() {
   return typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
 export async function notify(title, body) {
+  if (body && typeof body === 'object') body = body.body;
+  body = String(body ?? '');
   if (isNativeApp) { try { const L = await ln(); await L.schedule({ notifications: [{ id: ++notifId % 2147483000, title, body, channelId: 'orders' }] }); } catch { /* ignore */ } return; }
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification(title, { body }); } catch { /* ignore */ } }
 }

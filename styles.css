@@ -406,3 +406,10 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .apk-help{grid-column:1/-1;justify-self:start;padding:2px 0 0;border:0;background:transparent;color:rgba(255,246,236,.78);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .help-steps ol{margin:12px 0;padding-left:20px;display:grid;gap:10px;font-size:14.5px;line-height:1.45}
 .help-alt{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:var(--brand-soft);font-size:14px}
+.profit-inline strong small{font-weight:600;color:var(--muted);font-size:12px;margin-left:6px}
+.split-list{display:grid;gap:10px}
+.split-row{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:var(--bg2,rgba(0,0,0,.03));border:1px solid var(--line)}
+.split-top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.split-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12.5px;color:var(--muted)}
+.split-cells span{display:grid;gap:2px}.split-cells b{font-size:15px;color:var(--ink)}
+@media (max-width:520px){.split-cells{grid-template-columns:1fr 1fr}}
