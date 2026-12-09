@@ -435,3 +435,6 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .update-required .ur-card{max-width:380px;display:grid;gap:16px;justify-items:center}.update-required .brand{filter:none}
 .update-required h1{font-family:var(--sans);font-size:clamp(24px,7vw,30px);margin:0;line-height:1.15}.update-required p{margin:0;color:#b9b1a6;line-height:1.55}
 .update-required .primary-btn{width:100%;padding:15px 18px;font-size:16px}
+.order-error{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fdecea;color:#a1241a;font-size:13.5px;font-weight:600;line-height:1.4}
+.speed-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.speed-presets .chip{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;cursor:pointer}.speed-presets .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.review-card .meta .icon-btn{margin-left:auto}

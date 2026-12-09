@@ -133,7 +133,7 @@ const navItems = () => {
   if (PORTAL === 'admin') {
     const pages = { rice: 'food-menu', maggie: 'maggie-menu', juices: 'juice-menu' };
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), s.section === 'juices' ? 'cup' : 'bowl']).filter(x => x[0]);
-    return [NAV.admin[0], NAV.admin[1], ...sectionLinks, ['promos', 'Promotions', 'gift'], NAV.admin[2], NAV.admin[3]];
+    return [NAV.admin[0], NAV.admin[1], ...sectionLinks, ['reviews-admin', 'Reviews', 'star'], ['promos', 'Promotions', 'gift'], NAV.admin[2], NAV.admin[3]];
   }
   if (PORTAL === 'student') {
     const pages = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
@@ -373,7 +373,7 @@ function syncStars(form) {
   form.querySelectorAll('.rating-stars label').forEach((l, i) => l.classList.toggle('on', i < n));
   const out = form.querySelector('.rating-readout'); if (out) out.textContent = n ? `${n} / 5` : 'Choose 1 to 5 stars';
 }
-document.addEventListener('change', e => { if (e.target.name === 'rating' && e.target.form?.id === 'review-form') syncStars(e.target.form); });
+document.addEventListener('change', e => { if (e.target.name === 'rating' && e.target.form?.querySelector('.rating-stars')) syncStars(e.target.form); });
 function studentOrders() {
   const mine = CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone);
   const live = mine.filter(o => !['Delivered', 'Cancelled'].includes(o.status)), past = mine.filter(o => ['Delivered', 'Cancelled'].includes(o.status));
@@ -422,8 +422,7 @@ const istDate = iso => new Date(iso).toLocaleDateString('en-IN', { timeZone: 'As
 function yesterdayReviews() {
   if (CLOUD) return state.yReviews;
   const y = istDay(Date.now() - 864e5);
-  return state.orders.filter(o => o.review?.createdAt && istDay(Date.parse(o.review.createdAt)) === y)
-    .map(o => ({ id: o.id, rating: o.review.rating, text: o.review.improvement, items: o.items.map(i => i.name).join(', '), createdAt: o.review.createdAt, reviewer: 'Anonymous student' }));
+  return adminReviewList().filter(r => r.createdAt && istDay(Date.parse(r.createdAt)) === y).map(r => ({ ...r, reviewer: 'Anonymous student' }));
 }
 const starRow = n => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 function reviewsPage() {
@@ -431,6 +430,24 @@ function reviewsPage() {
   return `<div class="wrap">${pageHead('Yesterday’s reviews', 'What other students said about their orders yesterday.')}
   ${list.length ? `<div class="review-avg">${starRow(Math.round(avg))}<span>${avg.toFixed(1)} average · ${list.length} review${list.length > 1 ? 's' : ''}</span></div>
   <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Your order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${esc(r.reviewer || 'Anonymous student')}</span><span>·</span><span>${istDate(r.createdAt)}</span></div></article>`).join('')}</div>` : empty('No reviews from yesterday yet. Check back tomorrow.')}</div>`;
+}
+
+/* ---------------- admin: reviews ---------------- */
+/* Reviews are their own records: clearing order history never removes them. Only the buttons here do. */
+function adminReviewList() {
+  if (CLOUD) return state.adminReviews;
+  const live = state.orders.filter(o => o.review).map(o => ({ id: `order:${o.id}`, rating: o.review.rating, text: o.review.improvement || '', items: o.items.map(i => i.name).join(', '), createdAt: o.review.createdAt || new Date(o.createdAt).toISOString(), admin: false }));
+  return [...live, ...state.reviewStore].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+function adminReviews() {
+  const list = adminReviewList(), avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
+  return `${pageHead('Reviews', 'Everything students said, plus reviews you add yourself', `<button class="primary-btn" data-action="add-review">${ico('plus')} Add review</button>`)}
+  ${list.length ? `<div class="review-avg">${starRow(Math.round(avg))}<span>${avg.toFixed(1)} average · ${list.length} review${list.length > 1 ? 's' : ''}</span></div>
+  <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${r.admin ? 'Added by admin' : 'Student'}</span><span>·</span><span>${istDate(r.createdAt)}</span><button class="icon-btn danger" data-action="delete-review" data-id="${esc(r.id)}" aria-label="Delete review">${ico('trash')}</button></div></article>`).join('')}</div>` : empty('No reviews yet.')}
+  <div class="panel danger-panel settings-block"><h3>Delete all reviews</h3><p class="muted small">Removes every review permanently. This is separate from “Clear past order records”, which never touches reviews.</p><button class="danger-btn" data-action="clear-reviews">Delete all reviews</button></div>`;
+}
+function addReviewModal() {
+  openModal(`${modalHead('Add a review')}<form id="admin-review-form" class="form-grid"><div class="field full-width"><label>Food item</label><input name="item" required maxlength="80"></div><div class="field full-width"><label>Rating</label><div class="rating-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<label title="${n} star${n > 1 ? 's' : ''}"><input type="radio" name="rating" value="${n}" aria-label="${n} star${n > 1 ? 's' : ''}"><span aria-hidden="true">★</span></label>`).join('')}</div><p class="rating-readout">Choose 1 to 5 stars</p></div><div class="field full-width"><label>Review</label><textarea name="text" rows="3" maxlength="500"></textarea></div><div class="field full-width"><label>Date</label><input name="at" type="datetime-local" value="${toLocalInput(new Date().toISOString())}" required></div><div class="field full-width"><button class="primary-btn full" type="submit">Add review</button></div></form>`, 'food');
 }
 
 /* ---------------- promotions ---------------- */
@@ -543,7 +560,7 @@ function adminGame() {
     <label class="game-toggle"><input name="enabled" type="checkbox" ${state.gameConfig.enabled ? 'checked' : ''}> Students can play</label>
     <div class="field"><label>Minimum discount (₹)</label><input name="minDiscount" type="number" min="0" step="1" value="${state.gameConfig.minDiscount}" required></div>
     <div class="field"><label>Maximum discount (₹)</label><input name="maxDiscount" type="number" min="0" max="10" step="1" value="${Math.min(10, state.gameConfig.maxDiscount)}" required></div>
-    <div class="field"><label>Target speed (1–10×)</label><input name="targetSpeed" type="number" min="1" max="10" step="0.1" value="${state.gameConfig.targetSpeed}" required></div>
+    <div class="field full-width"><label>Target speed (1–10×)</label><input name="targetSpeed" type="number" min="1" max="10" step="0.1" value="${state.gameConfig.targetSpeed}" required><div class="speed-presets" role="group" aria-label="Speed presets">${[1, 2.4, 3, 4, 5.5, 7, 10].map(v => `<button type="button" class="chip ${Number(state.gameConfig.targetSpeed) === v ? 'active' : ''}" data-action="speed-preset" data-value="${v}">${v}×</button>`).join('')}</div></div>
   </div><div class="button-row"><button class="primary-btn" type="submit">Save game settings</button><button class="secondary-btn game-visibility-btn" type="button" data-action="toggle-game">${state.gameConfig.enabled ? 'Hide game from students' : 'Show game to students'}</button></div></form>
   <div class="game-actions-only"><button class="secondary-btn" type="button" data-action="trial-game">${ico('bolt')} Play a trial game</button>
   <button class="secondary-btn" type="button" data-action="replay-all-students">${ico('sparkle')} Replay for all played students</button></div>`;
@@ -637,7 +654,7 @@ function deliveryPage() {
 /* ---------------- shell ---------------- */
 function pageContent() {
   if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'reviews' ? reviewsPage() : menuPage();
-  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'promos' ? adminPromos() : state.page === 'game-admin' ? adminGame() : adminOverview();
+  if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'promos' ? adminPromos() : state.page === 'reviews-admin' ? adminReviews() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return deliveryPage();
 }
 let animatePage = true, lastNavKey = '';
@@ -804,16 +821,26 @@ function finalOrderModal() {
   <p class="booking-final-note">This booking is locked and cannot be cancelled.</p>
   <button class="primary-btn full" id="place-order" data-action="place-order" data-label="${actionLabel} · ${money(total - discount)}">${actionLabel} · ${money(total - discount)}</button>`, state.section === 'juices' ? 'juice-review' : 'review');
 }
+function orderError(btn, msg) {   // shown inside the sheet (a toast alone vanishes in 2 seconds)
+  btn.disabled = false;
+  let box = document.querySelector('.order-error');
+  if (!box) { box = document.createElement('p'); box.className = 'order-error'; box.setAttribute('role', 'alert'); btn.before(box); }
+  box.textContent = msg; showToast(msg, 6000);
+}
 async function submitOrder(btn) {
   if (state.placing) return;
-  state.placing = true; btn.disabled = true; btn.textContent = 'Reserving…';
+  state.placing = true; btn.disabled = true; btn.textContent = 'Reserving…'; document.querySelector('.order-error')?.remove();
   if (CLOUD) {   // the server recomputes prices, stock, shift and discount; a retry with the same key returns the same order
     const label = btn.dataset.label;
     try {
-      await cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: { ...state.checkout, maggie_vegetables: state.checkout?.maggieVegetables !== false }, challengeId: state.challengeId || null });
-      state.cart = {}; state.challengeId = null; state.cloudGame = null; state.pendingGameReward = null; state.challengeMinDiscount = null; state.challengeMaxDiscount = null; state.checkoutKey = null; state.profile = { ...state.profile, ...state.checkout }; persist();
-      lastSig = await cloud.refreshData(); state.placing = false; closeModal(); state.page = 'orders'; render(); celebrate();
-    } catch (e) { state.placing = false; btn.disabled = false; btn.textContent = label; showToast(e.message); }
+      if (!state.checkoutKey) state.checkoutKey = crypto.randomUUID();
+      const slow = new Promise((_, no) => setTimeout(() => no(new Error('This is taking too long. Check your connection and tap Confirm again — you will not be charged twice.')), 25000));
+      await Promise.race([cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: { ...state.checkout, maggie_vegetables: state.checkout?.maggieVegetables !== false }, challengeId: state.challengeId || null }), slow]);
+    } catch (e) { state.placing = false; btn.textContent = label; orderError(btn, e.message || 'Could not place the order. Please try again.'); return; }
+    // The order exists now. Whatever happens while refreshing the screen must not look like a failed order.
+    state.cart = {}; state.challengeId = null; state.cloudGame = null; state.pendingGameReward = null; state.challengeMinDiscount = null; state.challengeMaxDiscount = null; state.checkoutKey = null; state.profile = { ...state.profile, ...state.checkout }; persist();
+    try { lastSig = await cloud.refreshData(); } catch { /* the 2-second poll will catch up */ }
+    state.placing = false; closeModal(); state.page = 'orders'; render(); celebrate();
     return;
   }
   const r = placeOrder({ key: state.checkoutKey, customer: { ...state.checkout }, challengeId: state.challengeId || state.pendingGameReward?.id });
@@ -913,6 +940,7 @@ document.addEventListener('click', async e => {
       if (!CLOUD) {
         const gone = state.orders.filter(o => (o.section || 'rice') === section && o.status === 'Delivered'), x = sumSplits(gone);   // earnings outlive the cleared records
         if (gone.length) { const row = state.profitTotals.find(r => r.section === section) || (state.profitTotals.push({ section, delivered_orders: 0, admin_share: 0, delivery_fee: 0, rider_share: 0, game_discount: 0 }), state.profitTotals.at(-1)); row.delivered_orders += x.orders; row.admin_share += x.admin; row.delivery_fee += x.delivery; row.rider_share += x.rider; row.game_discount += x.game; }
+        state.orders.filter(o => (o.section || 'rice') === section && o.review).forEach(o => state.reviewStore.push({ id: uid(), rating: o.review.rating, text: o.review.improvement || '', items: o.items.map(i => i.name).join(', '), createdAt: o.review.createdAt || new Date(o.createdAt).toISOString(), admin: false }));   // reviews outlive the order records
         state.orders = state.orders.filter(o => (o.section || 'rice') !== section); persist(); render(); showToast(`${label} order records cleared`); break; }
       await run(() => cloud.clearSectionOrders(section), `${label} order records cleared`);
       break;
@@ -1008,6 +1036,10 @@ document.addEventListener('click', async e => {
     case 'place-order': submitOrder(b); break;
     case 'trial-game': if (PORTAL_ROLE === 'admin') launchTrialGame(); break;
     case 'replay-all-students': if (PORTAL_ROLE === 'admin') { if (CLOUD) run(() => cloud.grantGameReplayAll(), count => count ? `Another chance granted to ${count} student${count === 1 ? '' : 's'}` : 'No played students need another chance'); else showToast('Student game access requires the connected portal.'); } break;
+    case 'speed-preset': { const input = document.querySelector('#game-form [name=targetSpeed]'); if (input) { input.value = b.dataset.value; document.querySelectorAll('.speed-presets .chip').forEach(c => c.classList.toggle('active', c === b)); } break; }
+    case 'add-review': addReviewModal(); break;
+    case 'delete-review': if (confirm('Delete this review?')) { if (CLOUD) await run(() => cloud.deleteReview(id), 'Review deleted'); else if (id.startsWith('order:')) { const o = state.orders.find(x => `order:${x.id}` === id); if (o) delete o.review; persist(); render(); showToast('Review deleted'); } else { state.reviewStore = state.reviewStore.filter(x => x.id !== id); persist(); render(); showToast('Review deleted'); } } break;
+    case 'clear-reviews': if (confirm('Delete ALL reviews permanently? This cannot be undone.')) { if (CLOUD) await run(() => cloud.clearReviews(), n => `${n || 0} reviews deleted`); else { state.orders.forEach(o => { delete o.review; }); state.reviewStore = []; persist(); render(); showToast('All reviews deleted'); } } break;
     case 'add-promo': promoModal(); break;
     case 'edit-promo': promoModal(id); break;
     case 'toggle-promo': { const p = state.promos.find(x => x.id === id); if (!p) break; if (CLOUD) await run(() => cloud.togglePromotion(id, !p.active), p.active ? 'Promotion disabled' : 'Promotion enabled'); else { p.active = !p.active; persist(); render(); } break; }
@@ -1079,6 +1111,13 @@ document.addEventListener('submit', e => {
     if (CLOUD) { closeModal(); showToast('Saving…'); run(() => editing ? cloud.saveMenuItem(editing, data, photo) : cloud.addMenuItem(data, photo), editing ? 'Saved' : 'Added — switch it on to serve it today'); return; }
     if (editing) { if (pendingImage !== undefined) data.image = pendingImage; saveItem(editing, data); closeModal(); render(); showToast('Saved'); }
     else { addItem({ ...data, image: pendingImage || null }); closeModal(); render(); showToast('Added — switch it on to serve it today'); }
+  }
+  else if (f.id === 'admin-review-form') {
+    const rating = Math.round(Number(d.rating));
+    if (!(rating >= 1 && rating <= 5)) { showToast('Tap a star from 1 to 5 first'); return; }
+    const at = fromLocalInput(d.at) || new Date().toISOString(), item = d.item.trim(), text = (d.text || '').trim();
+    if (CLOUD) { closeModal(); run(() => cloud.addReview(item, rating, text, at), 'Review added'); return; }
+    state.reviewStore.push({ id: uid(), rating, text, items: item, createdAt: at, admin: true }); persist(); closeModal(); render(); showToast('Review added');
   }
   else if (f.id === 'promo-form') {
     const num = v => v === '' || v == null ? null : Math.max(0, Number(v));
