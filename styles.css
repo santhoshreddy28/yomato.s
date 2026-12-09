@@ -483,3 +483,12 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .store-otp-form label{font-size:12.5px;font-weight:700}.store-otp-form input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);font:inherit;background:var(--card,#fff);color:inherit}
 .store-otp-form input[name=otp]{letter-spacing:8px;text-align:center;font-weight:800;font-size:20px}
 .store-buy{gap:14px}.store-buy-item{display:flex;gap:14px;align-items:center}.store-buy-item .promo-art{width:84px;height:84px;flex:none;border-radius:16px;overflow:hidden}.store-buy-item>div:last-child{display:grid;gap:4px}
+/* compact promo cards: whole photo visible, less height */
+.promo-strip{margin:0 0 10px;padding-bottom:6px}
+.promo-card{grid-template-columns:92px 1fr;align-items:stretch;border-radius:16px}
+.promo-card .promo-art{min-height:0;width:92px;align-self:center;aspect-ratio:1/1;margin:8px 0 8px 8px;border-radius:12px;overflow:hidden;background:#fff1e3}
+.promo-card .promo-art img{object-fit:contain;padding:2px}
+.promo-body{padding:9px 12px 9px 10px;gap:3px}
+.promo-body h4{font-size:14.5px}.promo-body p{font-size:12px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.promo-tag{font-size:9.5px;padding:2px 7px}.promo-cta{padding:6px 12px;font-size:12.5px}.promo-end{font-size:10.5px}
+.promo-card:only-child{flex-basis:100%}
