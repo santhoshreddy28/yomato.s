@@ -207,3 +207,23 @@ end;
 $$;
 revoke all on function public.set_food_order_status(uuid, text) from public, anon;
 grant execute on function public.set_food_order_status(uuid, text) to authenticated;
+
+-- 7) Store orders have their own status function, so they never depend on older status/permission SQL.
+--    "Delivered" is only reachable through admin_complete_store_order (OTP).
+create or replace function public.admin_set_store_status(p_id uuid, p_status text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare o public.orders;
+begin
+  if auth.uid() is null or public.my_role() <> 'admin' then raise exception 'Not allowed'; end if;
+  if p_status not in ('Placed', 'Accepted', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Cancelled') then
+    raise exception 'Use the OTP box to mark a store order delivered';
+  end if;
+  select * into o from public.orders where id = p_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  if o.section <> 'store' then raise exception 'This is not a store order'; end if;
+  if o.status = 'Delivered' then raise exception 'Delivered orders are final'; end if;
+  update public.orders set status = p_status where id = p_id;
+end;
+$$;
+revoke all on function public.admin_set_store_status(uuid, text) from public, anon;
+grant execute on function public.admin_set_store_status(uuid, text) to authenticated;
