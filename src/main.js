@@ -125,7 +125,7 @@ const illustration = item => `<span class="illus illus-${illusFor(item)}">${ILLU
 
 /* ---------------- navigation ---------------- */
 const NAV = {
-  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders'], ['reviews', 'Yesterday’s reviews', 'star']],
+  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders'], ['reviews', 'Live reviews', 'star']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['settings-admin', 'Settings', 'settings'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Orders', 'bike'], ['delivery-menu', 'Menu', 'menu'], ['delivery-profit', 'Earnings', 'wallet']],
 };
@@ -416,20 +416,20 @@ function earnTotals(sections, delivered) {
 }
 const splitCells = x => `<span>Paid <b>${money(x.paid)}</b></span><span>Admin <b>${money(x.admin)}</b></span><span>Delivery ₹${DELIVERY_CUT} <b>${money(x.delivery)}</b></span><span>Delivery person <b>${money(x.rider)}</b></span>`;
 
-/* ---------------- yesterday's reviews ---------------- */
+/* ---------------- live reviews (today) ---------------- */
 const istDay = ms => new Date(ms + 19800000).toISOString().slice(0, 10);   // calendar day in Asia/Kolkata (UTC+5:30, no DST)
 const istDate = iso => new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
-function yesterdayReviews() {
+function liveReviews() {
   if (CLOUD) return state.yReviews;
-  const y = istDay(Date.now() - 864e5);
+  const y = istDay(Date.now());   // live: today's reviews (Asia/Kolkata), newest first
   return adminReviewList().filter(r => r.createdAt && istDay(Date.parse(r.createdAt)) === y).map(r => ({ ...r, reviewer: 'Anonymous student' }));
 }
 const starRow = n => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 function reviewsPage() {
-  const list = yesterdayReviews(), avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
-  return `<div class="wrap">${pageHead('Yesterday’s reviews', 'What other students said about their orders yesterday.')}
+  const list = liveReviews(), avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
+  return `<div class="wrap">${pageHead('Live reviews', 'What students are saying about today’s orders — updates as they come in.')}
   ${list.length ? `<div class="review-avg">${starRow(Math.round(avg))}<span>${avg.toFixed(1)} average · ${list.length} review${list.length > 1 ? 's' : ''}</span></div>
-  <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Your order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${esc(r.reviewer || 'Anonymous student')}</span><span>·</span><span>${istDate(r.createdAt)}</span></div></article>`).join('')}</div>` : empty('No reviews from yesterday yet. Check back tomorrow.')}</div>`;
+  <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Your order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${esc(r.reviewer || 'Anonymous student')}</span><span>·</span><span>${istDate(r.createdAt)}</span></div></article>`).join('')}</div>` : empty('No reviews yet today. They appear here the moment students rate their orders.')}</div>`;
 }
 
 /* ---------------- admin: reviews ---------------- */
@@ -1065,7 +1065,7 @@ document.addEventListener('click', async e => {
       if (CLOUD) await run(() => cloud.setStatus(id, 'Cancelled'), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
     case 'to-student': leaveStaff(); break;
-    case 'signout': setOnline(false); staffFlag.set(false); if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
+    case 'signout': stopNativeAlerts(); staffFlag.set(false); if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
     case 'retry-student': location.reload(); break;
   }
 });
@@ -1283,7 +1283,8 @@ async function enterApp() {
   if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
   const splashRemaining = PORTAL === 'student' ? Math.max(0, 1200 - (performance.now() - startupSplashStartedAt)) : 0;
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
-  if (state.role === 'delivery') { initAlerts(); setOnline(true); seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
+  if (state.role === 'delivery' || state.role === 'admin') startNativeAlerts();
+  if (state.role === 'delivery' || state.role === 'admin') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
   if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); }
   render();
   if (MODE === 'staff') {   // reopen on the page they were using
@@ -1292,21 +1293,39 @@ async function enterApp() {
   }
   clearInterval(pollTimer); pollTimer = setInterval(poll, 2000);
 }
+/* Staff alerts in the APK: a native Android service checks for new orders itself (the page is frozen in the background). */
+let nativeAlerts = false;
+async function startNativeAlerts() {
+  initAlerts();
+  if (!isNativeApp) return;
+  try {
+    let token = localStorage.getItem('yomato.alertToken');
+    if (!token) { token = await cloud.registerAlertDevice(); localStorage.setItem('yomato.alertToken', token); }
+    nativeAlerts = await setOnline(true, { url: cloud.backend.url, key: cloud.backend.key, token });
+  } catch { nativeAlerts = false; await setOnline(true); }   // migration not applied yet: keep the app alive and fall back to in-page alerts
+}
+async function stopNativeAlerts() {
+  nativeAlerts = false;
+  let token = null; try { token = localStorage.getItem('yomato.alertToken'); localStorage.removeItem('yomato.alertToken'); } catch { /* ignore */ }
+  await setOnline(false);
+  if (token && CLOUD) cloud.revokeAlertDevice(token);
+}
 async function poll() {
   if ((document.hidden && !isNativeApp) || !sb) return;   // in the APK keep polling so riders are alerted in the background
   try {
     const before = seenDeliveryOrders;
     const sig = await cloud.refreshData();
-    if (state.role === 'delivery') {
-      const fresh = state.orders.filter(o => !before.has(o.id) && deliveryManagedSections().includes(o.section || 'rice') && !['Delivered', 'Cancelled'].includes(o.status));
+    if (state.role === 'delivery' || state.role === 'admin') {
+      const mine = o => state.role === 'admin' || deliveryManagedSections().includes(o.section || 'rice');
+      const fresh = nativeAlerts ? [] : state.orders.filter(o => !before.has(o.id) && mine(o) && !['Delivered', 'Cancelled'].includes(o.status));
       fresh.forEach(o => notify(`New ${sectionName(o.section || 'rice')} order`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` }));
-      state.orders.filter(o => deliveryManagedSections().includes(o.section || 'rice')).forEach(o => {
+      state.orders.filter(mine).forEach(o => {
         const previous = seenDeliveryOrderStates.get(o.id);
         if (previous && previous !== o.status) notify(`Order ${o.status}`, { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Room ${o.customer.room}` });
         if (o.review && !seenDeliveryReviews.has(o.id)) notify('New order review', { body: `${o.review.rating}/5 rating received for order ${o.id}.` });
       });
     }
-    if (state.role === 'delivery') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
+    if (state.role === 'delivery' || state.role === 'admin') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
     if (state.role === 'student') {
       state.orders.forEach(o => {
         const previous = seenStudentOrderStates.get(o.id);

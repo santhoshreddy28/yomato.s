@@ -72,9 +72,9 @@ export async function notify(title, body) {
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { try { new Notification(title, { body }); } catch { /* ignore */ } }
 }
 /** Delivery riders: keep the app running in the background while they are online. */
-export async function setOnline(on) {
-  if (!isNativeApp) return;
-  try { const K = window.Capacitor.registerPlugin('KeepAlive'); await (on ? K.start() : K.stop()); } catch { /* ignore */ }
+export async function setOnline(on, cfg) {
+  if (!isNativeApp) return false;
+  try { const K = window.Capacitor.registerPlugin('KeepAlive'); await (on ? K.start(cfg || {}) : K.stop()); return on && !!cfg; } catch { return false; }
 }
 
 /** Installed build number (Android versionCode), or 0 when not inside the APK. */
