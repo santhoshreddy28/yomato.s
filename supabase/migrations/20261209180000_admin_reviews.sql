@@ -60,7 +60,7 @@ returns integer language plpgsql security definer set search_path = '' as $$
 declare v_n integer;
 begin
   if auth.uid() is null or public.my_role() <> 'admin' then raise exception 'Not allowed'; end if;
-  delete from public.order_reviews;
+  delete from public.order_reviews where true;
   get diagnostics v_n = row_count;
   return v_n;
 end;
