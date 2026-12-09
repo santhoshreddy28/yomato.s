@@ -142,9 +142,9 @@ export async function placeOrder({ key, items, customer, challengeId }) {
 export async function placeStoreOrder(key, promoId, customer) {
   return fail(await sb.rpc('place_store_order', { p_key: key, p_promo: promoId, p_details: { name: customer.name, phone: customer.phone, block: customer.block, room: customer.room } }));
 }
-export async function setStoreStatus(code, status) { fail(await sb.rpc('admin_set_store_status', { p_id: uuidOf(code), p_status: status })); }
+export async function setStoreStatus(code, status) { fail(await sb.rpc('admin_set_order_status', { p_id: uuidOf(code), p_status: status })); }
 export async function completeStoreOrder(code, otp, note) {
-  const result = fail(await sb.rpc('admin_complete_store_order', { p_id: uuidOf(code), p_otp: otp, p_note: note || '' }));
+  const result = fail(await sb.rpc('admin_complete_order', { p_id: uuidOf(code), p_otp: otp, p_note: note || '' }));
   if (!result?.ok) throw new Error(result?.message || 'That OTP is incorrect.');
   return result;
 }

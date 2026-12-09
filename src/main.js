@@ -540,7 +540,7 @@ let adminFilter = 'all';
 /** Store / promotion orders go only to the admin: they hand the item over and enter the student's OTP here. */
 function storeAdminBlock(o) {
   const open = !['Delivered', 'Cancelled'].includes(o.status);
-  return `<div class="store-tag">${ico('gift')} Store order · no game discount · admin only</div>${o.fulfilmentNote ? `<div class="order-note"><span>Handover note</span>${esc(o.fulfilmentNote)}</div>` : ''}${open ? `<form class="store-otp-form" data-store-order="${esc(o.id)}"><label>Student’s 4-digit OTP</label><div><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" required placeholder="• • • •"></div><input name="note" maxlength="200" placeholder="Other details (optional) — e.g. paid cash, handed to roommate"><button class="primary-btn full" type="submit">Verify OTP &amp; mark delivered</button></form>` : ''}`;
+  return `${o.section === 'store' ? `<div class="store-tag">${ico('gift')} Store order · no game discount · admin only</div>` : ''}${o.fulfilmentNote ? `<div class="order-note"><span>Handover note</span>${esc(o.fulfilmentNote)}</div>` : ''}${open ? `<form class="store-otp-form" data-store-order="${esc(o.id)}"><label>Student’s 4-digit OTP</label><div><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" required placeholder="• • • •"></div><input name="note" maxlength="200" placeholder="Other details (optional) — e.g. paid cash, handed to roommate"><button class="primary-btn full" type="submit">Verify OTP &amp; mark delivered</button></form>` : ''}`;
 }
 function adminOrders() {
   const all = activeOrders();
@@ -553,9 +553,9 @@ function adminOrders() {
     <div class="ticket-who"><i>${initials(o.customer.name)}</i><div><b>${esc(o.customer.name)}</b><span class="muted small">${esc(o.customer.phone)} · Block ${esc(o.customer.block)} · ${esc(o.customer.floor)}F · Room ${esc(o.customer.room)}</span></div></div>
     <ul class="lines">${o.items.map(i => `<li><span class="qty-badge">${i.qty}×</span><span>${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></li>`).join('')}</ul>
     ${o.note ? `<div class="order-note"><span>Order note</span>${esc(o.note)}</div>` : ''}
-    ${o.section === 'store' ? storeAdminBlock(o) : ''}
+    ${storeAdminBlock(o)}
     <div class="ticket-total"><span>${o.discount ? `Discount −${money(o.discount)}` : 'Total'}</span><strong>${money(o.total)}</strong></div>
-    <div class="ticket-ctl"><label>Status<select class="select-small" data-order-status="${o.id}">${STATUSES.filter(s => o.section !== 'store' || s !== 'Delivered' || o.status === 'Delivered').map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    <div class="ticket-ctl"><label>Status<select class="select-small" data-order-status="${o.id}">${STATUSES.filter(s => s !== 'Delivered' || o.status === 'Delivered').map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label>Agent<select class="select-small" data-agent="${o.id}">${AGENTS.map(a => `<option ${o.agent === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
     ${o.status === 'Cancelled' ? '' : `<button class="secondary-btn danger-btn full" data-action="staff-cancel" data-id="${o.id}">Cancel order</button>`}</article>`).join('')}</div>` : empty('No orders to show.')}`;
 }
@@ -1126,7 +1126,7 @@ document.addEventListener('click', async e => {
     case 'pickup': if (CLOUD) await updateDeliveryStatus(id, 'Out for delivery', b); else { updateOrder(id, { status: 'Out for delivery' }); render(); } break;
     case 'deliver': if (CLOUD) await run(() => cloud.setStatus(id, 'Delivered'), 'Marked delivered'); else { updateOrder(id, { status: 'Delivered' }); render(); showToast('Marked delivered'); } break;
     case 'staff-cancel': if (!confirm('Cancel this order? The student will see it as cancelled.')) break;
-      if (CLOUD) await run(() => (state.orders.find(x => x.id === id)?.section === 'store' ? cloud.setStoreStatus : cloud.setStatus)(id, 'Cancelled'), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } break;
+      if (CLOUD) await run(() => (PORTAL === 'admin' ? cloud.setStoreStatus : cloud.setStatus)(id, 'Cancelled'), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } break;
     case 'cancel-order': if (confirm('Cancel this order?')) { if (CLOUD) await run(() => cloud.cancelMyOrder(id), 'Order cancelled'); else { updateOrder(id, { status: 'Cancelled' }); render(); showToast('Order cancelled'); } } break;
     case 'to-student': leaveStaff(); break;
     case 'signout': stopNativeAlerts(); staffFlag.set(false); if (CLOUD) await cloud.signOut(); else { staffLock(); setPortal('student'); authMsg = ''; authScreen(); } break;
@@ -1149,7 +1149,7 @@ document.addEventListener('change', e => {
 });
 app.addEventListener('change', async e => {
   const t = e.target;
-  if (t.dataset.orderStatus) { if (CLOUD) await run(() => (state.orders.find(x => x.id === t.dataset.orderStatus)?.section === 'store' ? cloud.setStoreStatus : cloud.setStatus)(t.dataset.orderStatus, t.value)); else { updateOrder(t.dataset.orderStatus, { status: t.value }); render(); } }
+  if (t.dataset.orderStatus) { if (CLOUD) await run(() => cloud.setStoreStatus(t.dataset.orderStatus, t.value)); else { updateOrder(t.dataset.orderStatus, { status: t.value }); render(); } }
   if (t.dataset.agent) { if (CLOUD) await run(() => cloud.setAgent(t.dataset.agent, t.value), 'Agent assigned'); else { updateOrder(t.dataset.agent, { agent: t.value }); showToast('Agent assigned'); } }
   if (t.dataset.price) { const item = activeMenu().find(x => x.id === t.dataset.price), v = Number(t.value); if (item && v > 0) { if (CLOUD) await run(() => cloud.patchItem(item.id, { price: v }), 'Price updated'); else { item.price = v; persist(); showToast('Price updated'); } } else render(); }
   if (t.dataset.sectionDiscount) { const s = state.sections.find(x => x.section === t.dataset.sectionDiscount); if (s) { s.discount_step = Math.max(0, Number(t.value) || 0); if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Discount growth saved'); else { persist(); render(); } } return; }

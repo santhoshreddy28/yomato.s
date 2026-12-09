@@ -227,3 +227,59 @@ end;
 $$;
 revoke all on function public.admin_set_store_status(uuid, text) from public, anon;
 grant execute on function public.admin_set_store_status(uuid, text) to authenticated;
+
+-- 8) Admin controls EVERY order (Snacks, Maggie, Juice/Bakery and Store) with two functions that do not
+--    depend on any older status SQL: change status, and deliver by entering the student's OTP.
+create or replace function public.admin_set_order_status(p_id uuid, p_status text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare o public.orders; r record;
+begin
+  if auth.uid() is null or public.my_role() <> 'admin' then raise exception 'Not allowed'; end if;
+  if p_status not in ('Placed', 'Accepted', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Cancelled') then
+    raise exception 'Enter the student''s OTP to mark an order delivered';
+  end if;
+  select * into o from public.orders where id = p_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  if o.status = p_status then return; end if;
+  if o.status = 'Delivered' then raise exception 'Delivered orders are final'; end if;
+  if p_status = 'Cancelled' then
+    update public.menu_items m set stock = m.stock + i.quantity
+      from public.order_items i where i.order_id = o.id and m.id = i.menu_item_id and m.stock is not null;
+    if o.game_challenge_id is not null then update public.game_challenges set used = false where id = o.game_challenge_id; end if;
+  elsif o.status = 'Cancelled' then   -- reopening: take the stock back
+    for r in select m.name, m.stock, i.quantity from public.order_items i
+             join public.menu_items m on m.id = i.menu_item_id where i.order_id = o.id and m.stock is not null for update of m loop
+      if r.stock < r.quantity then raise exception 'Not enough stock to reopen this order: %', r.name; end if;
+    end loop;
+    update public.menu_items m set stock = m.stock - i.quantity
+      from public.order_items i where i.order_id = o.id and m.id = i.menu_item_id and m.stock is not null;
+    if o.game_challenge_id is not null then update public.game_challenges set used = true where id = o.game_challenge_id; end if;
+  end if;
+  update public.orders set status = p_status where id = p_id;
+end;
+$$;
+revoke all on function public.admin_set_order_status(uuid, text) from public, anon;
+grant execute on function public.admin_set_order_status(uuid, text) to authenticated;
+
+create or replace function public.admin_complete_order(p_id uuid, p_otp text, p_note text default '')
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare o public.orders; s private.order_delivery_otps;
+begin
+  if auth.uid() is null or public.my_role() <> 'admin' then raise exception 'Not allowed'; end if;
+  select * into o from public.orders where id = p_id for update;
+  if not found then raise exception 'Order not found'; end if;
+  if o.status in ('Delivered', 'Cancelled') then raise exception 'This order is already %', lower(o.status); end if;
+  select * into s from private.order_delivery_otps where order_id = p_id for update;
+  if not found then raise exception 'Delivery OTP is not available'; end if;
+  if s.attempts >= 5 then return jsonb_build_object('ok', false, 'message', 'Too many wrong attempts for this order.'); end if;
+  if coalesce(p_otp !~ '^[0-9]{4}$', true) or p_otp is distinct from s.otp then
+    update private.order_delivery_otps set attempts = attempts + 1 where order_id = p_id;
+    return jsonb_build_object('ok', false, 'message', 'That OTP is incorrect.');
+  end if;
+  update private.order_delivery_otps set verified_at = clock_timestamp() where order_id = p_id;
+  update public.orders set status = 'Delivered', fulfilment_note = nullif(left(trim(coalesce(p_note, '')), 200), '') where id = p_id;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+revoke all on function public.admin_complete_order(uuid, text, text) from public, anon;
+grant execute on function public.admin_complete_order(uuid, text, text) to authenticated;
