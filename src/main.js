@@ -154,7 +154,7 @@ function setPortal(role, scope = null) {
 }
 setPortal('student');
 
-const sectionName = s => ({ rice: 'Snacks', maggie: 'Maggie', juices: 'Fresh juice / Bakery' }[s] || s);
+const sectionName = s => ({ rice: 'Snacks', maggie: 'Maggie', juices: 'Fresh juice / Bakery', store: 'Store offer' }[s] || s);
 const STUDENT_LABEL = { menu: 'Snacks', maggie: 'Maggie', juices: 'Juice & Bakery' };
 const CHIP_ICON = { reviews: 'star',  menu: 'bowl', maggie: 'flame', juices: 'cup' };
 const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
@@ -363,7 +363,7 @@ function orderCard(o, allowCancel = false) {   // compact receipt: past orders, 
   <div class="order-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
   ${o.review && !student ? `<div class="review-summary">${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : ''}
   <div class="order-meta"><span>${ico('pin')} Block ${esc(o.customer.block)} · Room ${esc(o.customer.room)}${student ? '' : ` · ${esc(o.customer.name)}`}</span><strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>
-  ${student && ['Delivered', 'Cancelled'].includes(o.status) ? `<button class="secondary-btn reorder-btn" data-action="reorder" data-id="${esc(o.id)}">${ico('bolt')} Order again</button>` : ''}${o.status === 'Delivered' && student ? (o.review ? `<div class="review-summary">You rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''} <button class="link-btn" data-action="rate-order" data-id="${esc(o.id)}">Edit</button></div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">${ico('star')} Rate your order</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</article>`;
+  ${student && o.section !== 'store' && ['Delivered', 'Cancelled'].includes(o.status) ? `<button class="secondary-btn reorder-btn" data-action="reorder" data-id="${esc(o.id)}">${ico('bolt')} Order again</button>` : ''}${o.status === 'Delivered' && student ? (o.review ? `<div class="review-summary">You rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''} <button class="link-btn" data-action="rate-order" data-id="${esc(o.id)}">Edit</button></div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">${ico('star')} Rate your order</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</article>`;
 }
 function foodRatingModal(orderId) {
   const prev = state.orders.find(o => o.id === orderId)?.review, cur = prev?.rating || 0;
@@ -537,6 +537,11 @@ function adminOverview() {
   <div class="card-grid">${orders.length ? orders.slice(0, 6).map(o => orderCard(o)).join('') : empty('New student orders will appear here.')}</div>`;
 }
 let adminFilter = 'all';
+/** Store / promotion orders go only to the admin: they hand the item over and enter the student's OTP here. */
+function storeAdminBlock(o) {
+  const open = !['Delivered', 'Cancelled'].includes(o.status);
+  return `<div class="store-tag">${ico('gift')} Store order · no game discount · admin only</div>${o.fulfilmentNote ? `<div class="order-note"><span>Handover note</span>${esc(o.fulfilmentNote)}</div>` : ''}${open ? `<form class="store-otp-form" data-store-order="${esc(o.id)}"><label>Student’s 4-digit OTP</label><div><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" required placeholder="• • • •"></div><input name="note" maxlength="200" placeholder="Other details (optional) — e.g. paid cash, handed to roommate"><button class="primary-btn full" type="submit">Verify OTP &amp; mark delivered</button></form>` : ''}`;
+}
 function adminOrders() {
   const all = activeOrders();
   const f = { all: () => true, active: o => !['Delivered', 'Cancelled'].includes(o.status), done: o => o.status === 'Delivered' };
@@ -548,6 +553,7 @@ function adminOrders() {
     <div class="ticket-who"><i>${initials(o.customer.name)}</i><div><b>${esc(o.customer.name)}</b><span class="muted small">${esc(o.customer.phone)} · Block ${esc(o.customer.block)} · ${esc(o.customer.floor)}F · Room ${esc(o.customer.room)}</span></div></div>
     <ul class="lines">${o.items.map(i => `<li><span class="qty-badge">${i.qty}×</span><span>${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></li>`).join('')}</ul>
     ${o.note ? `<div class="order-note"><span>Order note</span>${esc(o.note)}</div>` : ''}
+    ${o.section === 'store' ? storeAdminBlock(o) : ''}
     <div class="ticket-total"><span>${o.discount ? `Discount −${money(o.discount)}` : 'Total'}</span><strong>${money(o.total)}</strong></div>
     <div class="ticket-ctl"><label>Status<select class="select-small" data-order-status="${o.id}">${STATUSES.map(s => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label>Agent<select class="select-small" data-agent="${o.id}">${AGENTS.map(a => `<option ${o.agent === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
@@ -641,14 +647,16 @@ function deliveryProfitPage() {
   // Earnings are historical until an admin explicitly clears that section: midnight must not erase them.
   const orders = deliveryScopedOrders().filter(o => o.status === 'Delivered');
   const totalItems = orders.reduce((n, o) => n + o.items.reduce((m, i) => m + Number(i.qty || 0), 0), 0);
-  const t = earnTotals(deliveryManagedSections(), orders);
+  // Clearing the delivery history zeroes everything except the delivery person's share, which is permanent.
+  const kept = earnTotals(deliveryManagedSections(), orders), live = sumSplits(orders);
+  const t = { ...live, rider: kept.rider };
   const rows = orders.map(o => {
     const x = orderSplit(o);
     return `<article class="profit-card"><div class="profit-card-head"><strong>${esc(o.id)}</strong><span>Delivered</span></div><div class="profit-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div><div class="profit-share-grid"><div><span>Your share</span><b>${money(x.rider)}</b><small>${money(x.paid)} − ${money(x.admin)} admin − ${money(x.delivery)} delivery</small></div><div><span>Delivery fee</span><b>${money(x.delivery)}</b><small>Yours · ${money(x.rider + x.delivery)} in total</small></div></div><div class="profit-grid"><span>Admin share <b>${money(x.admin)}</b></span><span>Game discount <b>${money(x.game)}</b></span><span>Student paid <b>${money(x.paid)}</b></span></div></article>`;
   }).join('');
   return `${pageHead('Earnings', `${deliveryScopeName()} · per-order calculation`)}
     <div class="earn-hero"><span class="k">Your total earnings</span><b>${money(t.rider + t.delivery)}</b><small>Delivery person share + ${money(DELIVERY_CUT)} delivery fee per order</small></div>
-    <div class="profit-summary"><div><span>Delivered orders</span><b>${t.orders}</b></div><div><span>Delivered items</span><b>${totalItems}</b></div><div class="share-box"><span>Delivery person share</span><b>${money(t.rider)}</b><small>Student paid − admin − ${money(DELIVERY_CUT)}</small></div><div class="share-box"><span>Delivery fee (${money(DELIVERY_CUT)}/order)</span><b>${money(t.delivery)}</b><small>Goes to the delivery person</small></div><div class="share-box"><span>Admin share</span><b>${money(t.admin)}</b><small>${money(ADMIN_CUT)} per order − game discount</small></div><div class="share-box"><span>Game discount</span><b>${money(t.game)}</b><small>Includes cleared history</small></div></div>
+    <div class="profit-summary"><div><span>Delivered orders</span><b>${t.orders}</b></div><div><span>Delivered items</span><b>${totalItems}</b></div><div class="share-box"><span>Delivery person share</span><b>${money(t.rider)}</b><small>Student paid − admin − ${money(DELIVERY_CUT)}</small></div><div class="share-box"><span>Delivery fee (${money(DELIVERY_CUT)}/order)</span><b>${money(t.delivery)}</b><small>Goes to the delivery person</small></div><div class="share-box"><span>Admin share</span><b>${money(t.admin)}</b><small>${money(ADMIN_CUT)} per order − game discount</small></div><div class="share-box"><span>Game discount</span><b>${money(t.game)}</b><small>This history only</small></div></div>
     <div class="profit-list">${rows || empty('Delivered orders will appear here.')}</div>`;
 }
 function deliveryMenu() {   // delivery staff get the same menu editor as admin, scoped by their portal
@@ -740,6 +748,15 @@ const modalHead = t => `<div class="modal-head"><h2>${t}</h2><button class="clos
 function addressModal(returnTo = '') {
   state.addressReturn = returnTo;
   openModal(`${modalHead(returnTo ? 'Where shall we bring it?' : 'Delivery details')}<form id="address-form" class="form-grid">${fields(state.profile)}<div class="field full-width"><button class="primary-btn full" type="submit">${returnTo ? 'Save & continue' : 'Save details'}</button></div></form>`, 'checkout');
+}
+function storeBuyModal(p) {
+  if (!profileComplete(state.profile)) { addressModal(''); showToast('Add your delivery details, then tap the offer again'); return; }
+  const pr = state.profile;
+  openModal(`${modalHead('Confirm your purchase')}<div class="form-grid store-buy">
+  <div class="store-buy-item full-width"><div class="promo-art">${promoArt(p)}</div><div><strong>${esc(p.title)}</strong>${p.desc ? `<span class="muted small">${esc(p.desc)}</span>` : ''}<div class="promo-price"><span>${money(p.price)}</span>${p.regular != null && p.regular !== p.price ? `<s>${money(p.regular)}</s>` : ''}</div></div></div>
+  <div class="deliver-card full-width"><span class="dc-ico">${ico('pin')}</span><div><small>Delivering to</small><b>${esc(pr.name)}</b><span>Block ${esc(pr.block)} · Room ${esc(pr.room)}</span><span>+91 ${esc(pr.phone)}</span></div><button type="button" class="link-btn" data-action="change-address" data-back="store:${esc(p.id)}">Change</button></div>
+  <p class="audience-note full-width">${ico('gift')} Store offers don’t use the game or any discount. Your order goes straight to the admin, who delivers it and checks the OTP you’ll see in My orders.</p>
+  <div class="field full-width"><button class="primary-btn full" data-action="store-confirm" data-id="${esc(p.id)}">Confirm &amp; buy · ${money(p.price)}</button><button type="button" class="secondary-btn full" data-action="close-modal">Cancel</button></div></div>`, 'checkout');
 }
 function checkoutModal() {
   if (!profileComplete(state.profile)) { addressModal('checkout'); return; }   // normally never: onboarding collects this once
@@ -990,7 +1007,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'edit-address': closeModal(); addressModal(); break;
-    case 'change-address': closeModal(); addressModal('checkout'); break;
+    case 'change-address': closeModal(); addressModal(b.dataset.back || 'checkout'); break;
     case 'toggle-pw': { const i = b.closest('.pw-wrap')?.querySelector('input'); if (i) { const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Hide' : 'Show'; } break; }
     case 'install-help': openModal(`${modalHead('Phone blocking the install?')}<div class="help-steps">
       <p class="muted small">Yomato is a new app that isn’t on the Play Store yet, so Samsung and Google show a warning. It is safe to continue — follow these steps.</p>
@@ -1035,6 +1052,21 @@ document.addEventListener('click', async e => {
     case 'rate-order': if (state.role === 'student') foodRatingModal(id); break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'close-modal': closeModal(); break;
+    case 'store-confirm': {
+      const p = state.promos.find(x => x.id === id); if (!p || state.placing) break;
+      state.placing = true; b.disabled = true; b.textContent = 'Placing order…'; document.querySelector('.order-error')?.remove();
+      try {
+        if (!state.storeKey) state.storeKey = uid();
+        if (CLOUD) { await cloud.placeStoreOrder(state.storeKey, p.id, state.profile); try { lastSig = await cloud.refreshData(); } catch { /* poll catches up */ } }
+        else {
+          const otp = String(1000 + Math.floor(Math.random() * 9000));
+          state.orders.unshift({ id: 'ST-' + String(Date.now()).slice(-6), key: state.storeKey, business: 'food', section: 'store', shift: null, createdAt: Date.now(), customer: { ...state.profile, floor: String(floorOf(state.profile.room)) }, items: [{ id: null, name: p.title, qty: 1, price: p.price }], note: '', subtotal: p.price, discount: 0, total: p.price, status: 'Placed', agent: 'Unassigned', deliveryOtp: otp });
+          persist();
+        }
+        state.storeKey = null; state.placing = false; closeModal(); state.page = 'orders'; render(); celebrate();
+      } catch (e) { state.placing = false; b.disabled = false; b.textContent = 'Confirm & buy'; orderError(b, e.message || 'Could not place the order. Please try again.'); }
+      break;
+    }
     case 'juice-add': {
       const item = state.menu.find(x => x.id === id && (x.section || 'rice') === 'juices' && x.available && x.stock !== 0);
       if (!item) { showToast('This item is no longer available'); break; }
@@ -1076,7 +1108,7 @@ document.addEventListener('click', async e => {
     case 'edit-promo': promoModal(id); break;
     case 'toggle-promo': { const p = state.promos.find(x => x.id === id); if (!p) break; if (CLOUD) await run(() => cloud.togglePromotion(id, !p.active), p.active ? 'Promotion disabled' : 'Promotion enabled'); else { p.active = !p.active; persist(); render(); } break; }
     case 'delete-promo': { const p = state.promos.find(x => x.id === id); if (p && confirm(`Delete “${p.title}”?`)) { if (CLOUD) await run(() => cloud.deletePromotion(id), 'Promotion deleted'); else { state.promos = state.promos.filter(x => x.id !== id); persist(); render(); showToast('Promotion deleted'); } } break; }
-    case 'promo-cta': { const p = state.promos.find(x => x.id === id); if (!p) break; if (/^https?:\/\//i.test(p.url)) window.open(p.url, '_blank', 'noopener'); else { state.page = firstStudentPage(); window.scrollTo({ top: 0 }); render(); } break; }
+    case 'promo-cta': { const p = state.promos.find(x => x.id === id); if (!p) break; if (/^https?:\/\//i.test(p.url)) window.open(p.url, '_blank', 'noopener'); else if (p.price != null) storeBuyModal(p); else { state.page = firstStudentPage(); window.scrollTo({ top: 0 }); render(); } break; }
     case 'get-latest': if (/^https:\/\//i.test(b.dataset.url || '')) location.href = b.dataset.url; break;
     case 'add-food': foodModal(); break;
     case 'edit-food': foodModal(id); break;
@@ -1130,7 +1162,7 @@ document.addEventListener('submit', e => {
   if (f.id === 'address-form') {
     const err = validateDetails(d); if (err) { showToast(err); return; }
     const back = state.addressReturn; state.addressReturn = '';
-    saveStudentDetails(d, f.querySelector('button[type=submit]')).then(() => { closeModal(); if (back === 'checkout') checkoutModal(); else { render(); showToast('Delivery details saved'); } });
+    saveStudentDetails(d, f.querySelector('button[type=submit]')).then(() => { closeModal(); if (back === 'checkout') checkoutModal(); else if (back.startsWith('store:')) { const sp = state.promos.find(x => x.id === back.slice(6)); render(); if (sp) storeBuyModal(sp); } else { render(); showToast('Delivery details saved'); } });
   }
   else if (f.id === 'welcome-form') {
     const err = validateDetails(d); if (err) { showToast(err); return; }
@@ -1196,6 +1228,14 @@ document.addEventListener('submit', e => {
     if (!(rating >= 1 && rating <= 5)) { showToast('Tap a star from 1 to 5 first'); return; }
     if (CLOUD) { closeModal(); run(() => cloud.submitReview(order.uuid, rating, d.improvement?.trim() || ''), 'Thanks for rating your order'); }
     else { order.review = { rating, improvement: d.improvement?.trim() || '', createdAt: new Date().toISOString() }; persist(); closeModal(); render(); showToast('Thanks for rating your order'); }
+  }
+  else if (f.matches('.store-otp-form')) {
+    if (!CLOUD) {   // demo: check against the OTP shown to the student
+      const o = state.orders.find(x => x.id === f.dataset.storeOrder);
+      if (!o || String(d.otp) !== String(o.deliveryOtp)) { showToast('That OTP is incorrect.'); return; }
+      updateOrder(o.id, { status: 'Delivered', fulfilmentNote: String(d.note || '').trim().slice(0, 200) }); render(); showToast('Order marked delivered'); return;
+    }
+    run(() => cloud.completeStoreOrder(f.dataset.storeOrder, d.otp, d.note), 'Order marked delivered');
   }
   else if (f.matches('.otp-form')) {
     if (!CLOUD) { showToast('OTP verification requires the secure Supabase backend.'); return; }

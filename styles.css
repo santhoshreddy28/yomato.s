@@ -476,3 +476,10 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .rv-foot .rv-avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff8a3d,#e5484d);color:#fff;font-weight:700;font-size:13px}
 .rv-who{font-size:13px;color:var(--muted);font-weight:600}.rv-foot .icon-btn{margin-left:auto}
 .review-list{gap:16px}
+
+/* store orders */
+.store-tag{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#a4501a;background:#fff1e3;border:1px solid #ffe0c4;border-radius:12px;padding:8px 12px;margin:10px 0 0}
+.store-otp-form{display:grid;gap:8px;margin:12px 0 0;padding:12px;border-radius:14px;background:rgba(0,0,0,.04)}
+.store-otp-form label{font-size:12.5px;font-weight:700}.store-otp-form input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);font:inherit;background:var(--card,#fff);color:inherit}
+.store-otp-form input[name=otp]{letter-spacing:8px;text-align:center;font-weight:800;font-size:20px}
+.store-buy{gap:14px}.store-buy-item{display:flex;gap:14px;align-items:center}.store-buy-item .promo-art{width:84px;height:84px;flex:none;border-radius:16px;overflow:hidden}.store-buy-item>div:last-child{display:grid;gap:4px}
