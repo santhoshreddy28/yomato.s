@@ -1018,11 +1018,11 @@ document.addEventListener('click', async e => {
       <li>Updating an older Yomato that won’t install? <b>Uninstall</b> the old app first.</li></ol>
       <p class="help-alt"><b>Still stuck?</b> Use Chrome’s menu (⋮) → <b>Add to Home screen</b>. You get the same Yomato on your home screen without installing an APK.</p></div>`); break;
     case 'update-app': {
-      const card = b.closest('.apk-card'), msg = card?.querySelector('[data-update-msg]'); if (b.disabled) break;
-      b.disabled = true; b.textContent = 'Downloading…';
-      installUpdate(p => { if (msg) msg.textContent = p >= 0 ? `Downloading update… ${p}%` : 'Downloading update…'; })
-        .then(r => { b.disabled = false; b.textContent = 'Update now'; if (msg) msg.textContent = r === 'permission' ? 'Allow installs for Yomato in the screen that opened, then tap Update again' : 'Tap Install in the box that appears'; })
-        .catch(e => { b.disabled = false; b.textContent = 'Try again'; if (msg) msg.textContent = 'Update failed: ' + (e?.message || 'check your connection'); });
+      if (upd.busy) break;   // the card is redrawn by every refresh: a second tap must never start a second download
+      upd.busy = true; upd.pct = -1; upd.msg = ''; paintUpdate();
+      installUpdate(p => { upd.pct = p; paintUpdate(); })
+        .then(r => { if (r === 'busy') return; upd.busy = false; upd.msg = r === 'permission' ? 'Allow installs for Yomato in the screen that opened, then tap Update again' : 'Tap Install in the box that appears'; paintUpdate(); })
+        .catch(e => { upd.busy = false; upd.msg = /already downloading/i.test(e?.message || '') ? '' : 'Update failed: ' + (e?.message || 'check your connection'); if (!upd.msg) upd.busy = true; paintUpdate(); });
       break;
     }
     case 'get-apk': if (!apkReady) { e.preventDefault(); showToast('The Android app is being prepared — please try again shortly.'); } break;
@@ -1282,7 +1282,13 @@ function studentStartupSplash() {
 let apkReady = false;
 const apkVisible = () => !isNativeApp && !isStandaloneApp && /Android/i.test(navigator.userAgent) && !(() => { try { return sessionStorage.getItem('yomato.apk.dismissed'); } catch { return false; } })();
 let updateInfo = null;
-const updateCard = () => updateInfo ? `<div class="apk-card update"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>New Yomato update</b><small data-update-msg>Get the latest look and improvements</small></div><button class="primary-btn apk-btn" data-action="update-app">Update now</button></div>` : '';
+const upd = { busy: false, pct: -1, msg: '' };   // survives re-renders, so the card always shows the real download state
+const updMsg = () => upd.busy ? (upd.pct >= 0 ? `Downloading update… ${upd.pct}%` : 'Downloading update…') : (upd.msg || 'Get the latest look and improvements');
+const updBtn = () => upd.busy ? 'Downloading…' : (upd.msg.startsWith('Update failed') ? 'Try again' : 'Update now');
+const updateCard = () => updateInfo ? `<div class="apk-card update"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>New Yomato update</b><small data-update-msg>${esc(updMsg())}</small></div><button class="primary-btn apk-btn" data-action="update-app" ${upd.busy ? 'disabled' : ''}>${updBtn()}</button></div>` : '';
+function paintUpdate() {
+  document.querySelectorAll('.apk-card.update').forEach(card => { const m = card.querySelector('[data-update-msg]'), bt = card.querySelector('[data-action=update-app]'); if (m) m.textContent = updMsg(); if (bt) { bt.disabled = upd.busy; bt.textContent = updBtn(); } });
+}
 const apkCard = () => updateCard() || (apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button><button class="apk-help" data-action="install-help">Install blocked or “unknown app”? Tap for help</button></div>` : '');
 const apkSlot = () => `<div class="apk-slot">${apkCard()}</div>`;
 checkUpdate().then(u => { updateInfo = u; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });

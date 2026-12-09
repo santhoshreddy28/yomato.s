@@ -46,7 +46,7 @@ export async function installUpdate(onProgress) {
   const handle = await Updater.addListener('progress', e => onProgress?.(e.percent));
   try {
     const r = await Updater.downloadAndInstall({ url: UPDATE_APK_URL });
-    return r.needsPermission ? 'permission' : 'installing';
+    return r.needsPermission ? 'permission' : r.downloading ? 'busy' : 'installing';
   } finally { handle.remove(); }
 }
 

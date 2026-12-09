@@ -35,7 +35,7 @@ public class ApkUpdaterPlugin extends Plugin {
             JSObject r = new JSObject(); r.put("needsPermission", true); call.resolve(r);
             return;
         }
-        if (running) { call.reject("Update already downloading"); return; }
+        if (running) { JSObject r = new JSObject(); r.put("downloading", true); call.resolve(r); return; }
         running = true;
         new Thread(() -> {
             HttpURLConnection c = null;
