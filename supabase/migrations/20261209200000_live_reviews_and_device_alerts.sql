@@ -86,7 +86,8 @@ begin
        limit 20
     ) x;
   end if;
-  return jsonb_build_object('now', clock_timestamp() - interval '15 seconds', 'orders', v_orders)   -- 15 s overlap; the app de-duplicates by order id;
+  -- 15 s overlap on the cursor; the app de-duplicates by order id
+  return jsonb_build_object('now', clock_timestamp() - interval '15 seconds', 'orders', v_orders);
 end;
 $$;
 revoke all on function public.poll_alerts(text, timestamptz) from public;
