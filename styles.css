@@ -492,3 +492,5 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .promo-body h4{font-size:14.5px}.promo-body p{font-size:12px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .promo-tag{font-size:9.5px;padding:2px 7px}.promo-cta{padding:6px 12px;font-size:12.5px}.promo-end{font-size:10.5px}
 .promo-card:only-child{flex-basis:100%}
+
+.head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

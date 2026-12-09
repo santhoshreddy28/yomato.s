@@ -100,7 +100,7 @@ export async function refreshData() {
     const fallback = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
     // Older databases returned only enabled sections. Treat missing rows as
     // disabled so the first enabled section—not the legacy Food fallback—opens.
-    state.sections = fallback.map(base => {
+    if (!(state.sectionsHold > Date.now())) state.sections = fallback.map(base => {
       const found = sectionConfig.find(x => x.section === base.section);
       return found ? { ...base, ...found } : { ...base, enabled: false };
     });
@@ -209,6 +209,13 @@ export async function savePromotion(id, d, photo) {
   const old = state.promos.find(x => x.id === id)?.image;
   if (id) fail(await sb.from('promotions').update(row).eq('id', id)); else fail(await sb.from('promotions').insert(row));
   if (id && photo !== undefined) dropPhoto(old);
+}
+export async function clearPastPromotions() {
+  const now = Date.now(), past = state.promos.filter(p => p.ends && Date.parse(p.ends) <= now);
+  if (!past.length) return 0;
+  fail(await sb.from('promotions').delete().in('id', past.map(p => p.id)));   // explicit ids: always has a WHERE clause
+  past.forEach(p => dropPhoto(p.image));
+  return past.length;
 }
 export async function deletePromotion(id) {
   const old = state.promos.find(x => x.id === id)?.image;

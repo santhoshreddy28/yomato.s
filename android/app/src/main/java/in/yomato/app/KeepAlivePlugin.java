@@ -16,7 +16,7 @@ public class KeepAlivePlugin extends Plugin {
             Context c = getContext();
             Intent i = new Intent(c, KeepAliveService.class);
             String url = call.getString("url"), key = call.getString("key"), token = call.getString("token");
-            if (url != null && key != null && token != null) { i.putExtra("url", url); i.putExtra("key", key); i.putExtra("token", token); }
+            if (url != null && key != null && token != null) { i.putExtra("url", url); i.putExtra("key", key); i.putExtra("token", token); i.putExtra("mode", call.getString("mode", "staff")); }
             ContextCompat.startForegroundService(c, i);
             call.resolve();
         } catch (Exception e) { call.reject(e.getMessage()); }

@@ -471,6 +471,7 @@ function addReviewModal() {
 }
 
 /* ---------------- promotions ---------------- */
+const promoPast = p => !!p.ends && Date.parse(p.ends) <= Date.now();
 const promoLive = p => p.active && (!p.starts || Date.parse(p.starts) <= Date.now()) && (!p.ends || Date.parse(p.ends) > Date.now());
 const toLocalInput = iso => { if (!iso) return ''; const d = new Date(iso), n = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}T${n(d.getHours())}:${n(d.getMinutes())}`; };
 const fromLocalInput = v => v ? new Date(v).toISOString() : null;
@@ -483,7 +484,7 @@ function promoStrip() {
 }
 function adminPromos() {
   const list = [...state.promos].sort((a, b) => (a.position || 0) - (b.position || 0));
-  return `${pageHead('Store / Promotions', 'Offers and ads shown to students at the top of the menu', `<button class="primary-btn" data-action="add-promo">${ico('plus')} Add promotion</button>`)}
+  return `${pageHead('Store / Promotions', 'Offers and ads shown to students at the top of the menu', `<div class="head-actions"><button class="secondary-btn" data-action="clear-past-promos">${ico('trash')} Clear past promotions${list.filter(promoPast).length ? ` (${list.filter(promoPast).length})` : ''}</button><button class="primary-btn" data-action="add-promo">${ico('plus')} Add promotion</button></div>`)}
   ${list.length ? `<div class="promo-admin-list">${list.map(p => { const live = promoLive(p); return `<article class="promo-row card ${p.active ? '' : 'off'}"><div class="promo-art">${promoArt(p)}</div><div><strong>${esc(p.title)}</strong><br><small>${live ? 'Live now' : !p.active ? 'Disabled' : (p.starts && Date.parse(p.starts) > Date.now() ? 'Scheduled' : 'Expired')}${p.price != null ? ` · ${money(p.price)}` : ''}${p.regular != null ? ` (was ${money(p.regular)})` : ''}${p.starts ? ` · from ${istDate(p.starts)}` : ''}${p.ends ? ` · until ${istDate(p.ends)}` : ''}</small></div><div class="row-actions"><button class="toggle ${p.active ? 'on' : ''}" data-action="toggle-promo" data-id="${esc(p.id)}" aria-label="Enable ${esc(p.title)}" aria-pressed="${p.active}"></button><button class="icon-btn" data-action="edit-promo" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.title)}">${ico('edit')}</button><button class="icon-btn danger" data-action="delete-promo" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">${ico('trash')}</button></div></article>`; }).join('')}</div>` : empty('No promotions yet. Add one and it appears in the student app straight away.')}
   <p class="footer-note">Promotions are advertisements, separate from the food menu. Disabled and expired ones are hidden from students.</p>`;
 }
@@ -989,21 +990,17 @@ document.addEventListener('click', async e => {
     } break;
     case 'section-move': {
       const section = b.dataset.section || state.section;
-      const list = orderedSections(), i = list.findIndex(s => s.section === section);
-      const j = b.dataset.direction === 'up' ? (i - 1 + list.length) % list.length : (i + 1) % list.length;
-      if (i >= 0 && j >= 0 && j < list.length) {
-        [list[i].position, list[j].position] = [list[j].position, list[i].position];
-        state.sections = [...state.sections];
-        const snapshot = state.sections.map(s => ({ ...s }));
-        render();
-        if (CLOUD) {
-          showToast('Saving section order…');
-          cloud.saveSections(snapshot).then(() => {
-            showToast('Section order saved');
-            return cloud.refreshData();
-          }).then(sig => { if (sig) { lastSig = sig; render(); } }).catch(e => showToast(e.message || 'Could not save section order'));
-        } else { persist(); showToast('Section order saved'); }
-      }
+      const list = orderedSections(), i = list.findIndex(x => x.section === section);
+      if (i < 0 || list.length < 2) break;
+      const j = (i + (b.dataset.direction === 'up' ? -1 : 1) + list.length) % list.length;   // past either end it wraps round
+      // Move exactly one step and renumber 1..n, so ties or gaps in the saved positions can never freeze a section.
+      const next = list.map(x => ({ ...x })); next.splice(j, 0, next.splice(i, 1)[0]); next.forEach((x, k) => { x.position = k + 1; });
+      state.sections = next; state.sectionsHold = Date.now() + 8000;   // the 2-second refresh must not undo the move while it saves
+      render();
+      if (CLOUD) {
+        cloud.saveSections(next.map(x => ({ ...x }))).then(() => { state.sectionsHold = 0; showToast('Section order saved'); return cloud.refreshData(); })
+          .then(sig => { if (sig) { lastSig = sig; render(); } }).catch(e => { state.sectionsHold = 0; showToast(e.message || 'Could not save section order'); });
+      } else { persist(); showToast('Section order saved'); }
       break;
     }
     case 'edit-address': closeModal(); addressModal(); break;
@@ -1104,6 +1101,14 @@ document.addEventListener('click', async e => {
     case 'add-review': addReviewModal(); break;
     case 'delete-review': if (confirm('Delete this review?')) { if (CLOUD) await run(() => cloud.deleteReview(id), 'Review deleted'); else if (id.startsWith('order:')) { const o = state.orders.find(x => `order:${x.id}` === id); if (o) delete o.review; persist(); render(); showToast('Review deleted'); } else { state.reviewStore = state.reviewStore.filter(x => x.id !== id); persist(); render(); showToast('Review deleted'); } } break;
     case 'clear-reviews': if (confirm('Delete ALL reviews permanently? This cannot be undone.')) { if (CLOUD) await run(() => cloud.clearReviews(), n => `${n || 0} reviews deleted`); else { state.orders.forEach(o => { delete o.review; }); state.reviewStore = []; persist(); render(); showToast('All reviews deleted'); } } break;
+    case 'clear-past-promos': {
+      const past = state.promos.filter(promoPast);
+      if (!past.length) { showToast('No past promotions to clear'); break; }
+      if (!confirm(`Delete ${past.length} expired promotion${past.length > 1 ? 's' : ''}? Live, scheduled and disabled ones are kept.`)) break;
+      if (CLOUD) await run(() => cloud.clearPastPromotions(), n => `${n || 0} past promotions cleared`);
+      else { state.promos = state.promos.filter(p => !promoPast(p)); persist(); render(); showToast(`${past.length} past promotions cleared`); }
+      break;
+    }
     case 'add-promo': promoModal(); break;
     case 'edit-promo': promoModal(id); break;
     case 'toggle-promo': { const p = state.promos.find(x => x.id === id); if (!p) break; if (CLOUD) await run(() => cloud.togglePromotion(id, !p.active), p.active ? 'Promotion disabled' : 'Promotion enabled'); else { p.active = !p.active; persist(); render(); } break; }
@@ -1363,7 +1368,7 @@ async function enterApp() {
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
   if (state.role === 'delivery' || state.role === 'admin') startNativeAlerts();
   if (state.role === 'delivery' || state.role === 'admin') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
-  if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); }
+  if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); syncStudentTracking(); }
   render();
   if (MODE === 'staff') {   // reopen on the page they were using
     let saved = null; try { saved = localStorage.getItem('yomato.staffPage'); } catch { /* ignore */ }
@@ -1381,6 +1386,20 @@ async function startNativeAlerts() {
     if (!token) { token = await cloud.registerAlertDevice(); localStorage.setItem('yomato.alertToken', token); }
     nativeAlerts = await setOnline(true, { url: cloud.backend.url, key: cloud.backend.key, token });
   } catch { nativeAlerts = false; await setOnline(true); }   // migration not applied yet: keep the app alive and fall back to in-page alerts
+}
+let studentTracking = false;
+/** Student, APK only: while an order is active, a native service watches its status so updates arrive with the app in the background. */
+async function syncStudentTracking() {
+  if (!isNativeApp || !CLOUD || state.role !== 'student') return;
+  const active = state.orders.some(o => !['Delivered', 'Cancelled'].includes(o.status));
+  if (active && !studentTracking) {
+    studentTracking = true;
+    try {
+      let token = localStorage.getItem('yomato.studentAlertToken');
+      if (!token) { token = await cloud.registerAlertDevice(); localStorage.setItem('yomato.studentAlertToken', token); }
+      studentTracking = await setOnline(true, { url: cloud.backend.url, key: cloud.backend.key, token, mode: 'student' });
+    } catch { studentTracking = false; /* migration not run yet: the in-app alerts still work */ }
+  } else if (!active && studentTracking) { studentTracking = false; await setOnline(false); }
 }
 async function stopNativeAlerts() {
   nativeAlerts = false;
@@ -1407,12 +1426,11 @@ async function poll() {
     if (state.role === 'student') {
       state.orders.forEach(o => {
         const previous = seenStudentOrderStates.get(o.id);
-        if (o.status === 'Out for delivery' && previous !== 'Out for delivery') {
-          notify('Yomato order is out for delivery', { body: `${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')} · Your delivery is on the way.` });
-        }
+        const msg = { Accepted: ['Order accepted', 'We have accepted your order.'], Preparing: ['Preparing your order', 'Your food is being prepared.'], 'Ready for pickup': ['Order is ready', 'Your order is packed and ready.'], 'Out for delivery': ['Out for delivery', 'Your order is on the way. Keep your OTP ready.'], Delivered: ['Order delivered', 'Enjoy! Tap to rate your order.'], Cancelled: ['Order cancelled', 'Your order was cancelled.'] }[o.status];
+        if (previous && previous !== o.status && msg && !studentTracking) notify(msg[0], { body: `${msg[1]} ${o.items.map(i => `${i.qty} × ${i.name}`).join(', ')}` });
       });
     }
-    if (state.role === 'student') seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status]));
+    if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); syncStudentTracking(); }
     if (sig === lastSig) return;
     const busy = document.querySelector('.modal-backdrop,.game-screen') || document.activeElement?.closest?.('#page input,#page select');
     if (!busy) { lastSig = sig; render(); }   // if the person is mid-edit, redraw on the next poll instead

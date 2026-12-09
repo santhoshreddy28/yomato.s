@@ -26,7 +26,7 @@ import org.json.JSONObject;
  * Android freezes the web page when the app is in the background, so alerts must not depend on it.
  */
 public class KeepAliveService extends Service {
-    private static final String CH_ONLINE = "yomato_online", CH_ORDERS = "yomato_orders_alert";
+    private static final String CH_ONLINE = "yomato_online", CH_ORDERS = "yomato_orders_alert", CH_UPDATES = "yomato_order_updates";
     private PowerManager.WakeLock wake;
     private volatile Thread poller;
     private volatile boolean running;
@@ -35,7 +35,7 @@ public class KeepAliveService extends Service {
         SharedPreferences sp = getSharedPreferences("yomato_alert", MODE_PRIVATE);
         if (intent != null && intent.hasExtra("token")) {   // a fresh start from the app: remember the settings and begin from "now"
             sp.edit().putString("url", intent.getStringExtra("url")).putString("key", intent.getStringExtra("key"))
-              .putString("token", intent.getStringExtra("token")).remove("cursor").remove("seen").apply();
+              .putString("token", intent.getStringExtra("token")).putString("mode", intent.getStringExtra("mode")).remove("cursor").remove("seen").remove("ostat").apply();
         }
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -46,10 +46,15 @@ public class KeepAliveService extends Service {
             orders.setDescription("A new order has arrived");
             orders.enableVibration(true);
             nm.createNotificationChannel(orders);
+            NotificationChannel upd = new NotificationChannel(CH_UPDATES, "Order updates", NotificationManager.IMPORTANCE_HIGH);
+            upd.setDescription("Your order was accepted, is on the way, or was delivered");
+            upd.enableVibration(true);
+            nm.createNotificationChannel(upd);
         }
+        boolean student = "student".equals(sp.getString("mode", "staff"));
         Notification n = new NotificationCompat.Builder(this, CH_ONLINE)
-            .setSmallIcon(R.drawable.ic_stat_yomato).setContentTitle("Yomato is online")
-            .setContentText("You will be alerted when a new order arrives").setOngoing(true).setContentIntent(openApp()).build();
+            .setSmallIcon(R.drawable.ic_stat_yomato).setContentTitle(student ? "Tracking your order" : "Yomato is online")
+            .setContentText(student ? "You will get a notification when your order status changes" : "You will be alerted when a new order arrives").setOngoing(true).setContentIntent(openApp()).build();
         int type = Build.VERSION.SDK_INT >= 29 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC : 0;
         ServiceCompat.startForeground(this, 4101, n, type);
         if (wake == null) {
@@ -97,6 +102,8 @@ public class KeepAliveService extends Service {
         StringBuilder sb = new StringBuilder();
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) { String l; while ((l = r.readLine()) != null) sb.append(l); }
         JSONObject res = new JSONObject(sb.toString());
+        JSONArray mine = res.optJSONArray("mine");
+        if ("student".equals(sp.getString("mode", "staff"))) { handleMine(sp, mine); return; }
         JSONArray orders = res.optJSONArray("orders");
         String seen = sp.getString("seen", "");
         if (cursor != null && orders != null) {
@@ -112,6 +119,50 @@ public class KeepAliveService extends Service {
         // the server hands back its clock minus 15 s, so an order committed a moment late is never missed (de-duplicated by id)
         String next = res.optString("now", null);
         sp.edit().putString("cursor", next).putString("seen", seen).apply();
+    }
+
+    /** Student: compare each recent order's status with the last one we saw and notify on a change. */
+    private void handleMine(SharedPreferences sp, JSONArray mine) throws Exception {
+        if (mine == null) return;
+        String saved = sp.getString("ostat", null);
+        JSONObject last = saved == null ? new JSONObject() : new JSONObject(saved);
+        boolean baseline = saved == null;   // first check: remember the current statuses, never alert for them
+        boolean active = false;
+        JSONObject now = new JSONObject();
+        for (int i = 0; i < mine.length(); i++) {
+            JSONObject o = mine.getJSONObject(i);
+            String id = o.optString("id"), st = o.optString("status");
+            now.put(id, st);
+            if (!"Delivered".equals(st) && !"Cancelled".equals(st)) active = true;
+            if (!baseline && !st.equals(last.optString(id, st))) notifyStatus(o, st);
+        }
+        sp.edit().putString("ostat", now.toString()).apply();
+        if (!active && !baseline) {   // everything is finished: stop watching and drop the ongoing notification
+            running = false;
+            sp.edit().clear().apply();
+            stopForeground(true); stopSelf();
+        }
+    }
+
+    private void notifyStatus(JSONObject o, String st) {
+        String title, text;
+        switch (st) {
+            case "Accepted": title = "Order accepted"; text = "We have accepted your order."; break;
+            case "Preparing": title = "Preparing your order"; text = "Your food is being prepared."; break;
+            case "Ready for pickup": title = "Order is ready"; text = "Your order is packed and ready."; break;
+            case "Out for delivery": title = "Out for delivery"; text = "Your order is on the way. Keep your OTP ready."; break;
+            case "Delivered": title = "Order delivered"; text = "Enjoy! Tap to rate your order."; break;
+            case "Cancelled": title = "Order cancelled"; text = "Your order was cancelled."; break;
+            default: return;
+        }
+        String items = o.optString("summary", "");
+        if (!items.isEmpty()) text = text + " " + items;
+        Notification n = new NotificationCompat.Builder(this, CH_UPDATES)
+            .setSmallIcon(R.drawable.ic_stat_yomato).setContentTitle(title).setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text)).setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS).setDefaults(Notification.DEFAULT_ALL).setAutoCancel(true)
+            .setContentIntent(openApp()).build();
+        try { NotificationManagerCompat.from(this).notify(Math.abs((o.optString("id") + st).hashCode()), n); } catch (SecurityException ignored) { /* permission not granted */ }
     }
 
     private void notifyOrder(JSONObject o) {
