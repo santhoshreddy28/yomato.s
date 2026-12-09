@@ -52,7 +52,7 @@ const mapItem = m => {
   // Keep the public Snacks label consistent while preserving the database
   // item id and section key used by ordering and stock updates.
   const name = section === 'rice' && /^pudina\s+rice$/i.test(String(m.name || '')) ? 'Puffed Rice' : m.name;
-  return { id: m.id, name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section };
+  return { id: m.id, name, desc: m.description, price: Number(m.price), available: m.is_available, stock: m.stock, order: m.sort_order ?? null, image: juiceArtwork(m.name) || String(m.image || '').replace(/^generated\/(.*)\.png$/i, 'generated/$1.jpg'), section };
 };
 const mapOrder = (o, otps = {}, reviews = {}) => {
   const business = 'food';
@@ -224,3 +224,10 @@ export const clearReviews = async () => fail(await sb.rpc('admin_clear_reviews')
 export const registerAlertDevice = async () => fail(await sb.rpc('register_alert_device'));
 export const revokeAlertDevice = async token => { try { await sb.rpc('revoke_alert_device', { p_token: token }); } catch { /* best effort */ } };
 export const backend = { url: import.meta.env.VITE_SUPABASE_URL, key: import.meta.env.VITE_SUPABASE_ANON_KEY };
+
+/** pairs = [[itemId, position]]. Position 1 = first on the menu. */
+export async function setMenuOrder(pairs) {
+  const results = await Promise.all(pairs.map(([id, n]) => sb.from('menu_items').update({ sort_order: n }).eq('id', id).eq('business', 'food')));
+  const bad = results.find(r => r.error);
+  if (bad) throw new Error(/sort_order/.test(bad.error.message) ? 'Run the latest SQL update (menu order) in Supabase first.' : bad.error.message);
+}

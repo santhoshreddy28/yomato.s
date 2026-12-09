@@ -156,16 +156,19 @@ setPortal('student');
 
 const sectionName = s => ({ rice: 'Snacks', maggie: 'Maggie', juices: 'Fresh juice / Bakery' }[s] || s);
 const STUDENT_LABEL = { menu: 'Snacks', maggie: 'Maggie', juices: 'Juice & Bakery' };
-const CHIP_ICON = { menu: 'bowl', maggie: 'flame', juices: 'cup' };
+const CHIP_ICON = { reviews: 'star',  menu: 'bowl', maggie: 'flame', juices: 'cup' };
 const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].sort((a, b) => a.position - b.position);
 const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
 const deliveryManagedSections = () => DELIVERY_SCOPE === 'juices' ? ['juices', 'maggie'] : [DELIVERY_SCOPE === 'food' ? 'rice' : (DELIVERY_SCOPE || 'rice')];
+const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9);   // admin-chosen order first, everything else keeps its usual order
+const TOP_N = 5;
+const topRank = (item, list) => list.some(x => x.order != null) ? (list.indexOf(item) < TOP_N ? list.indexOf(item) + 1 : 0) : 0;
 const activeMenu = () => state.menu.filter(x => {
   const section = x.section || 'rice';
   if (PORTAL === 'delivery') return deliveryManagedSections().includes(section) && section === state.section;
   return section === state.section;
-});
+}).sort(byOrder);
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
 /* ---------------- small helpers ---------------- */
@@ -302,28 +305,28 @@ function menuPage() {
   <ul class="facts"><li>${ico('bike')}<span><small>Delivery</small><b>To your room</b></span></li><li>${ico('leaf')}<span><small>Diet</small><b>Pure veg</b></span></li><li>${ico('pin')}<span><small>Serving</small><b>BS-13 · Blocks A &amp; B</b></span></li></ul></div></article>${rail}
   <div class="dock" id="order-box">${orderBox(item)}</div>`);
 }
-function dishCard(item, category, addAction) {
+function dishCard(item, category, addAction, rank = 0) {
   const qty = state.cart[item.id] || 0;
   const control = qty ? `<div class="stepper" aria-label="${esc(item.name)} quantity"><button type="button" data-action="qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="Remove one ${esc(item.name)}">${ico('minus')}</button><span>${qty}</span><button type="button" data-action="${addAction}" data-id="${esc(item.id)}" aria-label="Add one more ${esc(item.name)}">${ico('plus')}</button></div>`
     : `<button type="button" class="add-btn" data-action="${addAction}" data-id="${esc(item.id)}" aria-label="Add ${esc(item.name)}">ADD ${ico('plus')}</button>`;
-  return `<article class="dish ${qty ? 'in-bag' : ''}" data-juice-name="${esc(item.name.toLowerCase())}" data-juice-category="${esc(category)}"><div class="dish-art">${itemArt(item)}${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
+  return `<article class="dish ${qty ? 'in-bag' : ''}" data-juice-name="${esc(item.name.toLowerCase())}" data-juice-category="${esc(category)}"><div class="dish-art">${itemArt(item)}${rank ? `<span class="top-pick" title="Top pick #${rank}">★ Top pick</span>` : ''}${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
     <div class="dish-body"><div class="dish-top">${vegMark()}<span class="dish-cat">${esc(category)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="dish-foot"><strong>${money(item.price)}</strong>${control}</div></div></article>`;
 }
 const basketDock = () => cartEntries().length ? `<div class="dock basket"><div class="dock-inner"><div class="dock-price"><b>${cartCount()} item${cartCount() === 1 ? '' : 's'}</b><small>${money(subtotal())}</small></div><button class="primary-btn dock-cta" data-action="checkout">View basket &amp; order${ico('chevron')}</button></div></div>` : '';
 function maggieMenuPage() {
-  const items = state.menu.filter(item => item.section === 'maggie' && item.available && item.stock !== 0);
+  const items = state.menu.filter(item => item.section === 'maggie' && item.available && item.stock !== 0).sort(byOrder);
   const sectionOpen = state.sections.find(s => s.section === 'maggie')?.enabled !== false;
   if (!items.length || !sectionOpen) return studentPage(`<section class="state-card"><span class="state-ico">${ico('flame')}</span><h2>${sectionOpen ? 'Maggie is being prepared' : 'This section is taking a break'}</h2><p>Please check back when the available Maggie choices are updated.</p></section>`);
   return studentPage(`<section class="cafe"><div class="cafe-head"><div><h2>Choose your Maggie</h2><p>Add several choices — they arrive as one order. Vegetables are optional at checkout.</p></div></div>
-  <div class="dish-grid" id="maggie-grid">${items.map(i => dishCard(i, 'Maggie', 'maggie-add')).join('')}</div></section>${basketDock()}`);
+  <div class="dish-grid" id="maggie-grid">${items.map(i => dishCard(i, 'Maggie', 'maggie-add', topRank(i, items))).join('')}</div></section>${basketDock()}`);
 }
 function juiceBakeryPage() {
   const section = state.sections.find(s => s.section === 'juices');
   const juiceOrder = ['fresh lemon', 'jeera water', 'black salt lemonade', 'sugar lemonade', 'banana shake', 'oreo shake', 'cold coffee', 'butterscotch coffee', 'hazelnut coffee', 'vanilla coffee', 'classic coffee', 'hot chocolate', 'salt popcorn', 'butter popcorn', 'chilli popcorn'];
-  const items = state.menu.filter(item => (item.section || 'rice') === 'juices' && item.available && item.stock !== 0).sort((a, b) => { const ai = juiceOrder.findIndex(x => a.name.toLowerCase().includes(x)); const bi = juiceOrder.findIndex(x => b.name.toLowerCase().includes(x)); return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.name.localeCompare(b.name); });
+  const items = state.menu.filter(item => (item.section || 'rice') === 'juices' && item.available && item.stock !== 0).sort((a, b) => byOrder(a, b) || (() => { const ai = juiceOrder.findIndex(x => a.name.toLowerCase().includes(x)); const bi = juiceOrder.findIndex(x => b.name.toLowerCase().includes(x)); return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi) || a.name.localeCompare(b.name); })());
   if (section?.enabled === false) return studentPage(`<section class="state-card"><span class="state-ico">${ico('cup')}</span><h2>The counter is closed for now</h2><p>Juices, coffee, popcorn and bakery favourites will be available when this section opens.</p></section>`);
   const catOf = item => { const n = item.name.toLowerCase(); return n.includes('popcorn') ? 'Popcorn' : n.includes('coffee') || n.includes('chocolate') ? 'Café' : 'Drinks'; };
-  const cards = items.map(item => dishCard(item, catOf(item), 'juice-add')).join('');
+  const cards = items.map(item => dishCard(item, catOf(item), 'juice-add', topRank(item, items))).join('');
   const filters = [['All', 'All'], ['Drinks', 'Drinks'], ['Café', 'Café'], ['Popcorn', 'Popcorn']];
   const ticker = ['YOMATO', 'FRESH SIPS', 'MADE FOR YOUR BREAK', '환영합니다'].map(t => `<span>${t}</span>`).join('');
   const tickerHTML = `<div class="yomato-ticker" aria-hidden="true"><div class="yomato-ticker-track" style="--ticker-delay:-${((performance.now() / 1000) % 8).toFixed(3)}s">${`<div class="yomato-ticker-set">${ticker}</div>`.repeat(4)}</div></div>`;
@@ -425,11 +428,29 @@ function liveReviews() {
   return adminReviewList().filter(r => r.createdAt && istDay(Date.parse(r.createdAt)) === y).map(r => ({ ...r, reviewer: 'Anonymous student' }));
 }
 const starRow = n => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+let reviewFilter = 'all';
+const ago = iso => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : istDate(iso); };
+const filterReviews = list => reviewFilter === 'all' ? list : reviewFilter === 'low' ? list.filter(r => r.rating <= 3) : list.filter(r => r.rating === Number(reviewFilter));
+function reviewSummary() {
+  return `<div class="rv-filters" role="group" aria-label="Filter reviews">${[['all', 'Latest'], ['5', '5★'], ['4', '4★'], ['low', '3★ & below']].map(([k, l]) => `<button type="button" class="chip ${reviewFilter === k ? 'active' : ''}" data-action="review-filter" data-value="${k}">${l}</button>`).join('')}</div>`;
+}
+const MOODS = { 5: 'Loved it', 4: 'Really good', 3: 'It was okay', 2: 'Could be better', 1: 'Not happy' };
+function reviewCards(list, admin) {
+  const shown = filterReviews(list).slice().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  if (!shown.length) return `<p class="muted small rv-none">No ${reviewFilter === 'all' ? '' : 'matching '}reviews to show.</p>`;
+  return `<div class="review-list">${shown.map(r => {
+    const who = admin ? (r.admin ? 'Added by admin' : 'Student') : (r.reviewer || 'Student');
+    const dishes = String(r.items || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
+    return `<article class="review-card rv-t${r.rating}"><header class="rv-head"><span class="rv-badge"><b>${r.rating}</b><em>★</em></span><div class="rv-title"><strong>${MOODS[r.rating] || 'Reviewed'}</strong>${starRow(r.rating)}</div><time class="rv-time">${ago(r.createdAt)}</time></header>
+    ${dishes.length ? `<div class="rv-dishes">${dishes.map(d => `<span>${esc(d)}</span>`).join('')}</div>` : ''}
+    ${r.text ? `<blockquote>${esc(r.text)}</blockquote>` : '<p class="muted small rv-nocomment">Rated without a comment.</p>'}
+    <footer class="rv-foot"><span class="rv-avatar" aria-hidden="true">${esc(who.trim().charAt(0).toUpperCase() || 'S')}</span><span class="rv-who">${esc(who)}</span>${admin ? `<button class="icon-btn danger" data-action="delete-review" data-id="${esc(r.id)}" aria-label="Delete review">${ico('trash')}</button>` : ''}</footer></article>`;
+  }).join('')}</div>`;
+}
 function reviewsPage() {
-  const list = liveReviews(), avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
-  return `<div class="wrap">${pageHead('Live reviews', 'What students are saying about today’s orders — updates as they come in.')}
-  ${list.length ? `<div class="review-avg">${starRow(Math.round(avg))}<span>${avg.toFixed(1)} average · ${list.length} review${list.length > 1 ? 's' : ''}</span></div>
-  <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Your order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${esc(r.reviewer || 'Anonymous student')}</span><span>·</span><span>${istDate(r.createdAt)}</span></div></article>`).join('')}</div>` : empty('No reviews yet today. They appear here the moment students rate their orders.')}</div>`;
+  const list = liveReviews();
+  return `<div class="wrap">${pageHead('Live reviews', 'What students are saying about today’s orders.', '<span class="live-pill"><i></i>Live</span>')}
+  ${list.length ? reviewSummary() + reviewCards(list, false) : empty('No reviews yet today. They appear here the moment students rate their orders.')}</div>`;
 }
 
 /* ---------------- admin: reviews ---------------- */
@@ -440,10 +461,9 @@ function adminReviewList() {
   return [...live, ...state.reviewStore].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 function adminReviews() {
-  const list = adminReviewList(), avg = list.length ? list.reduce((a, r) => a + r.rating, 0) / list.length : 0;
+  const list = adminReviewList();
   return `${pageHead('Reviews', 'Everything students said, plus reviews you add yourself', `<button class="primary-btn" data-action="add-review">${ico('plus')} Add review</button>`)}
-  ${list.length ? `<div class="review-avg">${starRow(Math.round(avg))}<span>${avg.toFixed(1)} average · ${list.length} review${list.length > 1 ? 's' : ''}</span></div>
-  <div class="review-list">${list.map(r => `<article class="review-card card"><div class="review-card-top"><strong>${esc(r.items || 'Order')}</strong>${starRow(r.rating)}</div>${r.text ? `<p>${esc(r.text)}</p>` : '<p class="muted small">No written comment.</p>'}<div class="meta"><span>${r.admin ? 'Added by admin' : 'Student'}</span><span>·</span><span>${istDate(r.createdAt)}</span><button class="icon-btn danger" data-action="delete-review" data-id="${esc(r.id)}" aria-label="Delete review">${ico('trash')}</button></div></article>`).join('')}</div>` : empty('No reviews yet.')}
+  ${list.length ? reviewSummary() + reviewCards(list, true) : empty('No reviews yet.')}
   <div class="panel danger-panel settings-block"><h3>Delete all reviews</h3><p class="muted small">Removes every review permanently. This is separate from “Clear past order records”, which never touches reviews.</p><button class="danger-btn" data-action="clear-reviews">Delete all reviews</button></div>`;
 }
 function addReviewModal() {
@@ -539,10 +559,11 @@ function adminMenu() {
   const moveControls = PORTAL === 'admin' ? `<span class="muted small">Order</span><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="up">${ico('back', 'rot90')} Up</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="down">${ico('back', 'rot-90')} Down</button>` : '';
   return `${pageHead('Menu', 'Edit each section, rotate the order, and set its growing discount', `<button class="primary-btn" data-action="add-food">${ico('plus')} Add ${itemLabel}</button>`)}
   <div class="panel section-settings"><div><strong>${sectionName(state.section)} bookings</strong><span class="settings-section-state ${cfg.enabled ? 'on' : 'off'}">${cfg.enabled ? 'Open' : 'Closed'}</span></div><div class="row-actions"><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button>${moveControls}</div></div>
-  <div class="menu-grid">${items.map(item => `<article class="menu-card ${item.available ? 'is-on' : ''}"><button class="menu-card-art thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${itemArt(item)}<span class="thumb-cam">${ico('image')} Edit</span></button>
-    <div class="menu-card-body"><div class="menu-card-top"><div><strong>${esc(item.name)}</strong><span class="muted small">${esc(item.desc)}</span></div><button class="toggle ${item.available ? 'on' : ''}" data-action="toggle-food" data-id="${item.id}" aria-label="Toggle ${esc(item.name)}" aria-pressed="${item.available}"></button></div>
+  <p class="muted small top-hint">The first ${TOP_N} items are your <b>Top picks</b>: students see them first with a ★ tag. Use ▲ ▼ or Pin to choose and order them.</p>
+  <div class="menu-grid">${items.map((item, idx) => `<article class="menu-card ${item.available ? 'is-on' : ''}"><button class="menu-card-art thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${itemArt(item)}<span class="thumb-cam">${ico('image')} Edit</span></button>
+    <div class="menu-card-body"><div class="menu-card-top"><div>${idx < TOP_N ? `<span class="top-chip">★ Top ${idx + 1}</span>` : ''}<strong>${esc(item.name)}</strong><span class="muted small">${esc(item.desc)}</span></div><button class="toggle ${item.available ? 'on' : ''}" data-action="toggle-food" data-id="${item.id}" aria-label="Toggle ${esc(item.name)}" aria-pressed="${item.available}"></button></div>
     <div class="menu-card-fields"><label>Price<span class="inline-input">₹<input aria-label="Price for ${esc(item.name)}" type="number" min="1" value="${item.price}" data-price="${item.id}"></span></label><label>Stock<input class="stock-input" aria-label="Stock for ${esc(item.name)}" type="number" min="0" placeholder="∞" value="${item.stock ?? ''}" data-stock="${item.id}"></label>
-    <div class="row-actions"><button class="icon-btn" data-action="edit-food" data-id="${item.id}" aria-label="Edit ${esc(item.name)}" title="Edit">${ico('edit')}</button><button class="icon-btn danger" data-action="delete-food" data-id="${item.id}" aria-label="Delete ${esc(item.name)}" title="Delete">${ico('trash')}</button></div></div></div></article>`).join('')}</div>
+    <div class="row-actions"><button class="icon-btn" data-action="item-move" data-dir="up" data-id="${item.id}" aria-label="Move ${esc(item.name)} up" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-action="item-move" data-dir="down" data-id="${item.id}" aria-label="Move ${esc(item.name)} down" title="Move down" ${idx === items.length - 1 ? 'disabled' : ''}>↓</button><button class="icon-btn" data-action="item-pin" data-id="${item.id}" aria-label="Pin ${esc(item.name)} to the top" title="Pin to top" ${idx === 0 ? 'disabled' : ''}>📌</button><button class="icon-btn" data-action="edit-food" data-id="${item.id}" aria-label="Edit ${esc(item.name)}" title="Edit">${ico('edit')}</button><button class="icon-btn danger" data-action="delete-food" data-id="${item.id}" aria-label="Delete ${esc(item.name)}" title="Delete">${ico('trash')}</button></div></div></div></article>`).join('')}</div>
   <p class="footer-note">Tap a photo or the pencil to edit the ${itemLabel} name, description, photo, price and stock. Leave stock empty for unlimited. Stock reduces automatically when orders are placed and returns if an order is cancelled.</p>`;
 }
 const hhmm = ([h, m]) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
@@ -1037,6 +1058,17 @@ document.addEventListener('click', async e => {
     case 'trial-game': if (PORTAL_ROLE === 'admin') launchTrialGame(); break;
     case 'replay-all-students': if (PORTAL_ROLE === 'admin') { if (CLOUD) run(() => cloud.grantGameReplayAll(), count => count ? `Another chance granted to ${count} student${count === 1 ? '' : 's'}` : 'No played students need another chance'); else showToast('Student game access requires the connected portal.'); } break;
     case 'speed-preset': { const input = document.querySelector('#game-form [name=targetSpeed]'); if (input) { input.value = b.dataset.value; document.querySelectorAll('.speed-presets .chip').forEach(c => c.classList.toggle('active', c === b)); } break; }
+    case 'item-move': case 'item-pin': {
+      const list = activeMenu(), i = list.findIndex(x => x.id === id); if (i < 0) break;
+      const to = b.dataset.action === 'item-pin' ? 0 : i + (b.dataset.dir === 'up' ? -1 : 1);
+      if (to < 0 || to >= list.length || to === i) break;
+      const next = [...list]; next.splice(to, 0, next.splice(i, 1)[0]);
+      const changes = next.map((x, k) => [x, k + 1]).filter(([x, k]) => x.order !== k);
+      if (CLOUD) await run(() => cloud.setMenuOrder(changes.map(([x, k]) => [x.id, k])), 'Menu order saved');
+      else { changes.forEach(([x, k]) => saveItem(x.id, { order: k })); render(); showToast('Menu order saved'); }
+      break;
+    }
+    case 'review-filter': reviewFilter = b.dataset.value; render(); break;
     case 'add-review': addReviewModal(); break;
     case 'delete-review': if (confirm('Delete this review?')) { if (CLOUD) await run(() => cloud.deleteReview(id), 'Review deleted'); else if (id.startsWith('order:')) { const o = state.orders.find(x => `order:${x.id}` === id); if (o) delete o.review; persist(); render(); showToast('Review deleted'); } else { state.reviewStore = state.reviewStore.filter(x => x.id !== id); persist(); render(); showToast('Review deleted'); } } break;
     case 'clear-reviews': if (confirm('Delete ALL reviews permanently? This cannot be undone.')) { if (CLOUD) await run(() => cloud.clearReviews(), n => `${n || 0} reviews deleted`); else { state.orders.forEach(o => { delete o.review; }); state.reviewStore = []; persist(); render(); showToast('All reviews deleted'); } } break;
