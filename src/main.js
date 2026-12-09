@@ -471,7 +471,6 @@ function addReviewModal() {
 }
 
 /* ---------------- promotions ---------------- */
-const promoPast = p => !!p.ends && Date.parse(p.ends) <= Date.now();
 const promoLive = p => p.active && (!p.starts || Date.parse(p.starts) <= Date.now()) && (!p.ends || Date.parse(p.ends) > Date.now());
 const toLocalInput = iso => { if (!iso) return ''; const d = new Date(iso), n = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}T${n(d.getHours())}:${n(d.getMinutes())}`; };
 const fromLocalInput = v => v ? new Date(v).toISOString() : null;
@@ -484,7 +483,7 @@ function promoStrip() {
 }
 function adminPromos() {
   const list = [...state.promos].sort((a, b) => (a.position || 0) - (b.position || 0));
-  return `${pageHead('Store / Promotions', 'Offers and ads shown to students at the top of the menu', `<div class="head-actions"><button class="secondary-btn" data-action="clear-past-promos">${ico('trash')} Clear past promotions${list.filter(promoPast).length ? ` (${list.filter(promoPast).length})` : ''}</button><button class="primary-btn" data-action="add-promo">${ico('plus')} Add promotion</button></div>`)}
+  return `${pageHead('Store / Promotions', 'Offers and ads shown to students at the top of the menu', `<div class="head-actions"><button class="secondary-btn" data-action="clear-store-orders">${ico('trash')} Clear promotion orders${state.orders.filter(o => o.section === 'store').length ? ` (${state.orders.filter(o => o.section === 'store').length})` : ''}</button><button class="primary-btn" data-action="add-promo">${ico('plus')} Add promotion</button></div>`)}
   ${list.length ? `<div class="promo-admin-list">${list.map(p => { const live = promoLive(p); return `<article class="promo-row card ${p.active ? '' : 'off'}"><div class="promo-art">${promoArt(p)}</div><div><strong>${esc(p.title)}</strong><br><small>${live ? 'Live now' : !p.active ? 'Disabled' : (p.starts && Date.parse(p.starts) > Date.now() ? 'Scheduled' : 'Expired')}${p.price != null ? ` · ${money(p.price)}` : ''}${p.regular != null ? ` (was ${money(p.regular)})` : ''}${p.starts ? ` · from ${istDate(p.starts)}` : ''}${p.ends ? ` · until ${istDate(p.ends)}` : ''}</small></div><div class="row-actions"><button class="toggle ${p.active ? 'on' : ''}" data-action="toggle-promo" data-id="${esc(p.id)}" aria-label="Enable ${esc(p.title)}" aria-pressed="${p.active}"></button><button class="icon-btn" data-action="edit-promo" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.title)}">${ico('edit')}</button><button class="icon-btn danger" data-action="delete-promo" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.title)}">${ico('trash')}</button></div></article>`; }).join('')}</div>` : empty('No promotions yet. Add one and it appears in the student app straight away.')}
   <p class="footer-note">Promotions are advertisements, separate from the food menu. Disabled and expired ones are hidden from students.</p>`;
 }
@@ -1101,12 +1100,12 @@ document.addEventListener('click', async e => {
     case 'add-review': addReviewModal(); break;
     case 'delete-review': if (confirm('Delete this review?')) { if (CLOUD) await run(() => cloud.deleteReview(id), 'Review deleted'); else if (id.startsWith('order:')) { const o = state.orders.find(x => `order:${x.id}` === id); if (o) delete o.review; persist(); render(); showToast('Review deleted'); } else { state.reviewStore = state.reviewStore.filter(x => x.id !== id); persist(); render(); showToast('Review deleted'); } } break;
     case 'clear-reviews': if (confirm('Delete ALL reviews permanently? This cannot be undone.')) { if (CLOUD) await run(() => cloud.clearReviews(), n => `${n || 0} reviews deleted`); else { state.orders.forEach(o => { delete o.review; }); state.reviewStore = []; persist(); render(); showToast('All reviews deleted'); } } break;
-    case 'clear-past-promos': {
-      const past = state.promos.filter(promoPast);
-      if (!past.length) { showToast('No past promotions to clear'); break; }
-      if (!confirm(`Delete ${past.length} expired promotion${past.length > 1 ? 's' : ''}? Live, scheduled and disabled ones are kept.`)) break;
-      if (CLOUD) await run(() => cloud.clearPastPromotions(), n => `${n || 0} past promotions cleared`);
-      else { state.promos = state.promos.filter(p => !promoPast(p)); persist(); render(); showToast(`${past.length} past promotions cleared`); }
+    case 'clear-store-orders': {
+      const mine = state.orders.filter(o => o.section === 'store'), open = mine.filter(o => !['Delivered', 'Cancelled'].includes(o.status)).length;
+      if (!mine.length) { showToast('No promotion orders to clear'); break; }
+      if (!confirm(`Delete all ${mine.length} promotion order${mine.length > 1 ? 's' : ''}${open ? ` (including ${open} still open)` : ''}? Food orders, earnings, reviews and the promotions themselves are not touched.`)) break;
+      if (CLOUD) await run(() => cloud.clearStoreOrders(), n => `${n || 0} promotion orders cleared`);
+      else { state.orders = state.orders.filter(o => o.section !== 'store'); persist(); render(); showToast(`${mine.length} promotion orders cleared`); }
       break;
     }
     case 'add-promo': promoModal(); break;

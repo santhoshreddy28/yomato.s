@@ -210,13 +210,7 @@ export async function savePromotion(id, d, photo) {
   if (id) fail(await sb.from('promotions').update(row).eq('id', id)); else fail(await sb.from('promotions').insert(row));
   if (id && photo !== undefined) dropPhoto(old);
 }
-export async function clearPastPromotions() {
-  const now = Date.now(), past = state.promos.filter(p => p.ends && Date.parse(p.ends) <= now);
-  if (!past.length) return 0;
-  fail(await sb.from('promotions').delete().in('id', past.map(p => p.id)));   // explicit ids: always has a WHERE clause
-  past.forEach(p => dropPhoto(p.image));
-  return past.length;
-}
+export async function clearStoreOrders() { return Number(fail(await sb.rpc('admin_clear_store_orders'))) || 0; }
 export async function deletePromotion(id) {
   const old = state.promos.find(x => x.id === id)?.image;
   fail(await sb.from('promotions').delete().eq('id', id)); dropPhoto(old);
