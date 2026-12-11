@@ -83,7 +83,7 @@ export async function refreshData() {
     sb.rpc('get_profit_totals'),
     state.role === 'student' ? Promise.resolve({ data: null, error: { message: 'skip' } }) : sb.rpc('get_earnings_summary'),
     sb.from('promotions').select('*').order('position').order('created_at', { ascending: false }),
-    state.role === 'student' && state.page === 'reviews' ? sb.rpc('get_today_reviews') : Promise.resolve({ data: null, error: { message: 'skip' } }),
+    state.role === 'student' && state.page === 'reviews' ? sb.rpc('get_all_reviews').then(r => r.error ? sb.rpc('get_today_reviews') : r) : Promise.resolve({ data: null, error: { message: 'skip' } }),
     state.role === 'admin' ? sb.rpc('admin_list_reviews') : Promise.resolve({ data: null, error: { message: 'skip' } }),
     sb.rpc('get_reviews_enabled'),
   ]);

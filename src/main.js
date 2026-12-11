@@ -125,7 +125,7 @@ const illustration = item => `<span class="illus illus-${illusFor(item)}">${ILLU
 
 /* ---------------- navigation ---------------- */
 const NAV = {
-  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders'], ['reviews', 'Live reviews', 'star']],
+  student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders'], ['reviews', 'Reviews', 'star']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['settings-admin', 'Settings', 'settings'], ['game-admin', 'Game', 'bolt']],
   delivery: [['active-deliveries', 'Orders', 'bike'], ['delivery-menu', 'Menu', 'menu'], ['delivery-profit', 'Earnings', 'wallet']],
 };
@@ -424,8 +424,7 @@ const istDay = ms => new Date(ms + 19800000).toISOString().slice(0, 10);   // ca
 const istDate = iso => new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' });
 function liveReviews() {
   if (CLOUD) return state.yReviews;
-  const y = istDay(Date.now());   // live: today's reviews (Asia/Kolkata), newest first
-  return adminReviewList().filter(r => r.createdAt && istDay(Date.parse(r.createdAt)) === y).map(r => ({ ...r, reviewer: 'Anonymous student' }));
+  return adminReviewList().map(r => ({ ...r, reviewer: 'Anonymous student' }));   // every review, newest first
 }
 const starRow = n => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
 let reviewFilter = 'all';
@@ -450,8 +449,8 @@ function reviewCards(list, admin) {
 function reviewsPage() {
   if (state.reviewsOn === false) return `<div class="wrap">${pageHead('Reviews', '')}${empty('Reviews are switched off right now.')}</div>`;
   const list = liveReviews();
-  return `<div class="wrap">${pageHead('Live reviews', 'What students are saying about today’s orders.', '<span class="live-pill"><i></i>Live</span>')}
-  ${list.length ? reviewSummary() + reviewCards(list, false) : empty('No reviews yet today. They appear here the moment students rate their orders.')}</div>`;
+  return `<div class="wrap">${pageHead('Reviews', 'What students are saying about our food.', '<span class="live-pill"><i></i>Live</span>')}
+  ${list.length ? reviewSummary() + reviewCards(list, false) : empty('No reviews yet. They appear here the moment students rate their orders.')}</div>`;
 }
 
 /* ---------------- admin: reviews ---------------- */
