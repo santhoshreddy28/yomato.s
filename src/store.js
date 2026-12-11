@@ -74,6 +74,7 @@ export const state = {
   set pendingGameReward(value) { if (value) this.pendingGameRewards[this.section] = value; else delete this.pendingGameRewards[this.section]; },
   versionCfg: null,
   adminReviews: [],      // cloud: every review (admin only)
+  reviewsOn: saved.reviewsOn !== false,   // admin switch: students can rate / see reviews
   reviewStore: saved.reviewStore || [],   // demo: reviews kept after order records are cleared / added by admin
   profitTotals: saved.profitTotals || [],      // legacy retained totals (kept only as a fallback before the ledger migration is applied)
   ledger: null,          // permanent earnings per section from the ledger (null = ledger migration not applied yet)
@@ -85,7 +86,7 @@ export const state = {
   placing: false,
 };
 
-const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, portalNotice: state.portalNotice, promos: state.promos, reviewStore: state.reviewStore, profitTotals: state.profitTotals, shifts: shiftConfig() });
+const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, portalNotice: state.portalNotice, promos: state.promos, reviewStore: state.reviewStore, reviewsOn: state.reviewsOn, profitTotals: state.profitTotals, shifts: shiftConfig() });
 let persistTimer = 0;
 export function persist() {
   clearTimeout(persistTimer);

@@ -494,3 +494,8 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .promo-card:only-child{flex-basis:100%}
 
 .head-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.toggle-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.05);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.toggle-pill i{width:34px;height:20px;border-radius:999px;background:#9b9b9b;position:relative;transition:.2s}
+.toggle-pill i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.toggle-pill.on i{background:#22a559}.toggle-pill.on i::after{left:16px}

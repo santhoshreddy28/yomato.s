@@ -69,7 +69,7 @@ const mapOrder = (o, otps = {}, reviews = {}) => {
 /** Loads menu, shift times and orders into `state`. Returns a signature so callers can tell if anything changed. */
 export async function refreshData() {
   fail(await sb.rpc('sync_daily_stock'));
-  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult, profitResult, ledgerResult, promoResult, yReviewResult, adminReviewResult] = await Promise.all([
+  const [menu, shifts, orders, booking, otpResult, gameConfigResult, gameRewardResult, sectionResult, noticeResult, reviewsResult, profitResult, ledgerResult, promoResult, yReviewResult, adminReviewResult, reviewsFlag] = await Promise.all([
     sb.from('menu_items').select('*').order('created_at').order('name'),
     sb.from('shift_config').select('*').order('id'),
     sb.from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(300),
@@ -85,6 +85,7 @@ export async function refreshData() {
     sb.from('promotions').select('*').order('position').order('created_at', { ascending: false }),
     state.role === 'student' && state.page === 'reviews' ? sb.rpc('get_today_reviews') : Promise.resolve({ data: null, error: { message: 'skip' } }),
     state.role === 'admin' ? sb.rpc('admin_list_reviews') : Promise.resolve({ data: null, error: { message: 'skip' } }),
+    sb.rpc('get_reviews_enabled'),
   ]);
   const info = fail(booking);
   setServerClock(Date.parse(info.server_now) - Date.now());
@@ -116,6 +117,7 @@ export async function refreshData() {
   // Ledger totals are permanent. Until the migration is applied the old calculation keeps working (ledger = null).
   if (state.role !== 'student') state.ledger = ledgerResult?.error ? null : (ledgerResult.data || []).map(r => ({ section: r.section, orders: Number(r.delivered_orders), items: Number(r.items), paid: Number(r.paid), game: Number(r.game_discount), admin: Number(r.admin_share), delivery: Number(r.delivery_fee), rider: Number(r.rider_share) }));
   if (state.role === 'admin' && !adminReviewResult?.error) state.adminReviews = (adminReviewResult.data || []).map(r => ({ id: r.review_id, rating: Number(r.rating), text: r.improvement || '', items: r.item_names || '', createdAt: r.created_at, admin: !!r.added_by_admin }));
+  state.reviewsOn = reviewsFlag?.error ? true : reviewsFlag.data !== false;   // before the SQL is run, reviews simply stay on
   state.promos = promoResult?.error ? [] : (promoResult.data || []).map(mapPromo);
   if (state.role === 'student' && state.page === 'reviews' && !yReviewResult?.error) state.yReviews = (yReviewResult.data || []).map(r => ({ id: r.review_id, rating: Number(r.rating), text: r.improvement, items: r.item_names, createdAt: r.created_at, date: r.review_date, reviewer: r.reviewer }));
   state.gamePlayed = !!state.gameConfig.played;
@@ -210,6 +212,7 @@ export async function savePromotion(id, d, photo) {
   if (id) fail(await sb.from('promotions').update(row).eq('id', id)); else fail(await sb.from('promotions').insert(row));
   if (id && photo !== undefined) dropPhoto(old);
 }
+export async function setReviewsEnabled(on) { return fail(await sb.rpc('set_reviews_enabled', { p_on: !!on })); }
 export async function clearStoreOrders() { return Number(fail(await sb.rpc('admin_clear_store_orders'))) || 0; }
 export async function deletePromotion(id) {
   const old = state.promos.find(x => x.id === id)?.image;

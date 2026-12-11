@@ -138,7 +138,7 @@ const navItems = () => {
   if (PORTAL === 'student') {
     const pages = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
-    return [...sectionLinks, NAV.student.find(x => x[0] === 'orders'), NAV.student.find(x => x[0] === 'reviews')];
+    return [...sectionLinks, NAV.student.find(x => x[0] === 'orders'), ...(state.reviewsOn !== false ? [NAV.student.find(x => x[0] === 'reviews')] : [])];
   }
   return NAV[PORTAL] || NAV[state.role];
 };
@@ -211,7 +211,7 @@ function developmentNotice() {
 const activeStudentOrders = () => (CLOUD ? state.orders : state.orders.filter(o => !state.profile.phone || o.customer.phone === state.profile.phone)).filter(o => !['Delivered', 'Cancelled'].includes(o.status));
 function studentTabs() {
   const n = activeStudentOrders().length;
-  return [{ page: firstStudentPage(), label: 'Menu', ic: 'home', active: !['orders', 'reviews'].includes(state.page), badge: 0 }, { page: 'orders', label: 'My orders', ic: 'orders', active: state.page === 'orders', badge: n }, { page: 'reviews', label: 'Reviews', ic: 'star', active: state.page === 'reviews', badge: 0 }];
+  return [{ page: firstStudentPage(), label: 'Menu', ic: 'home', active: !['orders', 'reviews'].includes(state.page), badge: 0 }, { page: 'orders', label: 'My orders', ic: 'orders', active: state.page === 'orders', badge: n }, ...(state.reviewsOn !== false ? [{ page: 'reviews', label: 'Reviews', ic: 'star', active: state.page === 'reviews', badge: 0 }] : [])];
 }
 function tabbar() {
   if (PORTAL === 'student') {
@@ -363,7 +363,7 @@ function orderCard(o, allowCancel = false) {   // compact receipt: past orders, 
   <div class="order-items">${o.items.map(i => `${i.qty} × ${esc(i.name)}`).join(' · ')}</div>
   ${o.review && !student ? `<div class="review-summary">${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''}</div>` : ''}
   <div class="order-meta"><span>${ico('pin')} Block ${esc(o.customer.block)} · Room ${esc(o.customer.room)}${student ? '' : ` · ${esc(o.customer.name)}`}</span><strong>${o.discount ? `<s>${money(o.subtotal)}</s> ` : ''}${money(o.total)}</strong></div>
-  ${student && o.section !== 'store' && ['Delivered', 'Cancelled'].includes(o.status) ? `<button class="secondary-btn reorder-btn" data-action="reorder" data-id="${esc(o.id)}">${ico('bolt')} Order again</button>` : ''}${o.status === 'Delivered' && student ? (o.review ? `<div class="review-summary">You rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''} <button class="link-btn" data-action="rate-order" data-id="${esc(o.id)}">Edit</button></div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">${ico('star')} Rate your order</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</article>`;
+  ${student && o.section !== 'store' && ['Delivered', 'Cancelled'].includes(o.status) ? `<button class="secondary-btn reorder-btn" data-action="reorder" data-id="${esc(o.id)}">${ico('bolt')} Order again</button>` : ''}${o.status === 'Delivered' && student && (state.reviewsOn !== false || o.review) ? (o.review ? `<div class="review-summary">You rated ${'★'.repeat(o.review.rating)}${'☆'.repeat(5 - o.review.rating)}${o.review.improvement ? ` · ${esc(o.review.improvement)}` : ''} <button class="link-btn" data-action="rate-order" data-id="${esc(o.id)}">Edit</button></div>` : `<button class="secondary-btn rate-food-btn" data-action="rate-order" data-id="${esc(o.id)}">${ico('star')} Rate your order</button>`) : ''}${allowCancel && ['Placed', 'Accepted', 'Preparing', 'Ready for pickup'].includes(o.status) ? `<button class="cancel-order-btn" data-action="cancel-order" data-id="${esc(o.id)}">Cancel order</button>` : ''}</article>`;
 }
 function foodRatingModal(orderId) {
   const prev = state.orders.find(o => o.id === orderId)?.review, cur = prev?.rating || 0;
@@ -448,6 +448,7 @@ function reviewCards(list, admin) {
   }).join('')}</div>`;
 }
 function reviewsPage() {
+  if (state.reviewsOn === false) return `<div class="wrap">${pageHead('Reviews', '')}${empty('Reviews are switched off right now.')}</div>`;
   const list = liveReviews();
   return `<div class="wrap">${pageHead('Live reviews', 'What students are saying about today’s orders.', '<span class="live-pill"><i></i>Live</span>')}
   ${list.length ? reviewSummary() + reviewCards(list, false) : empty('No reviews yet today. They appear here the moment students rate their orders.')}</div>`;
@@ -462,7 +463,8 @@ function adminReviewList() {
 }
 function adminReviews() {
   const list = adminReviewList();
-  return `${pageHead('Reviews', 'Everything students said, plus reviews you add yourself', `<button class="primary-btn" data-action="add-review">${ico('plus')} Add review</button>`)}
+  return `${pageHead('Reviews', 'Everything students said, plus reviews you add yourself', `<div class="head-actions"><button class="toggle-pill ${state.reviewsOn !== false ? 'on' : ''}" data-action="toggle-reviews" aria-pressed="${state.reviewsOn !== false}"><i></i><span>Reviews ${state.reviewsOn !== false ? 'ON' : 'OFF'}</span></button><button class="primary-btn" data-action="add-review">${ico('plus')} Add review</button></div>`)}
+  ${state.reviewsOn === false ? '<p class="audience-note">Reviews are OFF: students can’t rate orders and don’t see the Reviews tab. Existing reviews are kept.</p>' : ''}
   ${list.length ? reviewSummary() + reviewCards(list, true) : empty('No reviews yet.')}
   <div class="panel danger-panel settings-block"><h3>Delete all reviews</h3><p class="muted small">Removes every review permanently. This is separate from “Clear past order records”, which never touches reviews.</p><button class="danger-btn" data-action="clear-reviews">Delete all reviews</button></div>`;
 }
@@ -1045,7 +1047,7 @@ document.addEventListener('click', async e => {
       showToast(Object.keys(cart).length < o.items.length ? 'Added what’s available today' : 'Your usual is in the basket'); break;
     }
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
-    case 'rate-order': if (state.role === 'student') foodRatingModal(id); break;
+    case 'rate-order': if (state.role === 'student') { if (state.reviewsOn === false) { showToast('Reviews are switched off right now'); break; } foodRatingModal(id); } break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'close-modal': closeModal(); break;
     case 'store-confirm': {
@@ -1097,6 +1099,12 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'review-filter': reviewFilter = b.dataset.value; render(); break;
+    case 'toggle-reviews': {
+      const next = state.reviewsOn === false;
+      if (CLOUD) await run(() => cloud.setReviewsEnabled(next), next ? 'Reviews turned on' : 'Reviews turned off');
+      else { state.reviewsOn = next; persist(); render(); showToast(next ? 'Reviews turned on' : 'Reviews turned off'); }
+      break;
+    }
     case 'add-review': addReviewModal(); break;
     case 'delete-review': if (confirm('Delete this review?')) { if (CLOUD) await run(() => cloud.deleteReview(id), 'Review deleted'); else if (id.startsWith('order:')) { const o = state.orders.find(x => `order:${x.id}` === id); if (o) delete o.review; persist(); render(); showToast('Review deleted'); } else { state.reviewStore = state.reviewStore.filter(x => x.id !== id); persist(); render(); showToast('Review deleted'); } } break;
     case 'clear-reviews': if (confirm('Delete ALL reviews permanently? This cannot be undone.')) { if (CLOUD) await run(() => cloud.clearReviews(), n => `${n || 0} reviews deleted`); else { state.orders.forEach(o => { delete o.review; }); state.reviewStore = []; persist(); render(); showToast('All reviews deleted'); } } break;
