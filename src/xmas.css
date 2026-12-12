@@ -1,0 +1,44 @@
+.xm{margin:0 0 14px;border-radius:22px;overflow:hidden;background:#0b1233;box-shadow:0 14px 34px -14px rgba(20,16,70,.7);position:relative;isolation:isolate}
+.xm-scene{position:relative;height:230px}
+.xm-scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.xm-scene svg *{transform-box:fill-box}
+.xm-copy{position:absolute;left:14px;top:30px;max-width:56%;color:#fff;z-index:2;text-shadow:0 2px 10px rgba(5,8,30,.6)}
+.xm-copy h2{margin:8px 0 4px;font-size:1.35rem;line-height:1.15;background:linear-gradient(100deg,#fff 20%,#ffd98a 45%,#fff 60%,#ff9aa8 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:xm-shim 6s linear infinite}
+.xm-copy p{margin:0;font-size:.78rem;opacity:.85}
+.xm-chip{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.04em;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(4px)}
+.xm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;background:linear-gradient(#1d1b4a,#16163a)}
+.xm-tile{font:inherit;text-align:left;color:#fff;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);border-radius:14px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer}
+div.xm-tile{cursor:default}
+.xm-tile small{font-size:.62rem;opacity:.7;text-transform:uppercase;letter-spacing:.05em}
+.xm-tile b{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xm-tile:active{transform:scale(.97)}
+/* animation: transform/opacity only */
+.xm-star{fill:#fff;animation:xm-tw 3s ease-in-out infinite}
+.xm-flake{fill:#fff;animation:xm-fall 9s linear infinite;will-change:transform}
+.xm-bulb{animation:xm-blink 2.4s ease-in-out infinite}
+.xm-win{animation:xm-flick 6s ease-in-out infinite}
+.xm-aurora path{animation:xm-aur 14s ease-in-out infinite}
+.xm-smoke circle{fill:#dfe6ff;opacity:0;animation:xm-puff 5s ease-out infinite}
+.xm-topstar{transform-origin:center;animation:xm-tw 3s ease-in-out infinite}
+.xm-rig{animation:xm-rig 16s ease-in-out infinite;will-change:transform}
+.xm-sway{transform-origin:50px -170px;transform-box:view-box;animation:xm-swing 3.4s ease-in-out infinite alternate}
+.xm-leg{transform-origin:50% 0;transform-box:fill-box;animation:xm-climb 1.1s ease-in-out infinite alternate}
+.xm-legr,.xm-armr{animation-direction:alternate-reverse}
+.xm-arm{transform-origin:50% 0;transform-box:fill-box;animation:xm-reach 1.1s ease-in-out infinite alternate}
+.xm-armr{animation-delay:-.55s}
+.xm-gift{opacity:0;animation:xm-gift 16s ease-in infinite}
+@keyframes xm-shim{to{background-position:-220% 0}}
+@keyframes xm-tw{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes xm-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),272px)}}
+@keyframes xm-blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes xm-flick{0%,100%{opacity:1}45%{opacity:.75}50%{opacity:1}70%{opacity:.85}}
+@keyframes xm-aur{0%,100%{transform:translateX(-14px);opacity:.7}50%{transform:translateX(14px);opacity:1}}
+@keyframes xm-puff{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.5}100%{opacity:0;transform:translate(14px,-46px) scale(2.2)}}
+/* Santa: drops in, bounces, pauses at the chimney, delivers a gift, then climbs back up */
+@keyframes xm-rig{0%{transform:translateY(-150px)}22%{transform:translateY(58px)}26%{transform:translateY(46px)}30%{transform:translateY(56px)}30.1%,46%{transform:translateY(55px)}78%{transform:translateY(-150px)}100%{transform:translateY(-150px)}}
+@keyframes xm-swing{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+@keyframes xm-climb{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes xm-reach{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+@keyframes xm-gift{0%,34%{opacity:0;transform:translateY(-24px)}36%{opacity:1;transform:translateY(-24px)}44%{opacity:1;transform:translateY(22px) scale(.7)}46%,100%{opacity:0;transform:translateY(24px) scale(.5)}}
+@media (min-width:700px){.xm-scene{height:280px}.xm-copy h2{font-size:1.9rem}.xm-copy{left:26px;top:44px}}
+@media (prefers-reduced-motion:reduce){.xm *,.xm-copy h2{animation:none!important}.xm-rig{transform:translateY(55px)}.xm-flake{opacity:.6}}

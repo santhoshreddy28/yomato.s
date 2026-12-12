@@ -2,6 +2,7 @@ import { state, STATUSES, AGENTS, money, cartEntries, cartCount, subtotal, uid, 
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
+import { xmasActive, xmasHero, startXmasTicker } from './xmas.js';
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
@@ -264,7 +265,15 @@ function studentHero(nextOnly = false) {
   <p class="hero-hello">${greeting()}${first ? `, ${esc(first)}` : ''} ${ico('sparkle')}</p><h1>${a}<br><em>${b}</em></h1>
   <div class="status-pill"><span class="sc-dot" aria-hidden="true"></span><b>Ordering open</b><i></i><span>${ico('bike')} Delivered to your room</span></div></section>`;
 }
-const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${studentHero(nextOnly)}${sectionChips()}${promoStrip()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
+function xmasBlock() {
+  if (PORTAL !== 'student' || !xmasActive() || ['orders', 'reviews'].includes(state.page)) return '';
+  startXmasTicker();
+  const pageOf = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
+  const sec = orderedSections()[0]?.section || 'rice';
+  const first = state.menu.filter(x => (x.section || 'rice') === sec && x.available !== false && x.stock !== 0).sort(byOrder)[0];
+  return xmasHero({ name: state.profile?.name, top: first ? { name: first.name, page: pageOf[sec] || 'menu' } : null, offers: state.promos.filter(promoLive).length });
+}
+const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${xmasBlock()}${studentHero(nextOnly)}${sectionChips()}${promoStrip()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
 const unit = () => state.section === 'maggie' ? 'bowl' : 'plate';
 function orderBox(item) {
   const qty = state.cart[item.id] || 1;
@@ -1106,6 +1115,7 @@ document.addEventListener('click', async e => {
       state.cart = cart; persist(); render(); break;
     }
     case 'checkout': closeModal(); cartModal(); break;
+    case 'xmas-offers': document.querySelector('.promo-strip')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); break;
     case 'cart-continue': closeModal(); checkoutModal(); break;
     case 'booking-warning-yes': closeModal(); state.bookingConfirmed = true; gameChoiceModal(); break;
     case 'play-game-yes': closeModal(); launchGame(); break;
