@@ -764,7 +764,7 @@ function coCartHtml() {
   const veg = state.section === 'maggie' && document.querySelector('#checkout-form [name=maggieVegetables]')?.checked;
   const lines = cartEntries(), base = subtotal(), extra = veg ? 10 * cartCount() : 0;
   return `<div class="co-lines">${lines.map(({ item, qty }) => `<div class="co-line"><div class="co-name"><strong>${esc(item.name)}</strong><small>${money(item.price)} each</small></div>
-    <div class="qty-control" role="group" aria-label="${esc(item.name)} quantity"><button type="button" data-action="co-qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="One less" ${qty <= 1 ? 'disabled' : ''}>${ico('minus')}</button><span>${qty}</span><button type="button" data-action="co-qty" data-id="${esc(item.id)}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>${ico('plus')}</button></div>
+    <div class="qty-control" role="group" aria-label="${esc(item.name)} quantity"><button type="button" data-action="co-qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="${qty <= 1 ? 'Remove' : 'One less'}">${ico('minus')}</button><span>${qty}</span><button type="button" data-action="co-qty" data-id="${esc(item.id)}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>${ico('plus')}</button></div>
     <b class="co-sum">${money(item.price * qty)}</b><button type="button" class="icon-btn danger" data-action="co-remove" data-id="${esc(item.id)}" aria-label="Remove ${esc(item.name)}">${ico('trash')}</button></div>`).join('')}</div>
   <div class="summary-line"><span>Items (${cartCount()})</span><strong>${money(base)}</strong></div>
   ${extra ? `<div class="summary-line"><span>Vegetables</span><strong>${money(extra)}</strong></div>` : ''}
@@ -775,8 +775,15 @@ function paintCheckoutCart() {
   const box = document.getElementById('co-cart'); if (!box) return;
   if (!cartCount()) { closeModal(); render(); showToast('Your basket is empty'); return; }
   box.innerHTML = coCartHtml();
+  const go = document.querySelector('[data-action=cart-continue]'); if (go) go.textContent = `Continue · ${money(subtotal())}`;
   const pv = document.querySelector('#maggie-price-preview');
   if (pv) { pv.dataset.with = subtotal() + 10 * cartCount(); pv.dataset.without = subtotal(); pv.textContent = money(document.querySelector('#checkout-form [name=maggieVegetables]')?.checked ? pv.dataset.with : pv.dataset.without); }
+}
+/** Step 1 after choosing items: review the cart, change quantities or remove items, then continue to the booking details. */
+function cartModal() {
+  if (!cartCount()) { showToast('Your cart is empty'); return; }
+  openModal(`${modalHead('Your cart')}<div class="co-cart full-width"><div id="co-cart">${coCartHtml()}</div><button type="button" class="link-btn" data-action="close-modal">+ Add more items</button></div>
+  <div class="field full-width"><button class="primary-btn full" data-action="cart-continue">Continue · ${money(subtotal())}</button></div>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function checkoutModal() {
   if (!profileComplete(state.profile)) { addressModal('checkout'); return; }   // normally never: onboarding collects this once
@@ -1098,7 +1105,8 @@ document.addEventListener('click', async e => {
       if (cart[id]) delete cart[id]; else cart[id] = 1;
       state.cart = cart; persist(); render(); break;
     }
-    case 'checkout': closeModal(); checkoutModal(); break;
+    case 'checkout': closeModal(); cartModal(); break;
+    case 'cart-continue': closeModal(); checkoutModal(); break;
     case 'booking-warning-yes': closeModal(); state.bookingConfirmed = true; gameChoiceModal(); break;
     case 'play-game-yes': closeModal(); launchGame(); break;
     case 'play-game-no': closeModal(); confirmOrderAutomatically(); break;
