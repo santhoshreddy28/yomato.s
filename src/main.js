@@ -759,6 +759,25 @@ function storeBuyModal(p) {
   <p class="audience-note full-width">${ico('gift')} Store offers don’t use the game or any discount. Your order goes straight to the admin, who delivers it and checks the OTP you’ll see in My orders.</p>
   <div class="field full-width"><button class="primary-btn full" data-action="store-confirm" data-id="${esc(p.id)}">Confirm &amp; buy · ${money(p.price)}</button><button type="button" class="secondary-btn full" data-action="close-modal">Cancel</button></div></div>`, 'checkout');
 }
+/** The basket shown inside the checkout sheet: change quantities, remove items and see the total before confirming. */
+function coCartHtml() {
+  const veg = state.section === 'maggie' && document.querySelector('#checkout-form [name=maggieVegetables]')?.checked;
+  const lines = cartEntries(), base = subtotal(), extra = veg ? 10 * cartCount() : 0;
+  return `<div class="co-lines">${lines.map(({ item, qty }) => `<div class="co-line"><div class="co-name"><strong>${esc(item.name)}</strong><small>${money(item.price)} each</small></div>
+    <div class="qty-control" role="group" aria-label="${esc(item.name)} quantity"><button type="button" data-action="co-qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="One less" ${qty <= 1 ? 'disabled' : ''}>${ico('minus')}</button><span>${qty}</span><button type="button" data-action="co-qty" data-id="${esc(item.id)}" data-delta="1" aria-label="One more" ${qty >= maxQty(item) ? 'disabled' : ''}>${ico('plus')}</button></div>
+    <b class="co-sum">${money(item.price * qty)}</b><button type="button" class="icon-btn danger" data-action="co-remove" data-id="${esc(item.id)}" aria-label="Remove ${esc(item.name)}">${ico('trash')}</button></div>`).join('')}</div>
+  <div class="summary-line"><span>Items (${cartCount()})</span><strong>${money(base)}</strong></div>
+  ${extra ? `<div class="summary-line"><span>Vegetables</span><strong>${money(extra)}</strong></div>` : ''}
+  <div class="summary-line total"><span>Basket total</span><strong>${money(base + extra)}</strong></div>
+  <small class="muted">Any game discount is applied after you confirm.</small>`;
+}
+function paintCheckoutCart() {
+  const box = document.getElementById('co-cart'); if (!box) return;
+  if (!cartCount()) { closeModal(); render(); showToast('Your basket is empty'); return; }
+  box.innerHTML = coCartHtml();
+  const pv = document.querySelector('#maggie-price-preview');
+  if (pv) { pv.dataset.with = subtotal() + 10 * cartCount(); pv.dataset.without = subtotal(); pv.textContent = money(document.querySelector('#checkout-form [name=maggieVegetables]')?.checked ? pv.dataset.with : pv.dataset.without); }
+}
 function checkoutModal() {
   if (!profileComplete(state.profile)) { addressModal('checkout'); return; }   // normally never: onboarding collects this once
   if (!state.checkoutKey) state.checkoutKey = uid();   // one key per order attempt => submit can never create two orders
@@ -766,6 +785,7 @@ function checkoutModal() {
   const playLabel = !state.gameConfig.enabled ? 'Game temporarily unavailable' : 'Continue to booking confirmation';
   const maggieTotals = state.section === 'maggie' ? { withVeg: subtotal() + 10 * cartCount(), withoutVeg: subtotal() } : null;
   openModal(`${modalHead('Almost there')}<form id="checkout-form" class="form-grid">
+  <div class="co-cart full-width"><h4>Your basket</h4><div id="co-cart">${coCartHtml()}</div><button type="button" class="link-btn" data-action="close-modal">+ Add more items</button></div>
   <div class="deliver-card full-width"><span class="dc-ico">${ico('pin')}</span><div><small>Delivering to</small><b>${esc(p.name)}</b><span>Block ${esc(p.block)} · Room ${esc(p.room)}</span><span>+91 ${esc(p.phone)}</span></div><button type="button" class="link-btn" data-action="change-address">Change</button></div>
   ${checkoutExtras(state.section === 'maggie', maggieTotals)}<p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
   <div class="field full-width"><button class="primary-btn full" type="submit">${playLabel}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
@@ -1048,6 +1068,8 @@ document.addEventListener('click', async e => {
     case 'student-orders-filter': state.ordersTab = b.dataset.filter; render(); break;
     case 'rate-order': if (state.role === 'student') { if (state.reviewsOn === false) { showToast('Reviews are switched off right now'); break; } foodRatingModal(id); } break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
+    case 'co-qty': changeQty(id, Number(b.dataset.delta)); paintCheckoutCart(); break;
+    case 'co-remove': { const rest = { ...state.cart }; delete rest[id]; state.cart = rest; persist(); if (state.section === 'juices' || state.section === 'maggie') keepScrollRender(); else refreshCart(); paintCheckoutCart(); break; }
     case 'close-modal': closeModal(); break;
     case 'store-confirm': {
       const p = state.promos.find(x => x.id === id); if (!p || state.placing) break;
@@ -1157,6 +1179,7 @@ document.addEventListener('change', e => {
   const preview = document.querySelector('#maggie-price-preview');
   if (!preview) return;
   preview.textContent = money(e.target.checked ? preview.dataset.with : preview.dataset.without);
+  paintCheckoutCart();
 });
 app.addEventListener('change', async e => {
   const t = e.target;
