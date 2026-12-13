@@ -2,6 +2,7 @@ import { state, STATUSES, AGENTS, money, cartEntries, cartCount, subtotal, uid, 
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
+import { tap, isFav, toggleFav, findBarHtml, applyFind, onFindInput, onFindChip, flyToCart, initNetBanner, downloadCsv } from './ux.js';
 import { xmasActive, xmasHero, startXmasTicker, mountXmasPage } from './xmas.js';
 if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
@@ -320,7 +321,7 @@ function dishCard(item, category, addAction, rank = 0) {
   const qty = state.cart[item.id] || 0;
   const control = qty ? `<div class="stepper" aria-label="${esc(item.name)} quantity"><button type="button" data-action="qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="Remove one ${esc(item.name)}">${ico('minus')}</button><span>${qty}</span><button type="button" data-action="${addAction}" data-id="${esc(item.id)}" aria-label="Add one more ${esc(item.name)}">${ico('plus')}</button></div>`
     : `<button type="button" class="add-btn" data-action="${addAction}" data-id="${esc(item.id)}" aria-label="Add ${esc(item.name)}">ADD ${ico('plus')}</button>`;
-  return `<article class="dish ${qty ? 'in-bag' : ''}" data-juice-name="${esc(item.name.toLowerCase())}" data-juice-category="${esc(category)}"><div class="dish-art">${itemArt(item)}${rank ? `<span class="top-pick" title="Top pick #${rank}">★ Top pick</span>` : ''}${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
+  return `<article class="dish ${qty ? 'in-bag' : ''}" data-juice-name="${esc(item.name.toLowerCase())}" data-juice-category="${esc(category)}" data-price="${Number(item.price) || 0}" data-fav="${isFav(item.id) ? 1 : 0}"><div class="dish-art">${itemArt(item)}<button type="button" class="fav-btn ${isFav(item.id) ? 'on' : ''}" data-action="fav" data-id="${esc(item.id)}" aria-label="Save ${esc(item.name)}" aria-pressed="${isFav(item.id)}"><span>${isFav(item.id) ? '♥' : '♡'}</span></button>${rank ? `<span class="top-pick" title="Top pick #${rank}">★ Top pick</span>` : ''}${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
     <div class="dish-body"><div class="dish-top">${vegMark()}<span class="dish-cat">${esc(category)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="dish-foot"><strong>${money(item.price)}</strong>${control}</div></div></article>`;
 }
 const basketDock = () => cartEntries().length ? `<div class="dock basket"><div class="dock-inner"><div class="dock-price"><b>${cartCount()} item${cartCount() === 1 ? '' : 's'}</b><small>${money(subtotal())}</small></div><button class="primary-btn dock-cta" data-action="checkout">View basket &amp; order${ico('chevron')}</button></div></div>` : '';
@@ -329,7 +330,7 @@ function maggieMenuPage() {
   const sectionOpen = state.sections.find(s => s.section === 'maggie')?.enabled !== false;
   if (!items.length || !sectionOpen) return studentPage(`<section class="state-card"><span class="state-ico">${ico('flame')}</span><h2>${sectionOpen ? 'Maggie is being prepared' : 'This section is taking a break'}</h2><p>Please check back when the available Maggie choices are updated.</p></section>`);
   return studentPage(`<section class="cafe"><div class="cafe-head"><div><h2>Choose your Maggie</h2><p>Add several choices — they arrive as one order. Vegetables are optional at checkout.</p></div></div>
-  <div class="dish-grid" id="maggie-grid">${items.map(i => dishCard(i, 'Maggie', 'maggie-add', topRank(i, items))).join('')}</div></section>${basketDock()}`);
+  ${findBarHtml()}<div class="dish-grid" id="maggie-grid">${items.map(i => dishCard(i, 'Maggie', 'maggie-add', topRank(i, items))).join('')}</div></section>${basketDock()}`);
 }
 function juiceBakeryPage() {
   const section = state.sections.find(s => s.section === 'juices');
@@ -343,11 +344,12 @@ function juiceBakeryPage() {
   const tickerHTML = `<div class="yomato-ticker" aria-hidden="true"><div class="yomato-ticker-track" style="--ticker-delay:-${((performance.now() / 1000) % 8).toFixed(3)}s">${`<div class="yomato-ticker-set">${ticker}</div>`.repeat(4)}</div></div>`;
   return studentPage(`${tickerHTML}<section class="cafe"><div class="cafe-head"><div><h2>The counter</h2><p>Add as many as you like — they arrive in one order.</p></div></div>
   <div class="filters" role="group" aria-label="Filter treats">${filters.map(([v, l]) => `<button type="button" class="pill ${juiceFilter === v ? 'active' : ''} juice-filter" data-action="juice-filter" data-filter="${v}">${l}</button>`).join('')}</div>
-  <div class="dish-grid" id="juice-grid">${cards || `<div class="empty-state"><span class="empty-ico">${ico('cup')}</span><p>Fresh picks are being prepared.</p></div>`}</div></section>${basketDock()}`);
+  ${findBarHtml()}<div class="dish-grid" id="juice-grid">${cards || `<div class="empty-state"><span class="empty-ico">${ico('cup')}</span><p>Fresh picks are being prepared.</p></div>`}</div></section>${basketDock()}`);
 }
 function filterJuiceCatalog(filter = document.querySelector('.juice-filter.active')?.dataset.filter || 'All') {
   juiceFilter = filter;
   document.querySelectorAll('#juice-grid .dish').forEach(card => { card.hidden = !(filter === 'All' || card.dataset.juiceCategory === filter); });
+  applyFind();
 }
 
 /* ---------------- student: orders ---------------- */
@@ -538,7 +540,7 @@ function adminOverview() {
   const splitRows = done.slice(0, 40).map(o => { const x = orderSplit(o); return `<article class="split-row"><div class="split-top"><strong>${esc(o.id)}</strong><span class="muted small">Room ${esc(o.customer.room)} · ${sectionName(o.section || 'rice')}</span></div><div class="split-cells">${splitCells(x)}</div>${x.game ? `<small class="muted">Game discount ${money(x.game)} deducted from admin’s ${money(ADMIN_CUT)}</small>` : ''}</article>`; }).join('');
   const kpis = [['Total orders', live.length, 'orders', 'brand'], ['In progress', active.length, 'flame', 'amber'], ['Delivered', done.length, 'check', 'green'], ['Delivered revenue', money(revenue), 'wallet', 'ink']];
   const counts = PIPELINE.map(([s, l]) => [l, live.filter(o => o.status === s).length]);
-  return `${pageHead(`${greeting().replace("Late-night cravings", "Hello")}, Admin`, 'Here’s how the hostel snacks kitchen is doing today')}
+  return `${pageHead(`${greeting().replace("Late-night cravings", "Hello")}, Admin`, 'Here’s how the hostel snacks kitchen is doing today', `<button class="secondary-btn" data-action="export-report">${ico('orders')} Download today’s report</button>`)}
   <div class="kpi-grid">${kpis.map(([l, v, ic, tone]) => `<div class="kpi tone-${tone}"><span class="kpi-ico">${ico(ic)}</span><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
   <div class="panel pipeline-panel"><h3>Order pipeline</h3><div class="pipeline">${counts.map(([l, n], i) => `<div class="pipe ${n ? 'has' : ''}"><b>${n}</b><span>${l}</span>${i < counts.length - 1 ? '<i></i>' : ''}</div>`).join('')}</div></div>
   <div class="two-col"><div class="panel"><h3>Top items</h3>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><div class="bar"><i style="width:${q / topMax * 100}%"></i></div><b>${q}</b></div>`).join('') : '<p class="muted small">No sales yet.</p>'}</div>
@@ -579,7 +581,7 @@ function adminMenu() {
   <div class="panel section-settings"><div><strong>${sectionName(state.section)} bookings</strong><span class="settings-section-state ${cfg.enabled ? 'on' : 'off'}">${cfg.enabled ? 'Open' : 'Closed'}</span></div><div class="row-actions"><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button>${moveControls}</div></div>
   <p class="muted small top-hint">The first ${TOP_N} items are your <b>Top picks</b>: students see them first with a ★ tag. Use ▲ ▼ or Pin to choose and order them.</p>
   <div class="menu-grid">${items.map((item, idx) => `<article class="menu-card ${item.available ? 'is-on' : ''}"><button class="menu-card-art thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${itemArt(item)}<span class="thumb-cam">${ico('image')} Edit</span></button>
-    <div class="menu-card-body"><div class="menu-card-top"><div>${idx < TOP_N ? `<span class="top-chip">★ Top ${idx + 1}</span>` : ''}<strong>${esc(item.name)}</strong><span class="muted small">${esc(item.desc)}</span></div><button class="toggle ${item.available ? 'on' : ''}" data-action="toggle-food" data-id="${item.id}" aria-label="Toggle ${esc(item.name)}" aria-pressed="${item.available}"></button></div>
+    <div class="menu-card-body"><div class="menu-card-top"><div>${idx < TOP_N ? `<span class="top-chip">★ Top ${idx + 1}</span>` : ''}${item.stock != null && item.stock <= 5 ? `<span class="low-chip">${item.stock <= 0 ? 'Sold out' : `Low · ${item.stock} left`}</span>` : ''}<strong>${esc(item.name)}</strong><span class="muted small">${esc(item.desc)}</span></div><button class="toggle ${item.available ? 'on' : ''}" data-action="toggle-food" data-id="${item.id}" aria-label="Toggle ${esc(item.name)}" aria-pressed="${item.available}"></button></div>
     <div class="menu-card-fields"><label>Price<span class="inline-input">₹<input aria-label="Price for ${esc(item.name)}" type="number" min="1" value="${item.price}" data-price="${item.id}"></span></label><label>Stock<input class="stock-input" aria-label="Stock for ${esc(item.name)}" type="number" min="0" placeholder="∞" value="${item.stock ?? ''}" data-stock="${item.id}"></label>
     <div class="row-actions"><button class="icon-btn" data-action="item-move" data-dir="up" data-id="${item.id}" aria-label="Move ${esc(item.name)} up" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-action="item-move" data-dir="down" data-id="${item.id}" aria-label="Move ${esc(item.name)} down" title="Move down" ${idx === items.length - 1 ? 'disabled' : ''}>↓</button><button class="icon-btn" data-action="item-pin" data-id="${item.id}" aria-label="Pin ${esc(item.name)} to the top" title="Pin to top" ${idx === 0 ? 'disabled' : ''}>📌</button><button class="icon-btn" data-action="edit-food" data-id="${item.id}" aria-label="Edit ${esc(item.name)}" title="Edit">${ico('edit')}</button><button class="icon-btn danger" data-action="delete-food" data-id="${item.id}" aria-label="Delete ${esc(item.name)}" title="Delete">${ico('trash')}</button></div></div></div></article>`).join('')}</div>
   <p class="footer-note">Tap a photo or the pencil to edit the ${itemLabel} name, description, photo, price and stock. Leave stock empty for unlimited. Stock reduces automatically when orders are placed and returns if an order is cancelled.</p>`;
@@ -705,7 +707,10 @@ function render() {
   // the configured first section has been loaded.
   if (PORTAL === 'student' && !studentBootReady) return;
   const navNow = `${state.page}:${state.section}:${state.role}`; animatePage = navNow !== lastNavKey; lastNavKey = navNow;
+  const hadFind = document.activeElement?.id === 'find-q' ? document.activeElement.selectionStart : null;
   app.innerHTML = `<div class="app-shell role-${state.role}">${sidebar()}<div class="shell-main">${header()}${developmentNotice()}<main class="page${animatePage ? ' enter' : ''}" id="page">${pageContent()}</main></div>${tabbar()}</div>`;
+  applyFind();
+  if (hadFind != null) { const f = document.getElementById('find-q'); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(hadFind, hadFind); } catch { /* ignore */ } } }
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');
@@ -947,10 +952,19 @@ function changeQty(id, d) {
   else refreshCart();
 }
 /** Runs a server action, then reloads data and redraws. Errors are shown and the screen is re-synced from the server. */
+/** Turns raw network / database errors into something a person can act on. */
+function friendlyError(e) {
+  const m = String(e?.message || e || '');
+  if (/failed to fetch|networkerror|load failed|network request/i.test(m) || navigator.onLine === false) return 'Can’t reach the server. Check your connection and try again.';
+  if (/jwt|token.*expired|not authenticated|invalid login/i.test(m)) return 'Your session expired. Please sign in again.';
+  if (/row-level security|permission denied|not allowed/i.test(m)) return 'You don’t have permission to do that.';
+  if (/duplicate key|already exists/i.test(m)) return 'That already exists.';
+  return m || 'Something went wrong. Please try again.';
+}
 async function run(fn, okMsg) {
   const scrollY = window.scrollY;
   try { const result = await fn(); lastSig = await cloud.refreshData(); render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); if (okMsg) showToast(typeof okMsg === 'function' ? okMsg(result) : okMsg); }
-  catch (e) { showToast(e.message || 'Something went wrong'); try { lastSig = await cloud.refreshData(); } catch {} render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); }
+  catch (e) { showToast(friendlyError(e)); try { lastSig = await cloud.refreshData(); } catch {} render(); requestAnimationFrame(() => window.scrollTo({ top: scrollY, left: 0, behavior: 'auto' })); }
 }
 // Delivery status actions should feel immediate. The old path waited for a
 // complete menu/orders/settings refresh before repainting the card, which made
@@ -972,10 +986,27 @@ async function updateDeliveryStatus(id, status, button, okMsg = '') {
     showToast(e.message || 'Could not update order');
   }
 }
+document.addEventListener('input', onFindInput);
+initNetBanner();
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
   const id = b.dataset.id;
+  if (['maggie-add', 'juice-add', 'qty', 'co-qty', 'checkout', 'cart-continue', 'place-order', 'fav'].includes(b.dataset.action)) tap();
+  if (['maggie-add', 'juice-add'].includes(b.dataset.action)) flyToCart(b);
   switch (b.dataset.action) {
+    case 'fav': { const on = toggleFav(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? '♥' : '♡'; const card = b.closest('.dish'); if (card) card.dataset.fav = on ? '1' : '0'; applyFind(); break; }
+    case 'find-chip': onFindChip(b); break;
+    case 'export-report': {
+      const ist = t => new Date(t + 19800000).toISOString().slice(0, 10), today = ist(Date.now());
+      const mine = state.orders.filter(o => o.createdAt && ist(o.createdAt) === today);
+      if (!mine.length) { showToast('No orders yet today'); break; }
+      const when = t => new Date(t + 19800000).toISOString().slice(11, 16);
+      const rows = [['Order', 'Time (IST)', 'Section', 'Block', 'Room', 'Items', 'Subtotal', 'Discount', 'Total', 'Status']];
+      for (const o of mine) rows.push([o.id, when(o.createdAt), sectionName(o.section || 'rice'), o.customer?.block || '', o.customer?.room || '', (o.items || []).map(i => `${i.name} x${i.qty}`).join('; '), o.subtotal ?? '', o.discount ?? '', o.total ?? '', o.status]);
+      const done = mine.filter(o => o.status === 'Delivered');
+      rows.push([], ['Orders', mine.length], ['Delivered', done.length], ['Delivered revenue', done.reduce((a, o) => a + (Number(o.total) || 0), 0)]);
+      downloadCsv(`yomato-report-${today}.csv`, rows); showToast('Report downloaded'); break;
+    }
     case 'nav': {
       const page = b.dataset.page;
       state.business = 'food';
