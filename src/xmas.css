@@ -42,3 +42,22 @@ div.xm-tile{cursor:default}
 @keyframes xm-gift{0%,34%{opacity:0;transform:translateY(-24px)}36%{opacity:1;transform:translateY(-24px)}44%{opacity:1;transform:translateY(22px) scale(.7)}46%,100%{opacity:0;transform:translateY(24px) scale(.5)}}
 @media (min-width:700px){.xm-scene{height:280px}.xm-copy h2{font-size:1.9rem}.xm-copy{left:26px;top:44px}}
 @media (prefers-reduced-motion:reduce){.xm *,.xm-copy h2{animation:none!important}.xm-rig{transform:translateY(55px)}.xm-flake{opacity:.6}}
+
+/* ---- whole-page decoration (fixed layer, never intercepts taps) ---- */
+body.xmas{background:linear-gradient(180deg,#fff5f2 0,var(--bg) 340px)}
+#xm-page{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.xmp-glow{position:absolute;inset:0;background:radial-gradient(120% 40% at 50% 0,rgba(215,38,61,.10),transparent 70%),radial-gradient(90% 30% at 50% 100%,rgba(20,104,63,.10),transparent 70%)}
+.xmp-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(150,170,230,.75),0 0 0 1px rgba(150,170,230,.35);animation:xmp-fall 12s linear infinite;will-change:transform}
+.xmp-wire{position:absolute;left:-2%;right:-2%;top:0;height:16px;background:radial-gradient(14px 10px at 50% 0,transparent 9px,#14301f 10px,#14301f 11.5px,transparent 12px) 0 0/48px 16px repeat-x}
+.xmp-lights b{position:absolute;width:7px;height:10px;border-radius:50%;box-shadow:0 0 9px 2px currentColor;animation:xm-blink 2.2s ease-in-out infinite}
+.xmp-holly{display:none;position:absolute;bottom:62px;width:64px;opacity:.95;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.xmp-holly svg{display:block;width:100%}
+.xmp-hl{left:-8px;transform:rotate(18deg)}
+.xmp-hr{right:-8px;transform:scaleX(-1) rotate(18deg)}
+@keyframes xmp-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),calc(100vh + 24px))}}
+/* snow caps and festive accents on cards */
+body.xmas .promo-card::before,body.xmas .dish::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;z-index:2;pointer-events:none;background:radial-gradient(9px 7px at 8px 0,#fff 98%,transparent) 0 0/18px 9px repeat-x,#fff;-webkit-mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;filter:drop-shadow(0 1px 1px rgba(110,130,190,.35))}
+body.xmas .dish{position:relative}
+body.xmas .chip.active{box-shadow:0 0 0 3px rgba(215,38,61,.18),0 6px 14px -8px rgba(215,38,61,.6)}
+body.xmas .page-foot::after{content:" · 🎄 Merry Christmas"}
+@media (prefers-reduced-motion:reduce){.xmp-snow i,.xmp-lights b{animation:none!important}.xmp-snow{display:none}}

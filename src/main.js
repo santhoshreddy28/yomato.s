@@ -2,7 +2,7 @@ import { state, STATUSES, AGENTS, money, cartEntries, cartCount, subtotal, uid, 
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
-import { xmasActive, xmasHero, startXmasTicker } from './xmas.js';
+import { xmasActive, xmasHero, startXmasTicker, mountXmasPage } from './xmas.js';
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
@@ -266,7 +266,9 @@ function studentHero(nextOnly = false) {
   <div class="status-pill"><span class="sc-dot" aria-hidden="true"></span><b>Ordering open</b><i></i><span>${ico('bike')} Delivered to your room</span></div></section>`;
 }
 function xmasBlock() {
-  if (PORTAL !== 'student' || !xmasActive() || ['orders', 'reviews'].includes(state.page)) return '';
+  if (PORTAL !== 'student' || !xmasActive()) return '';
+  mountXmasPage();
+  if (['orders', 'reviews'].includes(state.page)) return '';
   startXmasTicker();
   const pageOf = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
   const sec = orderedSections()[0]?.section || 'rice';
