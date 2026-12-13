@@ -99,3 +99,4 @@ body.xmas .auth-card::before{content:"Exam week · All the best";justify-self:st
 body.xmas .hero{background:linear-gradient(150deg,#0a1f17 0%,#123628 58%,#1d4a38 100%)}
 body.xmas .hero-glow{background:radial-gradient(circle,rgba(201,162,75,.5),transparent 65%)}
 body.xmas .hero h2 em,body.xmas .hero em{color:#e9cd86}
+.xm-soon{display:inline-block;white-space:nowrap;margin-top:8px;font-size:.7rem;font-weight:700;letter-spacing:.02em;padding:4px 10px;border-radius:99px;background:rgba(241,220,160,.16);border:1px solid rgba(241,220,160,.5);color:#f1dca0}
