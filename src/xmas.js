@@ -118,7 +118,7 @@ export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
     </svg>
   </div>
   <div class="xm-copy">
-    <span class="xm-chip">✦ Exam Week · Christmas edition</span>
+    <span class="xm-chip">✦ Exam Week</span>
     <h2>${esc(hello)}!</h2>
     <p>Late-night study fuel, delivered to your room.</p>
   </div>
