@@ -82,7 +82,7 @@ body.xmas .startup-splash>*,body.xmas .auth-side>*{position:relative;z-index:1}
 body.xmas .splash-bar i{background:linear-gradient(90deg,#c9a24b,#f1dca0)}
 body.xmas .auth-side p em{color:#e9cd86}
 body.xmas .auth-side{padding-bottom:140px}
-body.xmas .auth-card::before{content:"Merry Christmas";justify-self:start;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 11px;border-radius:99px;background:var(--amber-soft);color:#8a6a1f;border:1px solid rgba(201,162,75,.5);order:-1}
+body.xmas .auth-card::before{content:"Exam week · All the best";justify-self:start;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 11px;border-radius:99px;background:var(--amber-soft);color:#8a6a1f;border:1px solid rgba(201,162,75,.5);order:-1}
 @media (max-width:759px){
   body.xmas .auth{position:relative}
   body.xmas .auth::before{content:"";position:absolute;left:0;right:0;top:0;height:180px;pointer-events:none;

@@ -83,9 +83,9 @@ const SANTA = `
 
 export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
   const c = untilChristmas();
-  const hello = name ? `Happy holidays, ${String(name).split(' ')[0].replace(/[<>&"]/g, '')}` : 'Happy holidays';
+  const hello = name ? `All the best, ${String(name).split(' ')[0].replace(/[<>&"]/g, '')}` : 'All the best';
   const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  return `<section class="xm" aria-label="Christmas week">
+  return `<section class="xm" aria-label="Exam week">
   <div class="xm-scene">
     <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Santa Claus lowering himself on a rope to a snowy chimney under a starry sky">
       <defs>
@@ -118,9 +118,9 @@ export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
     </svg>
   </div>
   <div class="xm-copy">
-    <span class="xm-chip">✦ Christmas Week · 18–26 Dec</span>
+    <span class="xm-chip">✦ Exam Week · Christmas edition</span>
     <h2>${esc(hello)}!</h2>
-    <p>Hot food, warm wishes, delivered to your room.</p>
+    <p>Late-night study fuel, delivered to your room.</p>
   </div>
   <div class="xm-tiles">
     <div class="xm-tile"><small>${c.done ? 'Today' : 'Until Christmas'}</small><b data-xmas-count>${countText(c)}</b></div>
