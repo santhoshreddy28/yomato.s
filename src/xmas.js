@@ -152,6 +152,12 @@ export function mountXmasPage() {
   }
   const el = document.createElement('div');
   el.id = 'xm-page'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="xmp-snow">${flakes}</div>`;
+  let spores = '';
+  const q = rng(303);
+  for (let i = 0; i < 26; i++) {
+    const z = (2 + q() * 4).toFixed(1), d = 14 + q() * 16;
+    spores += `<u style="left:${(q() * 100).toFixed(1)}%;width:${z}px;height:${z}px;--dx:${Math.round((q() - .5) * 120)}px;${phase(d, q() * 30)}"></u>`;
+  }
+  el.innerHTML = `<div class="xmp-flash" style="${phase(11)}"></div><div class="xmp-spores">${spores}</div><div class="xmp-snow">${flakes}</div>`;
   document.body.appendChild(el);
 }
