@@ -43,103 +43,59 @@ div.xm-tile{cursor:default}
 @media (min-width:700px){.xm-scene{height:280px}.xm-copy h2{font-size:1.9rem}.xm-copy{left:26px;top:44px}}
 @media (prefers-reduced-motion:reduce){.xm *,.xm-copy h2{animation:none!important}.xm-rig{transform:translateY(55px)}.xm-flake{opacity:.6}}
 
-/* ===== Stranger Things "Upside Down" x Christmas theme (body.xmas) ===== */
-body.xmas,body.xmas .role-delivery,body.xmas .auth.role-delivery{
-  --bg:#09060d;--bg2:#120a15;--card:#170e1a;--card2:#1e1222;--line:#2e1a30;--line2:#46284d;
-  --ink:#f8ecec;--ink2:#dcc6ca;--muted:#a28a94;
-  --brand:#ff3b4e;--brand-d:#ff7a87;--brand-soft:rgba(255,59,78,.17);--accent:#ff3b4e;--accent-text:#ff7a87;--accent-dim:rgba(255,59,78,.17);
-  --amber:#ffc857;--amber-soft:rgba(255,200,87,.15);--green:#3be09a;--green-soft:rgba(59,224,154,.15);--red:#ff5566;--red-soft:rgba(255,85,102,.16);--blue-soft:rgba(110,150,255,.18);
-  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 14px 34px -14px rgba(0,0,0,.85);color:var(--ink);color-scheme:dark}
-body.xmas,body.xmas:has(.role-delivery){
-  background:
-    radial-gradient(75% 34% at 50% -8%,rgba(255,40,70,.26),transparent 70%),
-    radial-gradient(60% 30% at 104% 56%,rgba(130,40,190,.22),transparent 70%),
-    radial-gradient(60% 30% at -4% 84%,rgba(255,40,70,.14),transparent 70%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ff3b4e' stroke-opacity='.22' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M0 0C34 90 8 170 38 260S6 430 40 520 12 690 34 800'/%3E%3Cpath d='M20 120C44 140 54 170 52 200M10 330C36 350 50 380 44 410M18 560C40 580 50 610 42 640'/%3E%3C/g%3E%3C/svg%3E") left top/74px 100% no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 800' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23b45cff' stroke-opacity='.2' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M80 0C46 110 74 210 42 300S74 470 40 560 70 700 46 800'/%3E%3Cpath d='M60 160C36 180 26 210 30 240M70 380C44 400 32 430 38 460'/%3E%3C/g%3E%3C/svg%3E") right top/74px 100% no-repeat,
-    var(--bg);
-  background-attachment:fixed;
-}
+/* ===== Christmas theme: ivory, deep pine, a touch of gold (body.xmas) ===== */
+body.xmas{
+  --bg:#faf6ef;--bg2:#f2ece0;--card:#fff;--card2:#fdfaf4;--line:#eae2d2;--line2:#dbd1bb;
+  --ink:#1b1a17;--ink2:#46423a;--muted:#857e70;
+  --brand:#1d5a43;--brand-d:#14452f;--brand-soft:#e2efe7;--accent:#1d5a43;--accent-text:#14452f;--accent-dim:#e2efe7;
+  --amber:#c9a24b;--amber-soft:#f7eed6;--green:#1d7a55;--green-soft:#dff1e7;--red:#a3243b;--red-soft:#f8e4e7;
+  --shadow:0 1px 2px rgba(40,30,10,.05),0 12px 30px -14px rgba(40,30,10,.18);
+  background:radial-gradient(90% 34% at 50% -10%,rgba(201,162,75,.16),transparent 70%),radial-gradient(90% 30% at 50% 112%,rgba(29,90,67,.09),transparent 70%),var(--bg);
+  background-attachment:fixed}
+body.xmas .role-delivery,body.xmas .auth.role-delivery{
+  --bg:#0d1511;--bg2:#121c17;--card:#16231d;--card2:#1b2b24;--line:#27392f;--line2:#35503f;--ink:#f4efe4;--ink2:#d4cdbd;--muted:#8fa095;
+  --brand:#2f8f68;--brand-d:#8fdcbb;--brand-soft:rgba(47,143,104,.2);--accent:#2f8f68;--accent-text:#8fdcbb;--accent-dim:rgba(47,143,104,.2);--green-soft:rgba(47,143,104,.2);--amber-soft:rgba(201,162,75,.16)}
+body.xmas:has(.role-delivery){background:radial-gradient(90% 34% at 50% -10%,rgba(201,162,75,.12),transparent 70%),#0d1511;background-attachment:fixed}
 #xm-page{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
-.xmp-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(255,160,180,.6);animation:xmp-fall 12s linear infinite;will-change:transform}
+.xmp-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 5px 1px rgba(120,140,180,.45);animation:xmp-fall 14s linear infinite;will-change:transform}
 @keyframes xmp-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),calc(100vh + 24px))}}
-/* Upside Down spores drift UP while the snow falls DOWN */
-.xmp-spores u{position:absolute;bottom:-14px;border-radius:50%;background:radial-gradient(circle,#ffb3bd 0,rgba(255,80,100,.55) 45%,transparent 72%);animation:xmp-rise 18s linear infinite;will-change:transform;opacity:.8}
-@keyframes xmp-rise{from{transform:translate(0,0);opacity:0}10%{opacity:.85}85%{opacity:.6}to{transform:translate(var(--dx),calc(-100vh - 30px));opacity:0}}
-/* a slow, soft storm flicker in the red sky (low amplitude, two quick pulses every 11 s) */
-.xmp-flash{position:absolute;inset:0;background:radial-gradient(90% 50% at 50% 0,rgba(255,50,80,.55),transparent 70%);opacity:0;animation:xmp-flash 11s linear infinite}
-@keyframes xmp-flash{0%,86%,100%{opacity:0}87%{opacity:.16}88.5%{opacity:.03}90%{opacity:.2}94%{opacity:0}}
-/* neon buttons */
-body.xmas .primary-btn,body.xmas .btn-primary,body.xmas button.primary{background:linear-gradient(180deg,#ff5468 0,#d3162e 100%);color:#fff;border:1px solid rgba(255,170,180,.55);text-shadow:0 1px 6px rgba(120,0,20,.6);box-shadow:0 0 0 1px rgba(255,59,78,.25),0 0 22px -2px rgba(255,59,78,.65),0 12px 24px -12px rgba(255,59,78,.9),inset 0 1px 0 rgba(255,255,255,.35)}
-body.xmas .primary-btn:hover{box-shadow:0 0 0 1px rgba(255,59,78,.35),0 0 30px 0 rgba(255,59,78,.85),inset 0 1px 0 rgba(255,255,255,.4)}
-body.xmas .primary-btn:disabled{box-shadow:none;filter:saturate(.5) brightness(.8)}
-body.xmas .ghost-btn,body.xmas .secondary-btn{border-color:rgba(255,120,135,.4);color:#ffb3bd}
-body.xmas .chip.active,body.xmas .pill.active{background:linear-gradient(180deg,#ff5468,#d3162e);color:#fff;border-color:transparent;box-shadow:0 0 18px -2px rgba(255,59,78,.7)}
-body.xmas .role-delivery .pill.active,body.xmas .role-delivery .nav-btn.active{background:linear-gradient(180deg,#ff5468,#d3162e);color:#fff}
-body.xmas .chip{background:var(--card)}
-/* tab bar / header */
-body.xmas .tabbar{border-top:0;box-shadow:0 -10px 30px -12px rgba(255,59,78,.35)}
-body.xmas .tabbar::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:repeating-linear-gradient(135deg,#ff3b4e 0 8px,#150b18 8px 16px);opacity:.95;box-shadow:0 0 12px rgba(255,59,78,.7)}
-body.xmas .tabbar button.active:before{display:none}
-body.xmas .tabbar button.active{color:#ff7a87;text-shadow:0 0 12px rgba(255,59,78,.8)}
-body.xmas .brand-word .bw-yo,body.xmas .bw-yo{color:#ff4b5e;text-shadow:0 0 14px rgba(255,59,78,.7)}
-body.xmas .brand-word,body.xmas .bw-mato{color:#f8ecec}
-body.xmas .page h1,body.xmas .page h2,body.xmas .auth-card h1{text-shadow:0 0 18px rgba(255,59,78,.35)}
-body.xmas .sidebar{background:linear-gradient(180deg,#120714,#0a0510)}
-/* cards: faint crimson rim + snow caps */
-body.xmas .promo-card,body.xmas .dish,body.xmas .order-live,body.xmas .ur-card,body.xmas .deliver-card,body.xmas .state-card{position:relative;border-color:var(--line2)}
-body.xmas .dish,body.xmas .promo-card,body.xmas .order-live{box-shadow:0 0 0 1px rgba(255,59,78,.06),0 14px 34px -16px rgba(0,0,0,.9),0 0 24px -14px rgba(255,59,78,.55)}
-body.xmas .promo-card::before,body.xmas .dish::before,body.xmas .order-live::before,body.xmas .deliver-card::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;z-index:2;pointer-events:none;background:#efe9ff;-webkit-mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;filter:drop-shadow(0 1px 2px rgba(255,59,78,.4))}
-body.xmas .order-live{border-left:4px solid var(--brand)}
-body.xmas .page-foot::after{content:" · 🎄 Merry Christmas"}
-body.xmas input,body.xmas select,body.xmas textarea{background:var(--card2);color:var(--ink);border-color:var(--line2)}
-body.xmas input::placeholder,body.xmas textarea::placeholder{color:#8b7380}
-body.xmas .modal{background:var(--card);color:var(--ink)}
-/* Hero: the upside-down night */
-body.xmas #xm-sky stop:nth-child(1){stop-color:#12040b}body.xmas #xm-sky stop:nth-child(2){stop-color:#3a0a1c}body.xmas #xm-sky stop:nth-child(3){stop-color:#6a1230}
-body.xmas #xm-aur stop:nth-child(2){stop-color:#ff3b6e}body.xmas #xm-aur stop:nth-child(3){stop-color:#8a3dff}
-body.xmas #xm-moon stop:nth-child(1){stop-color:#ffd6dc}body.xmas #xm-moon stop:nth-child(2){stop-color:#ff4b5e}
-body.xmas .xm{box-shadow:0 0 0 1px rgba(255,59,78,.25),0 0 40px -10px rgba(255,59,78,.7),0 18px 40px -16px #000}
-body.xmas .xm-tiles{background:linear-gradient(#1a0912,#10060c)}
-body.xmas .xm-copy h2{background:none;-webkit-background-clip:initial;background-clip:initial;color:#ff4b5e;font-family:var(--serif);letter-spacing:.01em;animation:xmp-neon 7s linear infinite;
-  text-shadow:0 0 4px #ff9aa6,0 0 12px #ff3b4e,0 0 28px #ff1f3d,0 0 46px rgba(255,31,61,.7)}
-@keyframes xmp-neon{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.45}21%{opacity:.9}}
-body.xmas .xm-chip{border-color:rgba(255,120,135,.6);color:#ffd6dc;box-shadow:0 0 14px -2px rgba(255,59,78,.6)}
-/* loading screen + login: a red-lit Upside Down night */
-body.xmas .startup-splash,body.xmas .auth-side{
-  background:radial-gradient(60% 38% at 78% 12%,rgba(255,60,90,.45),transparent 70%),radial-gradient(70% 40% at 12% 0,rgba(140,60,255,.25),transparent 70%),linear-gradient(170deg,#06030a 0%,#1a0612 55%,#3b0a1a 100%);
-  position:relative;overflow:hidden}
+/* buttons: deep pine with a fine gold edge */
+body.xmas .primary-btn{background:linear-gradient(180deg,#256b50,#17483a);color:#fff;border:1px solid rgba(201,162,75,.6);box-shadow:0 10px 22px -12px rgba(20,69,47,.8),inset 0 1px 0 rgba(255,255,255,.18)}
+body.xmas .primary-btn:hover{filter:brightness(1.08)}
+body.xmas .primary-btn:disabled{filter:saturate(.5) brightness(.9);box-shadow:none}
+body.xmas .chip.active,body.xmas .pill.active,body.xmas .rv-filters .chip.active,body.xmas .speed-presets .chip.active,body.xmas .role-delivery .pill.active,body.xmas .role-delivery .nav-btn.active{background:linear-gradient(180deg,#256b50,#17483a);color:#fff;border-color:rgba(201,162,75,.6)}
+body.xmas .tabbar{border-top:1px solid rgba(201,162,75,.45)}
+body.xmas .tabbar button.active{color:var(--brand)}
+body.xmas .role-delivery .tabbar button.active{color:#8fdcbb}
+body.xmas .bw-yo,body.xmas .brand-word .bw-yo{color:#a3243b}
+body.xmas .role-delivery .bw-yo{color:#e0596d}
+body.xmas .sidebar{background:linear-gradient(180deg,#123628,#0c2219)}
+body.xmas .xm-copy h2{animation:none}
+/* loading screen and login: calm winter-night green */
+body.xmas .startup-splash,body.xmas .auth-side{background:radial-gradient(60% 36% at 80% 10%,rgba(201,162,75,.28),transparent 70%),linear-gradient(165deg,#0a1f17 0%,#123628 60%,#1d4a38 100%);position:relative;overflow:hidden}
 body.xmas .startup-splash::before,body.xmas .auth-side::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23ff9aa6'%3E%3Ccircle cx='20' cy='30' r='1.6' opacity='.9'/%3E%3Ccircle cx='90' cy='12' r='1.1' opacity='.7'/%3E%3Ccircle cx='160' cy='50' r='1.8' opacity='.9'/%3E%3Ccircle cx='200' cy='140' r='1.2' opacity='.7'/%3E%3Ccircle cx='60' cy='110' r='1.4' opacity='.8'/%3E%3Ccircle cx='130' cy='170' r='1.7' opacity='.9'/%3E%3Ccircle cx='30' cy='190' r='1.1' opacity='.7'/%3E%3C/g%3E%3C/svg%3E");animation:xm-tw 4s ease-in-out infinite}
-body.xmas .startup-splash::after,body.xmas .auth-side::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none;
-  background:
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 96Q70 70 150 92T290 88T400 82V120H0Z' fill='%23d8d0f0'/%3E%3Cpath d='M0 110Q90 94 190 108T400 100V120H0Z' fill='%23100612'/%3E%3C/svg%3E") bottom/100% 56px no-repeat,
-   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23120510' stroke='%23ff3b4e' stroke-opacity='.55' stroke-width='1.2'%3E%3Cpath d='M30 110 46 62 62 110Z'/%3E%3Cpath d='M36 84 46 46 56 84Z'/%3E%3Cpath d='M82 110 96 72 110 110Z'/%3E%3C/g%3E%3Cpath d='M46 36l2.4 5.4 5.8.6-4.4 4 1.3 5.7-5.1-3-5.1 3 1.3-5.7-4.4-4 5.8-.6z' fill='%23ff4b5e'/%3E%3C/svg%3E") bottom 40px left/120px 120px repeat-x}
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='30' r='1.2' opacity='.8'/%3E%3Ccircle cx='90' cy='12' r='1' opacity='.6'/%3E%3Ccircle cx='160' cy='50' r='1.4' opacity='.8'/%3E%3Ccircle cx='200' cy='140' r='1' opacity='.6'/%3E%3Ccircle cx='60' cy='110' r='1.1' opacity='.7'/%3E%3Ccircle cx='130' cy='170' r='1.3' opacity='.8'/%3E%3C/g%3E%3C/svg%3E")}
+body.xmas .startup-splash::after,body.xmas .auth-side::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 96Q70 70 150 92T290 88T400 82V120H0Z' fill='%23f6f3ea'/%3E%3C/svg%3E") bottom/100% 52px no-repeat,
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='90' viewBox='0 0 120 90'%3E%3Cg fill='%230a2a1e'%3E%3Cpath d='M30 90 46 42 62 90Z'/%3E%3Cpath d='M82 90 96 52 110 90Z'/%3E%3C/g%3E%3C/svg%3E") bottom 36px left/120px 90px repeat-x}
 body.xmas .startup-splash>*,body.xmas .auth-side>*{position:relative;z-index:1}
-body.xmas .splash-bar i{background:linear-gradient(90deg,#ff3b4e,#ffc857,#ff3b4e);box-shadow:0 0 14px #ff3b4e}
-body.xmas .splash-logo .brand-word{text-shadow:0 0 18px rgba(255,59,78,.8)}
-body.xmas .splash-text::before{content:"🎄 "}body.xmas .splash-text::after{content:" 🎁"}
-body.xmas .auth-side p em{color:#ff6b7c;text-shadow:0 0 22px rgba(255,59,78,.8)}
-body.xmas .auth-card h1{background:none;color:#ff4b5e;text-shadow:0 0 6px rgba(255,120,135,.6),0 0 24px rgba(255,31,61,.7);animation:xmp-neon 8s linear infinite}
-body.xmas .auth.role-delivery .auth-card h1,body.xmas .auth.role-staff .auth-card h1{color:#ff4b5e}
-body.xmas .auth-card::before{content:"🎅 Merry Christmas";justify-self:start;font-size:.72rem;font-weight:800;letter-spacing:.05em;padding:4px 10px;border-radius:99px;background:var(--brand-soft);color:#ffb3bd;border:1px solid rgba(255,120,135,.45);order:-1}
+body.xmas .splash-bar i{background:linear-gradient(90deg,#c9a24b,#f1dca0)}
+body.xmas .auth-side p em{color:#e9cd86}
+body.xmas .auth-side{padding-bottom:140px}
+body.xmas .auth-card::before{content:"Merry Christmas";justify-self:start;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 11px;border-radius:99px;background:var(--amber-soft);color:#8a6a1f;border:1px solid rgba(201,162,75,.5);order:-1}
 @media (max-width:759px){
   body.xmas .auth{position:relative}
-  body.xmas .auth::before{content:"";position:absolute;left:0;right:0;top:0;height:190px;pointer-events:none;
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 4 130 20T270 16T400 8V40H0Z' fill='%2309060d'/%3E%3C/svg%3E") bottom/100% 30px no-repeat,
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='190'%3E%3Cg fill='%23ff9aa6'%3E%3Ccircle cx='20' cy='26' r='1.4' opacity='.9'/%3E%3Ccircle cx='80' cy='60' r='1' opacity='.7'/%3E%3Ccircle cx='140' cy='20' r='1.6' opacity='.9'/%3E%3Ccircle cx='160' cy='110' r='1.1' opacity='.7'/%3E%3Ccircle cx='50' cy='120' r='1.2' opacity='.8'/%3E%3C/g%3E%3C/svg%3E"),
-      radial-gradient(40% 70% at 86% 24%,rgba(255,60,90,.5),transparent 70%),linear-gradient(170deg,#06030a,#1a0612 60%,#3b0a1a)}
+  body.xmas .auth::before{content:"";position:absolute;left:0;right:0;top:0;height:180px;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 4 130 20T270 16T400 8V40H0Z' fill='%23faf6ef'/%3E%3C/svg%3E") bottom/100% 30px no-repeat,
+      radial-gradient(40% 70% at 86% 24%,rgba(201,162,75,.35),transparent 70%),linear-gradient(165deg,#0a1f17,#123628 60%,#1d4a38)}
+  body.xmas .auth.role-delivery::before,body.xmas .auth.role-staff::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 4 130 20T270 16T400 8V40H0Z' fill='%230d1511'/%3E%3C/svg%3E") bottom/100% 30px no-repeat,linear-gradient(165deg,#0a1f17,#123628 60%,#1d4a38)}
   body.xmas .auth-card{position:relative;z-index:1}
   body.xmas .auth-card .brand-word,body.xmas .auth-card .bw-mato{color:#fff6ec}
-  body.xmas .auth-card::before{background:rgba(255,255,255,.12);color:#fff}
-  body.xmas .auth-card h1{margin-top:40px}
+  body.xmas .auth-card .bw-yo{color:#f0a3ad}
+  body.xmas .auth-card::before{background:rgba(255,255,255,.14);color:#f1dca0;border-color:rgba(241,220,160,.5)}
+  body.xmas .auth-card h1{margin-top:36px}
 }
-body.xmas .auth-side{padding-bottom:150px}
-@media (prefers-reduced-motion:reduce){.xmp-snow,.xmp-spores,.xmp-flash{display:none}body.xmas .startup-splash::before,body.xmas .auth-side::before,body.xmas .xm-copy h2,body.xmas .auth-card h1{animation:none}}
-/* surfaces that used the (now light) ink colour as a dark background */
-body.xmas .dock,body.xmas .toast,body.xmas .development-notice{background:linear-gradient(180deg,#26101f,#150a18);color:#fff;border:1px solid rgba(255,90,110,.35);box-shadow:0 0 28px -6px rgba(255,59,78,.55),0 18px 40px -12px #000}
-body.xmas .otp-digits i,body.xmas .who i,body.xmas .tone-ink .kpi-ico{background:#26101f;color:#ffb3bd;border:1px solid rgba(255,90,110,.4)}
-body.xmas .rv-filters .chip.active,body.xmas .speed-presets .chip.active{background:linear-gradient(180deg,#ff5468,#d3162e);color:#fff;border-color:transparent}
-body.xmas .dock-price small{color:rgba(255,255,255,.7)}
-body.xmas .badge.badge-top{background:rgba(24,8,20,.78);color:#ffd6dc;border:1px solid rgba(255,90,110,.5);box-shadow:0 0 16px -4px rgba(255,59,78,.7);backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){.xmp-snow{display:none}}
+body.xmas .hero{background:linear-gradient(150deg,#0a1f17 0%,#123628 58%,#1d4a38 100%)}
+body.xmas .hero-glow{background:radial-gradient(circle,rgba(201,162,75,.5),transparent 65%)}
+body.xmas .hero h2 em,body.xmas .hero em{color:#e9cd86}

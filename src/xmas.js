@@ -146,18 +146,12 @@ export function mountXmasPage() {
   document.body.classList.add('xmas');
   if (document.getElementById('xm-page')) return;
   const r = rng(77); let flakes = '';
-  for (let i = 0; i < 28; i++) {
-    const s = (3 + r() * 5).toFixed(1), d = 9 + r() * 9;
-    flakes += `<i style="left:${(r() * 100).toFixed(1)}%;width:${s}px;height:${s}px;--dx:${Math.round((r() - .5) * 90)}px;opacity:${(0.35 + r() * 0.5).toFixed(2)};${phase(d, r() * 20)}"></i>`;
+  for (let i = 0; i < 16; i++) {
+    const s = (2.5 + r() * 3.5).toFixed(1), d = 9 + r() * 9;
+    flakes += `<i style="left:${(r() * 100).toFixed(1)}%;width:${s}px;height:${s}px;--dx:${Math.round((r() - .5) * 90)}px;opacity:${(0.5 + r() * 0.4).toFixed(2)};${phase(d, r() * 20)}"></i>`;
   }
   const el = document.createElement('div');
   el.id = 'xm-page'; el.setAttribute('aria-hidden', 'true');
-  let spores = '';
-  const q = rng(303);
-  for (let i = 0; i < 26; i++) {
-    const z = (2 + q() * 4).toFixed(1), d = 14 + q() * 16;
-    spores += `<u style="left:${(q() * 100).toFixed(1)}%;width:${z}px;height:${z}px;--dx:${Math.round((q() - .5) * 120)}px;${phase(d, q() * 30)}"></u>`;
-  }
-  el.innerHTML = `<div class="xmp-flash" style="${phase(11)}"></div><div class="xmp-spores">${spores}</div><div class="xmp-snow">${flakes}</div>`;
+  el.innerHTML = `<div class="xmp-snow">${flakes}</div>`;
   document.body.appendChild(el);
 }
