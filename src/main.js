@@ -3,6 +3,7 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
 import { xmasActive, xmasHero, startXmasTicker, mountXmasPage } from './xmas.js';
+if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
@@ -267,7 +268,6 @@ function studentHero(nextOnly = false) {
 }
 function xmasBlock() {
   if (PORTAL !== 'student' || !xmasActive()) return '';
-  mountXmasPage();
   if (['orders', 'reviews'].includes(state.page)) return '';
   startXmasTicker();
   const pageOf = { rice: 'menu', maggie: 'maggie', juices: 'juices' };

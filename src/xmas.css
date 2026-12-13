@@ -43,21 +43,83 @@ div.xm-tile{cursor:default}
 @media (min-width:700px){.xm-scene{height:280px}.xm-copy h2{font-size:1.9rem}.xm-copy{left:26px;top:44px}}
 @media (prefers-reduced-motion:reduce){.xm *,.xm-copy h2{animation:none!important}.xm-rig{transform:translateY(55px)}.xm-flake{opacity:.6}}
 
-/* ---- whole-page decoration (fixed layer, never intercepts taps) ---- */
-body.xmas{background:linear-gradient(180deg,#fff5f2 0,var(--bg) 340px)}
+/* ===== Christmas theme for the whole app (body.xmas) ===== */
+body.xmas{
+  --brand:#c9243a;--brand-d:#a81a2e;--brand-soft:#fde3e6;--amber:#f2b84b;--amber-soft:#fff0cf;
+  --green:#13794f;--green-soft:#d9f1e4;--red:#c9243a;--red-soft:#fde3e6;
+  --bg:#fbf3f1;--bg2:#f3e6e4;--line:#ecd9d6;--line2:#dcc3bf;--ink:#1d1415;--ink2:#4a3a3b;--muted:#87716f;
+  --shadow:0 1px 2px rgba(90,20,30,.06),0 12px 30px -14px rgba(120,20,40,.25);
+  background:
+    radial-gradient(130% 46% at 50% -12%,rgba(201,36,58,.13),transparent 62%),
+    radial-gradient(110% 40% at 50% 112%,rgba(19,121,79,.15),transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%23c9243a' stroke-opacity='.10' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M26 18v16M18 26h16M20.3 20.3l11.4 11.4M31.7 20.3 20.3 31.7'/%3E%3C/g%3E%3Cg fill='%2313794f' fill-opacity='.10'%3E%3Ccircle cx='98' cy='44' r='2.4'/%3E%3Ccircle cx='60' cy='96' r='1.8'/%3E%3Ccircle cx='120' cy='112' r='2.2'/%3E%3C/g%3E%3Cpath d='M92 108l2.6 5.2 5.8.8-4.2 4 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4 5.8-.8z' fill='%23f2b84b' fill-opacity='.28'/%3E%3C/svg%3E"),
+    var(--bg);
+  background-attachment:fixed;
+}
+body.xmas .role-delivery,body.xmas .auth.role-delivery,body.xmas:has(.role-delivery){
+  --bg:#0b1a14;--bg2:#10231b;--card:#142b21;--card2:#19342a;--line:#25463a;--line2:#32594a;--ink:#fbf1ec;--ink2:#d9cbc4;--muted:#93aa9f;
+  --brand-soft:rgba(201,36,58,.22);--green-soft:rgba(46,190,120,.18);
+}
+body.xmas:has(.role-delivery){
+  background:radial-gradient(120% 44% at 50% -10%,rgba(201,36,58,.22),transparent 62%),radial-gradient(110% 40% at 50% 112%,rgba(46,190,120,.16),transparent 62%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1.4' stroke-linecap='round'%3E%3Cpath d='M26 18v16M18 26h16M20.3 20.3l11.4 11.4M31.7 20.3 20.3 31.7'/%3E%3C/g%3E%3Ccircle cx='98' cy='44' r='2' fill='%23f2b84b' fill-opacity='.25'/%3E%3Ccircle cx='60' cy='96' r='1.6' fill='%23ffffff' fill-opacity='.2'/%3E%3C/svg%3E"),#0b1a14;
+  background-attachment:fixed;
+}
 #xm-page{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
-.xmp-glow{position:absolute;inset:0;background:radial-gradient(120% 40% at 50% 0,rgba(215,38,61,.10),transparent 70%),radial-gradient(90% 30% at 50% 100%,rgba(20,104,63,.10),transparent 70%)}
 .xmp-snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(150,170,230,.75),0 0 0 1px rgba(150,170,230,.35);animation:xmp-fall 12s linear infinite;will-change:transform}
-.xmp-wire{position:absolute;left:-2%;right:-2%;top:0;height:16px;background:radial-gradient(14px 10px at 50% 0,transparent 9px,#14301f 10px,#14301f 11.5px,transparent 12px) 0 0/48px 16px repeat-x}
-.xmp-lights b{position:absolute;width:7px;height:10px;border-radius:50%;box-shadow:0 0 9px 2px currentColor;animation:xm-blink 2.2s ease-in-out infinite}
-.xmp-holly{display:none;position:absolute;bottom:62px;width:64px;opacity:.95;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
-.xmp-holly svg{display:block;width:100%}
-.xmp-hl{left:-8px;transform:rotate(18deg)}
-.xmp-hr{right:-8px;transform:scaleX(-1) rotate(18deg)}
 @keyframes xmp-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),calc(100vh + 24px))}}
-/* snow caps and festive accents on cards */
-body.xmas .promo-card::before,body.xmas .dish::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;z-index:2;pointer-events:none;background:radial-gradient(9px 7px at 8px 0,#fff 98%,transparent) 0 0/18px 9px repeat-x,#fff;-webkit-mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;filter:drop-shadow(0 1px 1px rgba(110,130,190,.35))}
-body.xmas .dish{position:relative}
-body.xmas .chip.active{box-shadow:0 0 0 3px rgba(215,38,61,.18),0 6px 14px -8px rgba(215,38,61,.6)}
+/* top bar and tab bar: frosted, with a thin candy-cane line on the tab bar */
+body.xmas .tabbar{border-top:0;box-shadow:0 -10px 30px -16px rgba(120,20,40,.35)}
+body.xmas .tabbar::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:repeating-linear-gradient(135deg,#c9243a 0 8px,#fff 8px 16px);opacity:.9}
+body.xmas .tabbar button.active:before{display:none}
+body.xmas .brand-word .bw-yo{color:var(--brand)}
+body.xmas .primary-btn{background:linear-gradient(180deg,#d8304a,#b41d33);box-shadow:0 10px 22px -10px rgba(180,29,51,.7)}
+body.xmas .chip.active{box-shadow:0 0 0 3px rgba(201,36,58,.18),0 6px 14px -8px rgba(201,36,58,.6)}
+/* snow caps on cards and live order tiles */
+body.xmas .promo-card,body.xmas .dish,body.xmas .order-live,body.xmas .ur-card,body.xmas .deliver-card{position:relative}
+body.xmas .promo-card::before,body.xmas .dish::before,body.xmas .order-live::before,body.xmas .deliver-card::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;z-index:2;pointer-events:none;background:#fff;-webkit-mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;mask:linear-gradient(#000,#000) top/100% 4px no-repeat,radial-gradient(9px 7px at 9px 0,#000 98%,transparent) 0 0/18px 9px repeat-x;filter:drop-shadow(0 1px 1px rgba(110,130,190,.35))}
+body.xmas .order-live{border-left:4px solid var(--brand)}
+body.xmas .order-live .status{background:var(--brand-soft)}
 body.xmas .page-foot::after{content:" · 🎄 Merry Christmas"}
-@media (prefers-reduced-motion:reduce){.xmp-snow i,.xmp-lights b{animation:none!important}.xmp-snow{display:none}}
+/* delivery tabs / pills */
+body.xmas .role-delivery .pill.active,body.xmas .role-delivery .nav-btn.active{background:linear-gradient(180deg,#d8304a,#b41d33);color:#fff}
+body.xmas .role-delivery .tabbar button.active{color:#ff9aa8}
+body.xmas .role-delivery .portal-pill{color:#ffc65c}
+/* admin sidebar */
+body.xmas .sidebar{background:linear-gradient(180deg,#14301f,#0f2218)}
+/* loading screen + login: festive night scene */
+body.xmas .startup-splash,body.xmas .auth-side{
+  background:radial-gradient(60% 38% at 80% 14%,rgba(255,236,170,.28),transparent 70%),radial-gradient(80% 40% at 20% 0,rgba(94,231,255,.16),transparent 70%),linear-gradient(170deg,#0b1233 0%,#241f5a 55%,#4d2a62 100%);
+  position:relative;overflow:hidden}
+body.xmas .startup-splash::before,body.xmas .auth-side::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='30' r='1.4' opacity='.9'/%3E%3Ccircle cx='90' cy='12' r='1' opacity='.7'/%3E%3Ccircle cx='160' cy='50' r='1.6' opacity='.9'/%3E%3Ccircle cx='200' cy='140' r='1.1' opacity='.7'/%3E%3Ccircle cx='60' cy='110' r='1.2' opacity='.8'/%3E%3Ccircle cx='130' cy='170' r='1.5' opacity='.9'/%3E%3Ccircle cx='30' cy='190' r='1' opacity='.7'/%3E%3C/g%3E%3C/svg%3E");animation:xm-tw 4s ease-in-out infinite}
+/* pine trees + snow drift along the bottom of the loading and login scenes */
+body.xmas .startup-splash::after,body.xmas .auth-side::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none;
+  background:
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 120' preserveAspectRatio='none'%3E%3Cpath d='M0 96Q70 70 150 92T290 88T400 82V120H0Z' fill='%23f4f7ff'/%3E%3Cpath d='M0 110Q90 94 190 108T400 100V120H0Z' fill='%23dfe6fb'/%3E%3C/svg%3E") bottom/100% 56px no-repeat,
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%230f4d3a'%3E%3Cpath d='M30 110 46 62 62 110Z'/%3E%3Cpath d='M36 84 46 46 56 84Z'/%3E%3Cpath d='M82 110 96 72 110 110Z'/%3E%3C/g%3E%3Cpath d='M46 36l2.4 5.4 5.8.6-4.4 4 1.3 5.7-5.1-3-5.1 3 1.3-5.7-4.4-4 5.8-.6z' fill='%23ffd166'/%3E%3C/svg%3E") bottom 40px left/120px 120px repeat-x}
+body.xmas .startup-splash>*,body.xmas .auth-side>*{position:relative;z-index:1}
+body.xmas .splash-bar i{background:linear-gradient(90deg,#ff5a6e,#ffd166,#5ee7a8)}
+body.xmas .splash-text::before{content:"🎄 "}body.xmas .splash-text::after{content:" 🎁"}
+body.xmas .auth-side p em{color:#ffd166}
+body.xmas .auth-card h1{background:linear-gradient(100deg,#c9243a,#13794f);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.xmas .auth.role-delivery .auth-card h1,body.xmas .auth.role-staff .auth-card h1{background:linear-gradient(100deg,#ff9aa8,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.xmas .auth-card::before{content:"🎅 Merry Christmas";justify-self:start;font-size:.72rem;font-weight:800;letter-spacing:.05em;padding:4px 10px;border-radius:99px;background:var(--brand-soft);color:var(--brand-d);order:-1}
+@media (prefers-reduced-motion:reduce){.xmp-snow{display:none}body.xmas .startup-splash::before,body.xmas .auth-side::before{animation:none}}
+/* phones: the side scene is hidden, so give the login a night-sky banner instead */
+@media (max-width:759px){
+  body.xmas .auth{position:relative}
+  body.xmas .auth::before{content:"";position:absolute;left:0;right:0;top:0;height:190px;pointer-events:none;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 4 130 20T270 16T400 8V40H0Z' fill='%23fbf3f1'/%3E%3C/svg%3E") bottom/100% 30px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='190'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='26' r='1.3' opacity='.9'/%3E%3Ccircle cx='80' cy='60' r='1' opacity='.7'/%3E%3Ccircle cx='140' cy='20' r='1.5' opacity='.9'/%3E%3Ccircle cx='160' cy='110' r='1.1' opacity='.7'/%3E%3Ccircle cx='50' cy='120' r='1.2' opacity='.8'/%3E%3C/g%3E%3C/svg%3E"),
+      radial-gradient(40% 70% at 86% 24%,rgba(255,236,170,.4),transparent 70%),linear-gradient(170deg,#0b1233,#2a2468 60%,#53306a)}
+  body.xmas .auth.role-delivery::before,body.xmas .auth.role-staff::before{background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 4 130 20T270 16T400 8V40H0Z' fill='%230b1a14'/%3E%3C/svg%3E") bottom/100% 30px no-repeat,radial-gradient(40% 70% at 86% 24%,rgba(255,236,170,.3),transparent 70%),linear-gradient(170deg,#0b1233,#2a2468 60%,#53306a)}
+  body.xmas .auth-card{position:relative;z-index:1}
+  body.xmas .auth-card .brand-word,body.xmas .auth-card .bw-mato{color:#fff6ec}
+  body.xmas .auth-card .bw-yo{color:#ff8ea0}
+  body.xmas .auth-card::before{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3)}
+  body.xmas .auth-card h1{margin-top:40px}
+}
+body.xmas .auth-side{padding-bottom:150px}

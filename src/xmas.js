@@ -140,21 +140,18 @@ export function startXmasTicker() {
   }, 30000);
 }
 
-/** Whole-page decoration: lives outside the re-rendering app root, so it never restarts or flickers. */
+/** Whole-app Christmas theme: a body class (colours, backgrounds, every screen) plus one fixed snowfall layer.
+    The layer lives outside the re-rendering app root, so it never restarts or flickers. */
 export function mountXmasPage() {
-  if (document.getElementById('xm-page')) { document.body.classList.add('xmas'); return; }
   document.body.classList.add('xmas');
+  if (document.getElementById('xm-page')) return;
   const r = rng(77); let flakes = '';
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 28; i++) {
     const s = (3 + r() * 5).toFixed(1), d = 9 + r() * 9;
     flakes += `<i style="left:${(r() * 100).toFixed(1)}%;width:${s}px;height:${s}px;--dx:${Math.round((r() - .5) * 90)}px;opacity:${(0.35 + r() * 0.5).toFixed(2)};${phase(d, r() * 20)}"></i>`;
   }
-  const cols = ['#ff4d5e', '#ffd166', '#5ee7a8', '#6ec6ff'];
-  let lights = '';
-  for (let i = 0; i < 18; i++) lights += `<b style="left:${(i * 5.7 + 1).toFixed(1)}%;top:${i % 2 ? 9 : 5}px;background:${cols[i % 4]};color:${cols[i % 4]};${phase(2.2, i * .5)}"></b>`;
-  const holly = `<svg viewBox="0 0 90 90" aria-hidden="true"><g fill="#14683f"><path d="M45 50C25 50 8 40 4 22c20-2 36 8 41 28z"/><path d="M45 50C65 50 82 40 86 22 66 20 50 30 45 50z"/><path d="M45 52C38 70 24 82 6 84c0-20 14-34 39-32z"/></g><g fill="#d7263d"><circle cx="45" cy="52" r="7"/><circle cx="35" cy="60" r="6"/><circle cx="55" cy="60" r="6"/></g><g fill="#fff" opacity=".6"><circle cx="43" cy="49" r="2"/><circle cx="33" cy="57" r="1.8"/><circle cx="53" cy="57" r="1.8"/></g></svg>`;
   const el = document.createElement('div');
   el.id = 'xm-page'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<div class="xmp-glow"></div><div class="xmp-snow">${flakes}</div><div class="xmp-wire"></div><div class="xmp-lights">${lights}</div><div class="xmp-holly xmp-hl">${holly}</div><div class="xmp-holly xmp-hr">${holly}</div>`;
+  el.innerHTML = `<div class="xmp-snow">${flakes}</div>`;
   document.body.appendChild(el);
 }
