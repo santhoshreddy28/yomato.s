@@ -6,11 +6,11 @@ import './xmas.css';
    clock, so when the page re-renders (cart changes, refreshes) the animation carries on instead of restarting. */
 
 const IST = 19800000;
-/** Shown automatically 18–26 December (India time). Add ?xmas to the address to preview it on any day. */
+/** Shown automatically 12–31 December (India time). Add ?xmas to the address to preview it on any day. */
 export function xmasActive() {
   try { if (new URLSearchParams(location.search).has('xmas')) return true; } catch { /* ignore */ }
   const d = new Date(Date.now() + IST), m = d.getUTCMonth() + 1, day = d.getUTCDate();
-  return m === 12 && day >= 18 && day <= 26;
+  return m === 12 && day >= 12 && day <= 31;
 }
 
 function untilChristmas() {
