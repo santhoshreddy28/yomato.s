@@ -28,7 +28,7 @@ with sync_playwright() as p:
     ad = b.new_page(viewport={'width': 1280, 'height': 800}); ad.on('pageerror', lambda e: errs.append(str(e)))
     ad.goto(BASE + '/?staff&demo'); ad.wait_for_timeout(900)
     ad.fill('#s-user', 'admin'); ad.fill('#s-pass', 'admin123'); ad.click('button[type=submit]'); ad.wait_for_timeout(1500)
-    check('admin dashboard opens', 'Order pipeline' in ad.inner_text('body'))
+    check('admin dashboard opens', 'order pipeline' in ad.inner_text('body').lower())
     check('admin report button present', ad.locator('[data-action=export-report]').count() == 1)
     ad.click('[data-action=export-report]'); ad.wait_for_timeout(400)
     check('report button responds (toast)', ad.locator('.toast').count() == 1)

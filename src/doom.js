@@ -1,6 +1,4 @@
-import '@fontsource/chakra-petch/500.css';
-import '@fontsource/chakra-petch/600.css';
-import '@fontsource/chakra-petch/700.css';
+import '@fontsource-variable/oswald';
 import './doom.css';
 
 /* Original "Doomsday week" theme: gunmetal, toxic emerald glow, a cracked ring in the sky, ember drift.
@@ -24,47 +22,43 @@ function left() {
 const two = n => String(n).padStart(2, '0');
 const clockHtml = () => { const [d, h, m] = left(); return [[d, 'days'], [h, 'hrs'], [m, 'min']].map(([v, l]) => `<span><b>${two(v)}</b><i>${l}</i></span>`).join('<em>:</em>'); };
 
-function stars() { const r = rng(21); let o = ''; for (let i = 0; i < 22; i++) o += `<circle class="dm-star" cx="${(r() * 400).toFixed(1)}" cy="${(r() * 130).toFixed(1)}" r="${(.5 + r()).toFixed(1)}" style="${phase(3 + r() * 4, r() * 6)}"/>`; return o; }
-function embers() { const r = rng(9); let o = ''; for (let i = 0; i < 18; i++) o += `<circle class="dm-ember" cx="${(r() * 400).toFixed(1)}" cy="262" r="${(.8 + r() * 1.6).toFixed(1)}" style="--dx:${Math.round((r() - .5) * 60)}px;${phase(7 + r() * 7, r() * 14)}"/>`; return o; }
-function skyline() {
-  // ruined hostel blocks: [x, width, height]
-  const b = [[0, 34, 62], [30, 26, 96], [54, 40, 70], [92, 22, 118], [112, 44, 80], [158, 30, 58], [186, 24, 104], [208, 46, 72], [252, 28, 90], [278, 38, 60], [314, 26, 112], [338, 34, 78], [370, 36, 94]];
-  const r = rng(4); let o = '', w = '';
-  b.forEach(([x, wd, h], i) => {
-    const y = 236 - h; o += `<path d="M${x} 236V${y + (i % 3) * 5}l${wd * .35} -${4 + (i % 4) * 3} ${wd * .3} ${3 + (i % 2) * 4} ${wd * .35} -3V236z"/>`;
-    if (i % 2 === 0) w += `<rect class="dm-win" x="${x + 6}" y="${y + 16}" width="5" height="7" rx="1" style="${phase(5 + r() * 5, r() * 9)}"/>`;
-  });
-  return `<g fill="#06090b">${o}</g><g fill="#ffb347">${w}</g>`;
+function stars() { const r = rng(21); let o = ''; for (let i = 0; i < 14; i++) o += `<circle class="dm-star" cx="${(r() * 400).toFixed(1)}" cy="${(r() * 70).toFixed(1)}" r="${(.4 + r() * .8).toFixed(1)}" style="${phase(3 + r() * 4, r() * 6)}"/>`; return o; }
+function ash() { const r = rng(9); let o = ''; for (let i = 0; i < 22; i++) o += `<circle class="dm-ash" cx="${(r() * 420 - 10).toFixed(1)}" cy="-6" r="${(.8 + r() * 1.6).toFixed(1)}" style="--dx:${Math.round((r() - .3) * 50)}px;${phase(9 + r() * 9, r() * 18)}"/>`; return o; }
+function embers() { const r = rng(14); let o = ''; for (let i = 0; i < 12; i++) o += `<circle class="dm-ember" cx="${(r() * 400).toFixed(1)}" cy="250" r="${(.8 + r() * 1.4).toFixed(1)}" style="--dx:${Math.round((r() - .5) * 50)}px;${phase(6 + r() * 6, r() * 12)}"/>`; return o; }
+function ruins() {
+  // broken towers: [x, width, height, lean]
+  const t = [[-6, 36, 66, 0], [26, 20, 118, 3], [44, 34, 82, 0], [80, 16, 138, -4], [94, 40, 70, 0], [134, 28, 96, 2], [160, 22, 58, 0], [180, 30, 112, -3], [208, 38, 74, 0], [244, 22, 128, 4], [264, 36, 66, 0], [300, 24, 104, -2], [322, 36, 80, 0], [356, 30, 120, 3], [384, 30, 70, 0]];
+  let o = '';
+  t.forEach(([x, w, h, l], i) => { const y = 238 - h; o += `<path d="M${x} 238V${y + 8 + (i % 3) * 4}l${w * .3 + l} -${6 + (i % 4) * 3} ${w * .25} ${5 + (i % 2) * 6} ${w * .45 - l} -${4 + (i % 3) * 2}V238z"/>`; });
+  return `<g fill="#060303">${o}</g>`;
 }
 
 export function doomHero({ name = '', top = null, offers = 0 } = {}) {
   const first = name ? String(name).split(' ')[0] : '';
   return `<section class="dm" aria-label="Doomsday week">
-  <div class="dm-scene"><svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A cracked glowing ring above a ruined skyline at night">
+  <div class="dm-scene"><svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A black eclipse over a ruined skyline under an ember-orange sky">
     <defs>
-      <linearGradient id="dm-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04060a"/><stop offset=".6" stop-color="#0a1a17"/><stop offset="1" stop-color="#143a30"/></linearGradient>
-      <radialGradient id="dm-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3dffb0" stop-opacity=".5"/><stop offset=".55" stop-color="#1fc98a" stop-opacity=".16"/><stop offset="1" stop-color="#1fc98a" stop-opacity="0"/></radialGradient>
-      <linearGradient id="dm-ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6ffe0"/><stop offset=".5" stop-color="#2fe39f"/><stop offset="1" stop-color="#0f8f63"/></linearGradient>
-      <linearGradient id="dm-fog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fe39f" stop-opacity="0"/><stop offset="1" stop-color="#2fe39f" stop-opacity=".22"/></linearGradient>
+      <linearGradient id="dm-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070405"/><stop offset=".45" stop-color="#2a0e09"/><stop offset=".8" stop-color="#8a3110"/><stop offset="1" stop-color="#e0701f"/></linearGradient>
+      <radialGradient id="dm-halo" cx=".5" cy=".5" r=".5"><stop offset=".3" stop-color="#ffd9a0" stop-opacity=".0"/><stop offset=".42" stop-color="#ffb35c" stop-opacity=".55"/><stop offset=".6" stop-color="#ff6a1a" stop-opacity=".22"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="dm-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0a06"/><stop offset="1" stop-color="#050202"/></linearGradient>
     </defs>
     <rect width="400" height="260" fill="url(#dm-sky)"/>
     <g>${stars()}</g>
-    <circle cx="286" cy="96" r="118" fill="url(#dm-glow)" class="dm-pulse" style="${phase(6)}"/>
-    <g class="dm-ringwrap">
-      <g class="dm-spin" style="${phase(60)}"><circle cx="286" cy="96" r="70" fill="none" stroke="url(#dm-ring)" stroke-width="3.2" stroke-dasharray="150 22 90 16 120 30 14 18"/><circle cx="286" cy="96" r="58" fill="none" stroke="#2fe39f" stroke-opacity=".45" stroke-width="1" stroke-dasharray="3 7"/></g>
-      <g class="dm-spin dm-rev" style="${phase(90)}"><circle cx="286" cy="96" r="84" fill="none" stroke="#2fe39f" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="34 12 6 12"/></g>
-      <g stroke="#7bffc9" stroke-opacity=".55" stroke-width="1" fill="none" stroke-linecap="round"><path d="M286 96 258 70 246 52 232 46M286 96 318 74 332 50M286 96 300 132 292 160M286 96 252 112 238 130"/></g>
-      <circle cx="286" cy="96" r="7" fill="#d9fff0" class="dm-core" style="${phase(3)}"/>
-    </g>
-    ${skyline()}
-    <rect x="0" y="150" width="400" height="110" fill="url(#dm-fog)"/>
-    <path d="M0 236H400V260H0z" fill="#04070a"/>
-    <g fill="#ff9d3d" opacity=".9">${embers()}</g>
+    <circle cx="292" cy="88" r="112" fill="url(#dm-halo)" class="dm-pulse" style="${phase(7)}"/>
+    <circle cx="292" cy="88" r="43" fill="#050203"/>
+    <circle cx="292" cy="88" r="43.6" fill="none" stroke="#ffd08a" stroke-width="1.6" stroke-opacity=".95"/>
+    <path d="M262 62a43 43 0 0 1 24-17" fill="none" stroke="#fff4dc" stroke-width="3" stroke-linecap="round" class="dm-flare" style="${phase(7)}"/>
+    <circle cx="259" cy="66" r="4" fill="#fff4dc" class="dm-flare" style="${phase(7)}"/>
+    <g class="dm-rays" style="${phase(120)}" stroke="#ffb35c" stroke-opacity=".16" stroke-width="1"><path d="M292 88 292 -40M292 88 380 -20M292 88 430 88M292 88 380 200M292 88 204 -20M292 88 154 88M292 88 204 200"/></g>
+    ${ruins()}
+    <path d="M0 238C80 232 160 242 240 236S360 240 400 234V260H0z" fill="url(#dm-ground)"/>
+    <g fill="none" stroke="#ff7a1f" stroke-linecap="round" class="dm-crack" style="${phase(6)}"><path d="M40 252 70 244 96 250 128 242M210 254 236 246 262 252 296 244 330 250" stroke-width="1.4"/></g>
+    <g fill="#c9b9a8" opacity=".75">${ash()}</g>
+    <g fill="#ff9a3c">${embers()}</g>
   </svg></div>
   <div class="dm-copy">
-    <span class="dm-chip">⚠ Exam week protocol</span>
-    <h2>${first ? esc(first) + ', s' : 'S'}urvive the week.</h2>
-    <p>Supply drops to your room, any hour.</p>
+    <span class="dm-chip">Exam week</span>
+    <h2>${first ? `<small>${esc(first)},</small>` : ''}Survive<br>the week</h2>
     <div class="dm-clock" data-doom-clock aria-label="Time left in the week">${clockHtml()}</div>
   </div>
   <div class="dm-tiles">
@@ -80,11 +74,11 @@ export function startDoomTicker() {
   ticker = setInterval(() => { const h = clockHtml(); document.querySelectorAll('[data-doom-clock]').forEach(e => { if (e.innerHTML !== h) e.innerHTML = h; }); }, 30000);
 }
 
-/** One fixed ember layer outside the re-rendering app root. */
+/** One fixed layer of drifting ash, outside the re-rendering app root. */
 export function mountDoomPage() {
   document.body.classList.add('doom');
   if (document.getElementById('dm-page')) return;
   const r = rng(55); let e = '';
-  for (let i = 0; i < 16; i++) { const z = (2 + r() * 3).toFixed(1); e += `<i style="left:${(r() * 100).toFixed(1)}%;width:${z}px;height:${z}px;--dx:${Math.round((r() - .5) * 80)}px;${phase(14 + r() * 14, r() * 28)}"></i>`; }
+  for (let i = 0; i < 18; i++) { const z = (2 + r() * 3).toFixed(1); e += `<i style="left:${(r() * 100).toFixed(1)}%;width:${z}px;height:${z}px;--dx:${Math.round((r() - .3) * 70)}px;${phase(16 + r() * 14, r() * 30)}"></i>`; }
   const el = document.createElement('div'); el.id = 'dm-page'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = e; document.body.appendChild(el);
 }
