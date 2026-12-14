@@ -1,3 +1,6 @@
+import '@fontsource/chakra-petch/500.css';
+import '@fontsource/chakra-petch/600.css';
+import '@fontsource/chakra-petch/700.css';
 import './doom.css';
 
 /* Original "Doomsday week" theme: gunmetal, toxic emerald glow, a cracked ring in the sky, ember drift.
@@ -15,11 +18,11 @@ const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;'
 
 /** Time left until 21 Dec 00:00 IST, when the week ends. */
 function left() {
-  const now = Date.now() + IST, y = new Date(now).getUTCFullYear(), ms = Date.UTC(y, 11, 21) - now;
-  if (ms <= 0) return 'Ended';
-  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
-  return d > 0 ? `${d}d ${h}h` : `${h}h ${m}m`;
+  const now = Date.now() + IST, y = new Date(now).getUTCFullYear(), ms = Math.max(0, Date.UTC(y, 11, 21) - now);
+  return [Math.floor(ms / 864e5), Math.floor(ms % 864e5 / 36e5), Math.floor(ms % 36e5 / 6e4)];
 }
+const two = n => String(n).padStart(2, '0');
+const clockHtml = () => { const [d, h, m] = left(); return [[d, 'days'], [h, 'hrs'], [m, 'min']].map(([v, l]) => `<span><b>${two(v)}</b><i>${l}</i></span>`).join('<em>:</em>'); };
 
 function stars() { const r = rng(21); let o = ''; for (let i = 0; i < 22; i++) o += `<circle class="dm-star" cx="${(r() * 400).toFixed(1)}" cy="${(r() * 130).toFixed(1)}" r="${(.5 + r()).toFixed(1)}" style="${phase(3 + r() * 4, r() * 6)}"/>`; return o; }
 function embers() { const r = rng(9); let o = ''; for (let i = 0; i < 18; i++) o += `<circle class="dm-ember" cx="${(r() * 400).toFixed(1)}" cy="262" r="${(.8 + r() * 1.6).toFixed(1)}" style="--dx:${Math.round((r() - .5) * 60)}px;${phase(7 + r() * 7, r() * 14)}"/>`; return o; }
@@ -62,10 +65,9 @@ export function doomHero({ name = '', top = null, offers = 0 } = {}) {
     <span class="dm-chip">⚠ Exam week protocol</span>
     <h2>${first ? esc(first) + ', s' : 'S'}urvive the week.</h2>
     <p>Supply drops to your room, any hour.</p>
-    ${offers ? '' : '<span class="dm-pill">🎁 Christmas offers · 18–25 Dec</span>'}
+    <div class="dm-clock" data-doom-clock aria-label="Time left in the week">${clockHtml()}</div>
   </div>
   <div class="dm-tiles">
-    <div class="dm-tile"><small>Week ends in</small><b data-doom-count>${left()}</b></div>
     <button type="button" class="dm-tile" data-action="nav" data-page="${esc(top ? top.page : 'menu')}"><small>Top supply</small><b>${top ? esc(top.name) : 'See the menu'}</b></button>
     <button type="button" class="dm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '18–25 Dec'}</b></button>
   </div>
@@ -75,7 +77,7 @@ export function doomHero({ name = '', top = null, offers = 0 } = {}) {
 let ticker = 0;
 export function startDoomTicker() {
   if (ticker) return;
-  ticker = setInterval(() => { const t = left(); document.querySelectorAll('[data-doom-count]').forEach(e => { if (e.textContent !== t) e.textContent = t; }); }, 30000);
+  ticker = setInterval(() => { const h = clockHtml(); document.querySelectorAll('[data-doom-clock]').forEach(e => { if (e.innerHTML !== h) e.innerHTML = h; }); }, 30000);
 }
 
 /** One fixed ember layer outside the re-rendering app root. */
