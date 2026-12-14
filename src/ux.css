@@ -38,3 +38,11 @@
 .menu-card-fields .stock-input{min-height:42px}
 /* the snowfall is for students; keep the admin console calm */
 body.xmas:has(.role-admin) #xm-page{display:none}
+
+/* destructive buttons: a deep wine tone that sits with the pine and gold, still clearly "careful" */
+:root{--wine:#8f2236;--wine-soft:rgba(143,34,54,.09)}
+.secondary-btn.danger,.danger-btn{color:var(--wine)!important;border:1.5px solid rgba(143,34,54,.38)!important;background:transparent!important;font-weight:700}
+.secondary-btn.danger:hover,.danger-btn:hover,.icon-btn.danger:hover{background:var(--wine-soft)!important;border-color:var(--wine)!important;color:var(--wine)!important}
+.danger-panel{border-color:rgba(143,34,54,.3);background:color-mix(in srgb,var(--wine-soft) 60%,var(--card))}
+body.xmas .role-delivery .danger-btn,body.xmas .role-delivery .secondary-btn.danger{color:#f0a3ad!important;border-color:rgba(240,163,173,.4)!important}
+.adm-find{margin-top:2px}

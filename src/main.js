@@ -556,14 +556,24 @@ function storeAdminBlock(o) {
   const open = !['Delivered', 'Cancelled'].includes(o.status);
   return `${o.section === 'store' ? `<div class="store-tag">${ico('gift')} Store order · no game discount · admin only</div>` : ''}${o.fulfilmentNote ? `<div class="order-note"><span>Handover note</span>${esc(o.fulfilmentNote)}</div>` : ''}${open ? `<form class="store-otp-form" data-store-order="${esc(o.id)}"><label>Student’s 4-digit OTP</label><div><input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4}" maxlength="4" required placeholder="• • • •"></div><input name="note" maxlength="200" placeholder="Other details (optional) — e.g. paid cash, handed to roommate"><button class="primary-btn full" type="submit">Verify OTP &amp; mark delivered</button></form>` : ''}`;
 }
+const admFind = { q: '', sec: 'all' };
+function applyAdminFind() {
+  const grid = document.querySelector('.ticket-grid'); if (!grid) return;
+  const q = admFind.q.trim().toLowerCase(); let shown = 0;
+  grid.querySelectorAll('.ticket').forEach(t => { const hide = (q && !t.dataset.search.includes(q)) || (admFind.sec !== 'all' && t.dataset.section !== admFind.sec); t.classList.toggle('find-hide', !!hide); if (!hide) shown++; });
+  let m = grid.parentElement.querySelector('.find-empty');
+  if (!shown && (q || admFind.sec !== 'all')) { if (!m) { m = document.createElement('p'); m.className = 'find-empty'; grid.after(m); } m.textContent = 'No orders match that.'; } else m?.remove();
+}
 function adminOrders() {
   const all = activeOrders();
   const f = { all: () => true, active: o => !['Delivered', 'Cancelled'].includes(o.status), done: o => o.status === 'Delivered' };
   const list = all.filter(f[adminFilter] || f.all);
   const tabs = [['all', 'All'], ['active', 'Active'], ['done', 'Delivered']];
+  const secs = orderedSections().map(x => x.section).filter(k => all.some(o => (o.section || 'rice') === k));
   return `${pageHead('Orders', 'Update status and assign delivery agents')}
+  <div class="findbar adm-find"><label class="find-input"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="adm-q" type="search" autocomplete="off" placeholder="Search order, name, phone or room" aria-label="Search orders" value="${esc(admFind.q)}"></label>${secs.length > 1 ? `<button type="button" class="tab pill find-chip ${admFind.sec === 'all' ? 'active' : ''}" data-action="adm-sec" data-sec="all">All sections</button>${secs.map(k => `<button type="button" class="tab pill find-chip ${admFind.sec === k ? 'active' : ''}" data-action="adm-sec" data-sec="${esc(k)}">${esc(sectionName(k))}</button>`).join('')}` : ''}</div>
   <div class="tabs">${tabs.map(([v, t]) => `<button class="tab pill ${adminFilter === v ? 'active' : ''}" data-action="admin-filter" data-filter="${v}">${t}<em>${all.filter(f[v]).length}</em></button>`).join('')}</div>
-  ${list.length ? `<div class="ticket-grid">${list.map(o => `<article class="ticket st-${statusClass(o.status)}"><div class="ticket-head"><div><strong>${esc(o.id)}</strong><span class="muted small">${timeAgo(o.createdAt)}${o.shift ? ' · ' + esc(o.shift.label) : ''}</span></div><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
+  ${list.length ? `<div class="ticket-grid">${list.map(o => `<article class="ticket st-${statusClass(o.status)}" data-section="${esc(o.section || 'rice')}" data-search="${esc([o.id, o.customer.name, o.customer.phone, o.customer.room, 'block ' + o.customer.block].join(' ').toLowerCase())}"><div class="ticket-head"><div><strong>${esc(o.id)}</strong><span class="muted small">${timeAgo(o.createdAt)}${o.shift ? ' · ' + esc(o.shift.label) : ''}</span></div><span class="status ${statusClass(o.status)}">${esc(o.status)}</span></div>
     <div class="ticket-who"><i>${initials(o.customer.name)}</i><div><b>${esc(o.customer.name)}</b><span class="muted small">${esc(o.customer.phone)} · Block ${esc(o.customer.block)} · ${esc(o.customer.floor)}F · Room ${esc(o.customer.room)}</span></div></div>
     <ul class="lines">${o.items.map(i => `<li><span class="qty-badge">${i.qty}×</span><span>${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></li>`).join('')}</ul>
     ${o.note ? `<div class="order-note"><span>Order note</span>${esc(o.note)}</div>` : ''}
@@ -707,10 +717,10 @@ function render() {
   // the configured first section has been loaded.
   if (PORTAL === 'student' && !studentBootReady) return;
   const navNow = `${state.page}:${state.section}:${state.role}`; animatePage = navNow !== lastNavKey; lastNavKey = navNow;
-  const hadFind = document.activeElement?.id === 'find-q' ? document.activeElement.selectionStart : null;
+  const hadFindId = ['find-q', 'adm-q'].includes(document.activeElement?.id) ? document.activeElement.id : null, hadFind = hadFindId ? document.activeElement.selectionStart : null;
   app.innerHTML = `<div class="app-shell role-${state.role}">${sidebar()}<div class="shell-main">${header()}${developmentNotice()}<main class="page${animatePage ? ' enter' : ''}" id="page">${pageContent()}</main></div>${tabbar()}</div>`;
-  applyFind();
-  if (hadFind != null) { const f = document.getElementById('find-q'); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(hadFind, hadFind); } catch { /* ignore */ } } }
+  applyFind(); applyAdminFind();
+  if (hadFind != null) { const f = document.getElementById(hadFindId); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(hadFind, hadFind); } catch { /* ignore */ } } }
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
     frame?.classList.add('media-loading');
@@ -986,7 +996,7 @@ async function updateDeliveryStatus(id, status, button, okMsg = '') {
     showToast(e.message || 'Could not update order');
   }
 }
-document.addEventListener('input', onFindInput);
+document.addEventListener('input', e => { onFindInput(e); if (e.target.id === 'adm-q') { admFind.q = e.target.value; applyAdminFind(); } });
 initNetBanner();
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-action]'); if (!b) return;
@@ -996,6 +1006,7 @@ document.addEventListener('click', async e => {
   switch (b.dataset.action) {
     case 'fav': { const on = toggleFav(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); const sp = b.querySelector('span'); if (sp) sp.textContent = on ? '♥' : '♡'; const card = b.closest('.dish'); if (card) card.dataset.fav = on ? '1' : '0'; applyFind(); break; }
     case 'find-chip': onFindChip(b); break;
+    case 'adm-sec': admFind.sec = b.dataset.sec; document.querySelectorAll('[data-action=adm-sec]').forEach(x => x.classList.toggle('active', x === b)); applyAdminFind(); break;
     case 'export-report': {
       const ist = t => new Date(t + 19800000).toISOString().slice(0, 10), today = ist(Date.now());
       const mine = state.orders.filter(o => o.createdAt && ist(o.createdAt) === today);
