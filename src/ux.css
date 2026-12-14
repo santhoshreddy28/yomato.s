@@ -31,3 +31,10 @@
 .role-delivery .order-live .primary-btn,.role-delivery .deliver-card .primary-btn,.role-delivery .otp-form .primary-btn{min-height:54px;font-size:16px}
 .role-delivery .otp-form input{height:54px;font-size:22px;letter-spacing:.35em;text-align:center}
 .role-delivery .d-room b{font-size:34px;letter-spacing:-.02em;line-height:1.05}
+/* admin menu: the action buttons were squeezing Price/Stock to nothing — give them their own row */
+.menu-card-fields{grid-template-columns:1fr 1fr}
+.menu-card-fields .row-actions{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}
+.menu-card-fields .inline-input{min-height:42px}
+.menu-card-fields .stock-input{min-height:42px}
+/* the snowfall is for students; keep the admin console calm */
+body.xmas:has(.role-admin) #xm-page{display:none}
