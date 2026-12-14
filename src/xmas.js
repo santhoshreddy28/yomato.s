@@ -8,9 +8,9 @@ import './xmas.css';
 const IST = 19800000;
 /** Shown automatically 12–31 December (India time). Add ?xmas to the address to preview it on any day. */
 export function xmasActive() {
-  try { if (new URLSearchParams(location.search).has('xmas')) return true; } catch { /* ignore */ }
+  try { const q = new URLSearchParams(location.search); if (q.has('xmas')) return true; if (q.has('doom')) return false; } catch { /* ignore */ }
   const d = new Date(Date.now() + IST), m = d.getUTCMonth() + 1, day = d.getUTCDate();
-  return m === 12 && day >= 12 && day <= 31;
+  return m === 12 && day >= 21 && day <= 31;   // 14–20 Dec is Doomsday week (see doom.js)
 }
 
 function untilChristmas() {

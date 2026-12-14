@@ -3,8 +3,9 @@ import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
 import { tap, isFav, toggleFav, findBarHtml, applyFind, onFindInput, onFindChip, flyToCart, initNetBanner, downloadCsv } from './ux.js';
+import { doomActive, doomHero, startDoomTicker, mountDoomPage } from './doom.js';
 import { xmasActive, xmasHero, startXmasTicker, mountXmasPage } from './xmas.js';
-if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
+if (doomActive()) mountDoomPage(); else if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
@@ -268,13 +269,13 @@ function studentHero(nextOnly = false) {
   <div class="status-pill"><span class="sc-dot" aria-hidden="true"></span><b>Ordering open</b><i></i><span>${ico('bike')} Delivered to your room</span></div></section>`;
 }
 function xmasBlock() {
-  if (PORTAL !== 'student' || !xmasActive()) return '';
+  if (PORTAL !== 'student' || !(xmasActive() || doomActive())) return '';
   if (['orders', 'reviews'].includes(state.page)) return '';
-  startXmasTicker();
+  const doom = doomActive(); doom ? startDoomTicker() : startXmasTicker();
   const pageOf = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
   const sec = orderedSections()[0]?.section || 'rice';
   const first = state.menu.filter(x => (x.section || 'rice') === sec && x.available !== false && x.stock !== 0).sort(byOrder)[0];
-  return xmasHero({ name: state.profile?.name, top: first ? { name: first.name, page: pageOf[sec] || 'menu' } : null, offers: state.promos.filter(promoLive).length });
+  return (doom ? doomHero : xmasHero)({ name: state.profile?.name, top: first ? { name: first.name, page: pageOf[sec] || 'menu' } : null, offers: state.promos.filter(promoLive).length });
 }
 const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${xmasBlock()}${studentHero(nextOnly)}${sectionChips()}${promoStrip()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
 const unit = () => state.section === 'maggie' ? 'bowl' : 'plate';

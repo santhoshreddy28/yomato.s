@@ -1,0 +1,94 @@
+/* ===== Doomsday week: gunmetal + toxic emerald (body.doom) ===== */
+body.doom,body.doom .role-delivery,body.doom .auth.role-delivery{
+  --bg:#07090b;--bg2:#0d1114;--card:#12181b;--card2:#171f23;--line:#222c31;--line2:#33424a;
+  --ink:#e9f1ee;--ink2:#bccbc6;--muted:#7f918d;
+  --brand:#2fe39f;--brand-d:#86f2c7;--brand-soft:rgba(47,227,159,.13);--accent:#2fe39f;--accent-text:#86f2c7;--accent-dim:rgba(47,227,159,.13);
+  --amber:#ffb347;--amber-soft:rgba(255,179,71,.14);--green:#2fe39f;--green-soft:rgba(47,227,159,.13);--red:#ff7a45;--red-soft:rgba(255,122,69,.14);--blue-soft:rgba(110,160,255,.16);
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 16px 34px -16px rgba(0,0,0,.9);color:var(--ink);color-scheme:dark}
+body.doom,body.doom:has(.role-delivery){
+  background:radial-gradient(80% 36% at 80% -6%,rgba(47,227,159,.16),transparent 70%),radial-gradient(70% 30% at 0% 100%,rgba(47,227,159,.08),transparent 70%),var(--bg);
+  background-attachment:fixed}
+#dm-page{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+#dm-page i{position:absolute;bottom:-12px;border-radius:50%;background:#ffb347;box-shadow:0 0 8px 1px rgba(255,150,60,.65);opacity:0;animation:dm-rise 20s linear infinite;will-change:transform}
+@keyframes dm-rise{0%{opacity:0;transform:translate(0,0)}10%{opacity:.8}85%{opacity:.35}100%{opacity:0;transform:translate(var(--dx),calc(-100vh - 20px))}}
+body.doom:has(.role-admin) #dm-page{display:none}
+/* controls */
+body.doom .primary-btn{background:linear-gradient(180deg,#1f3d33,#0e211a);color:#c7ffe7;border:1px solid rgba(47,227,159,.6);letter-spacing:.02em;box-shadow:0 0 18px -8px rgba(47,227,159,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+body.doom .primary-btn:hover{box-shadow:0 0 26px -6px rgba(47,227,159,.85),inset 0 1px 0 rgba(255,255,255,.1)}
+body.doom .primary-btn:disabled{box-shadow:none;filter:saturate(.4) brightness(.8)}
+body.doom .chip.active,body.doom .pill.active,body.doom .tab.active{background:linear-gradient(180deg,#1f3d33,#0e211a);color:#c7ffe7;border-color:rgba(47,227,159,.6);box-shadow:0 0 16px -8px rgba(47,227,159,.8)}
+body.doom .chip{background:var(--card)}
+body.doom .secondary-btn.danger,body.doom .danger-btn{color:#ffa57a!important;border:1.5px solid rgba(255,140,90,.4)!important;background:transparent!important}
+body.doom .secondary-btn.danger:hover,body.doom .danger-btn:hover{background:rgba(255,122,69,.1)!important;border-color:#ff8a5c!important}
+body.doom .tabbar{border-top:1px solid rgba(47,227,159,.3);box-shadow:0 -12px 30px -16px rgba(47,227,159,.3)}
+body.doom .tabbar button.active{color:var(--brand-d)}
+body.doom .tabbar button.active:before{display:none}
+body.doom .brand-word,body.doom .bw-mato{color:var(--ink)}
+body.doom .sidebar{background:linear-gradient(180deg,#0b1210,#06090a)}
+body.doom .sidebar .side-link.active{background:rgba(47,227,159,.12);color:#c7ffe7;box-shadow:none}
+body.doom .sidebar .portal-pill{background:rgba(47,227,159,.1);color:#a8f3d3}
+body.doom input,body.doom select,body.doom textarea{background:var(--card2);color:var(--ink);border-color:var(--line2)}
+body.doom input::placeholder,body.doom textarea::placeholder{color:#6d7f7b}
+body.doom .modal{background:var(--card);color:var(--ink)}
+body.doom .dish,body.doom .promo-card,body.doom .order-live,body.doom .state-card,body.doom .ticket,body.doom .menu-card,body.doom .kpi,body.doom .panel{border-color:var(--line2)}
+body.doom .dish,body.doom .promo-card,body.doom .order-live{box-shadow:0 14px 34px -18px #000,0 0 0 1px rgba(47,227,159,.05)}
+body.doom .dock,body.doom .toast,body.doom .development-notice{background:linear-gradient(180deg,#16211d,#0c1311);color:#eaf6f1;border:1px solid rgba(47,227,159,.35);box-shadow:0 0 24px -10px rgba(47,227,159,.5),0 18px 40px -12px #000}
+body.doom .otp-digits i,body.doom .who i,body.doom .tone-ink .kpi-ico{background:#16211d;color:#a8f3d3;border:1px solid rgba(47,227,159,.35)}
+body.doom .badge.badge-top{background:rgba(8,14,12,.8);color:#c7ffe7;border:1px solid rgba(47,227,159,.5);backdrop-filter:blur(6px)}
+body.doom .low-chip{color:#ffcf8a;border-color:rgba(255,179,71,.5)}
+body.doom .find-input{background:var(--card2)}
+body.doom .page-foot::after{content:" · stay sharp, exam week"}
+/* student greeting card */
+body.doom .hero{background:linear-gradient(150deg,#06100d 0%,#0e221b 60%,#143328 100%);border:1px solid rgba(47,227,159,.22)}
+body.doom .hero-glow{background:radial-gradient(circle,rgba(47,227,159,.35),transparent 65%)}
+body.doom .hero h2 em,body.doom .hero em{color:#86f2c7}
+/* hero scene */
+.dm{margin:0 0 14px;border-radius:20px;overflow:hidden;background:#05080a;position:relative;isolation:isolate;border:1px solid rgba(47,227,159,.3);box-shadow:0 0 36px -14px rgba(47,227,159,.6),0 18px 40px -18px #000}
+.dm-scene{position:relative;height:230px}
+.dm-scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dm-scene svg *{transform-box:fill-box}
+.dm-copy{position:absolute;left:14px;top:22px;max-width:58%;color:#fff;z-index:2;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.dm-copy h2{margin:9px 0 4px;font-size:1.4rem;line-height:1.12;letter-spacing:-.01em;color:#fff}
+.dm-copy p{margin:0;font-size:.78rem;color:#cfe3dc}
+.dm-chip{display:inline-block;font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:4px;background:rgba(255,179,71,.14);border:1px solid rgba(255,179,71,.55);color:#ffd08a}
+.dm-pill{display:inline-block;white-space:nowrap;margin-top:9px;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#e8f4ee}
+.dm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;background:linear-gradient(#0b1311,#070c0b);border-top:1px solid rgba(47,227,159,.22)}
+.dm-tile{font:inherit;text-align:left;color:#e9f1ee;border:1px solid rgba(47,227,159,.22);background:rgba(47,227,159,.05);border-radius:12px;padding:9px 10px;display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer}
+div.dm-tile{cursor:default}
+.dm-tile small{font-size:.6rem;color:#8fb3a6;text-transform:uppercase;letter-spacing:.08em}
+.dm-tile b{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-tile:active{transform:scale(.97)}
+.dm-star{fill:#cfeee2;animation:dm-tw 4s ease-in-out infinite}
+.dm-win{animation:dm-flick 7s ease-in-out infinite}
+.dm-ember{animation:dm-emb 10s linear infinite;opacity:0;will-change:transform}
+.dm-pulse{animation:dm-pulse 6s ease-in-out infinite}
+.dm-spin{transform-origin:center;transform-box:fill-box;animation:dm-rot 60s linear infinite}
+.dm-rev{animation-direction:reverse}
+.dm-core{animation:dm-core 3s ease-in-out infinite}
+@keyframes dm-tw{0%,100%{opacity:.2}50%{opacity:.9}}
+@keyframes dm-flick{0%,100%{opacity:.95}40%{opacity:.5}44%{opacity:.95}70%{opacity:.7}}
+@keyframes dm-emb{0%{opacity:0;transform:translate(0,0)}12%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-190px)}}
+@keyframes dm-pulse{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes dm-rot{to{transform:rotate(360deg)}}
+@keyframes dm-core{0%,100%{opacity:.7}50%{opacity:1}}
+@media (min-width:700px){.dm-scene{height:280px}.dm-copy h2{font-size:1.9rem}.dm-copy{left:26px;top:36px}}
+/* loading screen + login: dark steel with an emerald horizon */
+body.doom .startup-splash,body.doom .auth-side{background:radial-gradient(70% 40% at 80% 8%,rgba(47,227,159,.3),transparent 70%),linear-gradient(170deg,#04070a 0%,#0a1815 60%,#123329 100%)!important;position:relative;overflow:hidden}
+body.doom .startup-splash::before,body.doom .auth-side::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px)}
+body.doom .startup-splash::after,body.doom .auth-side::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;pointer-events:none;background:linear-gradient(transparent,rgba(47,227,159,.16)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Cg fill='%2306090b'%3E%3Cpath d='M0 80V40l14-6 12 4 10-18 18 6 8-8 20 10 14-4 10 14 14 2 14-10 12 12 14-2V80z'/%3E%3C/g%3E%3C/svg%3E") bottom/160px 80px repeat-x}
+body.doom .startup-splash>*,body.doom .auth-side>*{position:relative;z-index:1}
+body.doom .splash-bar i{background:linear-gradient(90deg,#2fe39f,#b6ffe0,#2fe39f);box-shadow:0 0 14px #2fe39f}
+body.doom .splash-text::before{content:"⚠ "}
+body.doom .auth-side p em{color:#86f2c7;opacity:1}
+body.doom .auth-side{padding-bottom:140px}
+body.doom .auth-card::before{content:"Exam week protocol";justify-self:start;font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:4px;background:rgba(255,179,71,.12);color:#ffcf8a;border:1px solid rgba(255,179,71,.5);order:-1}
+@media (max-width:759px){
+  body.doom .auth{position:relative}
+  body.doom .auth::before{content:"";position:absolute;left:0;right:0;top:0;height:180px;pointer-events:none;background:radial-gradient(60% 80% at 85% 10%,rgba(47,227,159,.35),transparent 70%),linear-gradient(170deg,#04070a,#0a1815 60%,#123329)}
+  body.doom .auth-card{position:relative;z-index:1}
+  body.doom .auth-card .brand-word{color:#f1faf6}
+  body.doom .auth-card h1{margin-top:36px}
+}
+body.doom .page h1,body.doom .page h2,body.doom .auth-card h1{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){#dm-page{display:none}.dm *,.dm-copy h2{animation:none!important}}
+body.doom .seg input:checked+span{background:linear-gradient(180deg,#1f3d33,#0e211a)!important;color:#c7ffe7!important;box-shadow:inset 0 0 0 1px rgba(47,227,159,.6),0 0 14px -6px rgba(47,227,159,.8)!important}
