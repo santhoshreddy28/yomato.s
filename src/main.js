@@ -183,7 +183,7 @@ const TAGS = [[/mint|pudina|palak|spinach|herb|coriander/i, 'Herby'], [/tang|tam
 const dishTags = item => { const t = `${item.name} ${item.desc}`; return TAGS.filter(([re]) => re.test(t)).map(x => x[1]).slice(0, 3); };
 const vegMark = () => '<span class="veg" title="Pure vegetarian" aria-label="Pure vegetarian"></span>';
 
-function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-mark">${ico('bowl')}</span><span class="brand-word"><b class="bw-yo">yo</b><span class="bw-mato">mato</span></span></div>`; }
+function brand() { return `<div class="brand" aria-label="Yomato"><span class="brand-mark"><svg viewBox="0 0 128 128" aria-hidden="true"><path d="M31 68h66a33 33 0 0 1-66 0z" fill="#fbf3e4"/><path d="M52 105h24" fill="none" stroke="#fbf3e4" stroke-width="6.5" stroke-linecap="round"/><path d="M60 20l4.2 11.6L76 36l-11.8 4.4L60 52 55.8 40.4 44 36l11.8-4.4z" fill="#fbf3e4"/><path d="M87 30l2.2 5.8 5.8 2.2-5.8 2.2L87 46l-2.2-5.8-5.8-2.2 5.8-2.2z" fill="#fbf3e4" opacity=".8"/></svg></span><span class="brand-word">yomato</span></div>`; }
 const portalLabel = () => PORTAL === 'admin' ? 'Admin console' : DELIVERY_SCOPE === 'juices' ? 'Juice & Bakery delivery' : 'Snacks delivery';
 const who = () => CLOUD ? esc(state.role === 'student' ? (state.profile.name || '').split(' ')[0] : state.role[0].toUpperCase() + state.role.slice(1)) : (state.role === 'admin' ? 'Admin' : 'Delivery');
 const addressText = () => state.profile.room ? `Block ${esc(state.profile.block || 'A')} · Room ${esc(state.profile.room)}` : 'Add your room';
