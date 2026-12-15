@@ -184,31 +184,25 @@ const sleigh = `
 
 export function xmasSplash(brandHtml) {
   const r = rng(31); let st = '', sn = '', tr = '';
-  for (let i = 0; i < 30; i++) st += `<circle class="sp-star" cx="${(r() * 400).toFixed(1)}" cy="${(r() * 420).toFixed(1)}" r="${(.5 + r() * 1.1).toFixed(1)}" style="${phase(2.5 + r() * 4, r() * 6)}"/>`;
-  for (let i = 0; i < 26; i++) sn += `<circle class="sp-flake" cx="${(r() * 420 - 10).toFixed(1)}" cy="-8" r="${(1.2 + r() * 2).toFixed(1)}" opacity="${(.5 + r() * .45).toFixed(2)}" style="--dx:${Math.round((r() - .5) * 50)}px;${phase(8 + r() * 7, r() * 14)}"/>`;
-  for (let i = 0; i < 7; i++) tr += `<g class="sp-trail" style="${phase(11, -(i * .32) + 5.2)}"><path d="M0 0l2.6 6L9 8.6 2.6 11 0 17-2.6 11-9 8.6l6.4-2.6z" fill="#f4dc9a" opacity="${(.9 - i * .11).toFixed(2)}" transform="scale(${(1 - i * .1).toFixed(2)})"/></g>`;
+  for (let i = 0; i < 70; i++) { const big = r() > .88; st += `<i class="sp-star${big ? ' big' : ''}" style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 62).toFixed(1)}%;${phase(2.5 + r() * 4, r() * 6)}"></i>`; }
+  for (let i = 0; i < 40; i++) sn += `<i class="sp-flake" style="left:${(r() * 104 - 2).toFixed(1)}%;--s:${(2 + r() * 3).toFixed(1)}px;--dx:${Math.round((r() - .5) * 90)}px;opacity:${(.45 + r() * .5).toFixed(2)};${phase(8 + r() * 8, r() * 16)}"></i>`;
+  for (let i = 1; i <= 8; i++) tr += `<i class="sp-spark" style="animation-delay:${(i * .09).toFixed(2)}s;--k:${(1 - i * .09).toFixed(2)}"></i>`;
   const T = '__BOB__';
   return `<div class="startup-splash xm-splash" role="status" aria-live="polite">
-  <svg class="sp-sky" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="sp-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060d24"/><stop offset=".5" stop-color="#10274a"/><stop offset=".82" stop-color="#1b4a52"/><stop offset="1" stop-color="#174536"/></linearGradient>
-      <radialGradient id="sp-moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
-      <linearGradient id="sp-aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3ee6b0" stop-opacity="0"/><stop offset=".5" stop-color="#6ee7d0" stop-opacity=".34"/><stop offset="1" stop-color="#9c8cff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="sp-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cdd9ee"/></linearGradient>
-    </defs>
-    <rect width="400" height="800" fill="url(#sp-bg)"/>
-    <g>${st}</g>
-    <path class="sp-aurora" d="M-30 230C60 170 150 250 230 190S350 210 440 150V250C350 300 260 240 180 280S40 300-30 270Z" fill="url(#sp-aur)" style="${phase(16)}"/>
-    <circle cx="318" cy="118" r="78" fill="url(#sp-moon)"/><circle cx="318" cy="118" r="26" fill="#fff4cd"/><circle cx="308" cy="111" r="4.5" fill="#efdc9a" opacity=".55"/><circle cx="326" cy="127" r="3" fill="#efdc9a" opacity=".55"/>
-    <g class="sp-cloud" style="${phase(60)}" fill="#2a4572" opacity=".55"><ellipse cx="90" cy="320" rx="70" ry="11"/><ellipse cx="140" cy="312" rx="40" ry="9"/></g>
-    <g class="sp-cloud sp-cloud2" style="${phase(80, 20)}" fill="#2a4572" opacity=".45"><ellipse cx="300" cy="400" rx="80" ry="12"/><ellipse cx="260" cy="392" rx="44" ry="9"/></g>
-    <g class="sp-fly" style="${phase(11, -2)}">${tr}</g>
-    <g class="sp-fly sp-santa" style="${phase(11, 0)}"><g transform="scale(1.2)">${sleigh.replace(T, phase(2.4))}</g></g>
-    <path d="M0 700C70 668 150 700 230 684S350 676 400 690V800H0Z" fill="#0d3a2c"/>
-    <g fill="#0a2d22"><path d="M24 706 40 660 56 706Z"/><path d="M32 684 40 646 48 684Z"/><path d="M330 700 346 648 362 700Z"/><path d="M338 676 346 636 354 676Z"/><path d="M360 712 372 676 384 712Z"/></g>
-    <path d="M0 742C90 716 170 742 250 728S360 722 400 734V800H0Z" fill="url(#sp-hill)"/>
-    <g>${sn}</g>
-  </svg>
+  <div class="sp-sky" aria-hidden="true">
+    <div class="sp-stars">${st}</div>
+    <div class="sp-aurora"></div><div class="sp-aurora sp-aurora2"></div>
+    <div class="sp-moonwrap"><div class="sp-moon"></div></div>
+    <div class="sp-cloud c1"></div><div class="sp-cloud c2"></div>
+    <div class="sp-sparks">${tr}</div><div class="sp-fly"><svg class="sp-santa" viewBox="0 0 262 90">${sleigh.replace(T, phase(2.4))}</svg></div>
+    <svg class="sp-hills" viewBox="0 0 1200 200" preserveAspectRatio="none">
+      <path d="M0 80C160 40 330 90 520 64S900 30 1200 72V200H0Z" fill="#0d3a2c"/>
+      <g fill="#0a2d22"><path d="M70 90 100 20 130 90Z"/><path d="M84 60 100 4 116 60Z"/><path d="M1020 74 1055 6 1090 74Z"/><path d="M1034 46 1055-8 1076 46Z"/><path d="M1100 90 1128 30 1156 90Z"/><path d="M300 96 322 50 344 96Z"/></g>
+      <path d="M0 130C180 96 350 136 560 118S960 100 1200 126V200H0Z" fill="#e8eef8"/>
+      <path d="M0 160C200 138 420 168 640 154S1000 140 1200 158V200H0Z" fill="#cfdaee"/>
+    </svg>
+    <div class="sp-snow">${sn}</div>
+  </div>
   <div class="sp-center"><div class="splash-logo">${brandHtml}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>
 </div>`;
 }

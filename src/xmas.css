@@ -121,32 +121,50 @@ body.xmas .xm-copy h2{background:none!important;-webkit-background-clip:initial!
 body.xmas .xm-soon{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#f4ede0}
 body.xmas .xm-chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
 
-/* ===== premium loading scene (Santa's sleigh gliding across the night sky) ===== */
-body.xmas .startup-splash.xm-splash{display:block;position:fixed;inset:0;z-index:70;overflow:hidden;background:#060d24!important;min-height:100dvh}
+/* ===== premium loading scene (Santa's sleigh gliding up across the night sky) ===== */
+body.xmas .startup-splash.xm-splash{display:block;position:fixed;inset:0;z-index:70;overflow:hidden;background:linear-gradient(180deg,#040a1d 0%,#0b1d3f 48%,#17434d 80%,#14392f 100%)!important;min-height:100dvh}
 body.xmas .startup-splash.xm-splash::before,body.xmas .startup-splash.xm-splash::after{content:none!important;display:none!important}
-.sp-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
-.sp-sky *{transform-box:fill-box}
-body.xmas .xm-splash>.sp-center,body.xmas .xm-splash>.sp-sky{position:absolute!important}
-.sp-center{position:absolute;left:0;right:0;top:57%;display:grid;justify-items:center;gap:18px;z-index:2}
-.xm-splash .splash-logo .brand-word{color:#fbf3e4;font-size:32px}
+body.xmas .xm-splash>.sp-sky,body.xmas .xm-splash>.sp-center{position:absolute!important}
+.sp-sky{inset:0;overflow:hidden}
+.sp-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:xm-tw 3s ease-in-out infinite}
+.sp-stars i.big{width:3px;height:3px;box-shadow:0 0 6px 1px rgba(255,255,255,.7)}
+.sp-aurora{position:absolute;left:-10%;right:-10%;top:14%;height:30%;background:linear-gradient(90deg,transparent,rgba(80,230,190,.26),rgba(140,130,255,.2),transparent);filter:blur(34px);border-radius:50%;animation:xm-aur 16s ease-in-out infinite}
+.sp-aurora2{top:24%;height:22%;opacity:.7;animation-duration:22s;animation-direction:reverse}
+.sp-moonwrap{position:absolute;right:11%;top:8%;width:clamp(78px,9vw,140px);aspect-ratio:1}
+.sp-moonwrap::before{content:"";position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(255,244,214,.34) 0%,rgba(255,244,214,.1) 38%,transparent 66%)}
+.sp-moon{position:absolute;inset:0;border-radius:50%;
+ background:
+  radial-gradient(circle at 30% 32%,rgba(120,112,98,.42) 0 7%,transparent 8%),
+  radial-gradient(circle at 62% 24%,rgba(120,112,98,.3) 0 5%,transparent 6%),
+  radial-gradient(circle at 70% 62%,rgba(120,112,98,.38) 0 9%,transparent 10%),
+  radial-gradient(circle at 38% 70%,rgba(120,112,98,.3) 0 6%,transparent 7%),
+  radial-gradient(ellipse 26% 20% at 40% 44%,rgba(150,142,128,.5),transparent 80%),
+  radial-gradient(ellipse 22% 28% at 62% 40%,rgba(150,142,128,.42),transparent 80%),
+  radial-gradient(ellipse 30% 16% at 52% 76%,rgba(150,142,128,.34),transparent 80%),
+  radial-gradient(circle at 34% 30%,#fbf7ea 0%,#ece6d2 45%,#c9c2ac 100%);
+ box-shadow:0 0 40px 6px rgba(255,240,200,.45),inset -14px -10px 26px rgba(70,64,52,.45),inset 6px 5px 14px rgba(255,255,255,.35)}
+.sp-cloud{position:absolute;height:clamp(14px,2.2vw,28px);border-radius:50%;background:#2a4572;filter:blur(6px);opacity:.45;animation:sp-drift 70s linear infinite alternate}
+.sp-cloud.c1{left:6%;top:42%;width:34%}.sp-cloud.c2{right:4%;top:52%;width:30%;animation-duration:90s}
+.sp-fly{position:absolute;left:0;top:84%;width:0;height:0;animation:sp-fly 12s cubic-bezier(.35,0,.65,1) infinite;will-change:transform}
+.sp-santa{position:absolute;left:0;top:0;width:clamp(210px,26vw,380px);height:auto;transform:translate(-50%,-60%) rotate(-28deg);overflow:visible}
+.sl-bob{animation:sp-bob 2.4s ease-in-out infinite}
+.sl-leg{transform-origin:50% 0;transform-box:fill-box;animation:sp-gallop .55s ease-in-out infinite alternate}
+.sl-leg2{animation-direction:alternate-reverse}
+.sp-sparks{position:absolute;left:0;top:84%;width:0;height:0}
+.sp-spark{position:absolute;width:9px;height:9px;background:#f4dc9a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:calc(var(--k)*.9);margin:24px 0 0 -40px;animation:sp-spark 12s cubic-bezier(.35,0,.65,1) infinite;animation-fill-mode:backwards}
+.sp-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(110px,22vh,230px)}
+.sp-snow i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;animation:sp-fall 11s linear infinite;will-change:transform}
+body.xmas .xm-splash>.sp-center{left:0;right:0;top:52%;display:grid;justify-items:center;gap:18px;z-index:2}
+.xm-splash .splash-logo .brand-word{color:#fbf3e4;font-size:clamp(30px,3.2vw,44px)}
 .xm-splash .splash-logo{animation:none}
 .xm-splash .splash-bar{width:150px;height:3px;background:rgba(255,255,255,.16)}
 .xm-splash .splash-bar i{background:linear-gradient(90deg,#c9a24b,#f4dc9a)!important;box-shadow:0 0 12px rgba(244,220,154,.6)}
 .xm-splash .splash-text{color:rgba(251,243,228,.75);letter-spacing:.14em;text-transform:uppercase;font-size:11px}
 .xm-splash .splash-text::before,.xm-splash .splash-text::after{content:none!important}
-.sp-star{fill:#fff;animation:xm-tw 3s ease-in-out infinite}
-.sp-flake{fill:#fff;animation:sp-fall 11s linear infinite;will-change:transform}
-.sp-aurora{animation:xm-aur 16s ease-in-out infinite}
-.sp-cloud{animation:sp-drift 60s linear infinite;will-change:transform}
-.sp-cloud2{animation-duration:80s}
-.sp-fly{animation:sp-fly 11s linear infinite;will-change:transform}
-.sp-trail{animation:sp-fly 11s linear infinite;will-change:transform}
-.sl-bob{animation:sp-bob 2.4s ease-in-out infinite;will-change:transform}
-.sl-leg{transform-origin:50% 0;animation:sp-gallop .55s ease-in-out infinite alternate}
-.sl-leg2{animation-direction:alternate-reverse}
-@keyframes sp-fly{0%{transform:translate(-300px,330px) rotate(-5deg)}25%{transform:translate(-60px,285px) rotate(-2deg)}55%{transform:translate(190px,250px) rotate(3deg)}100%{transform:translate(540px,300px) rotate(-3deg)}}
+@keyframes sp-fly{0%{transform:translate(-340px,0)}100%{transform:translate(calc(100vw + 340px),calc(0px - min(.62 * (100vw + 680px),78vh)))}}
+@keyframes sp-spark{0%{transform:translate(-340px,0)}100%{transform:translate(calc(100vw + 340px),calc(0px - min(.62 * (100vw + 680px),78vh)))}}
 @keyframes sp-bob{0%,100%{transform:translateY(-4px)}50%{transform:translateY(5px)}}
 @keyframes sp-gallop{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
-@keyframes sp-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),830px)}}
-@keyframes sp-drift{from{transform:translateX(-30px)}to{transform:translateX(60px)}}
-@media (prefers-reduced-motion:reduce){.xm-splash *{animation:none!important}.sp-fly{transform:translate(150px,260px)}.sp-trail{display:none}}
+@keyframes sp-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),105vh)}}
+@keyframes sp-drift{from{transform:translateX(-3vw)}to{transform:translateX(4vw)}}
+@media (prefers-reduced-motion:reduce){.xm-splash *{animation:none!important}.sp-fly{transform:translate(40vw,-20vh)}.sp-sparks{display:none}}
