@@ -4,7 +4,7 @@ import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
 import { tap, isFav, toggleFav, findBarHtml, applyFind, onFindInput, onFindChip, flyToCart, initNetBanner, downloadCsv } from './ux.js';
 import { doomActive, doomHero, startDoomTicker, mountDoomPage } from './doom.js';
-import { xmasActive, xmasHero, startXmasTicker, mountXmasPage } from './xmas.js';
+import { xmasActive, xmasHero, startXmasTicker, mountXmasPage, xmasSplash } from './xmas.js';
 if (doomActive()) mountDoomPage(); else if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
@@ -1373,7 +1373,7 @@ function studentStartupError(message) {
 }
 function studentStartupSplash() {
   startupSplashStartedAt = performance.now();
-  app.innerHTML = `<div class="startup-splash" role="status" aria-live="polite"><div class="splash-logo">${brand()}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>`;
+  app.innerHTML = xmasActive() && !doomActive() ? xmasSplash(brand()) : `<div class="startup-splash" role="status" aria-live="polite"><div class="splash-logo">${brand()}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>`;
 }
 /* "Get the app" prompt: only on Android phones using a browser, and only when an APK is actually hosted. */
 let apkReady = false;

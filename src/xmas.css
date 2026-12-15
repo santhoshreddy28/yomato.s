@@ -120,3 +120,33 @@ body.xmas .hero-glow{display:none}
 body.xmas .xm-copy h2{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;color:#fff!important;animation:none!important}
 body.xmas .xm-soon{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#f4ede0}
 body.xmas .xm-chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
+
+/* ===== premium loading scene (Santa's sleigh gliding across the night sky) ===== */
+body.xmas .startup-splash.xm-splash{display:block;position:fixed;inset:0;z-index:70;overflow:hidden;background:#060d24!important;min-height:100dvh}
+body.xmas .startup-splash.xm-splash::before,body.xmas .startup-splash.xm-splash::after{content:none!important;display:none!important}
+.sp-sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sp-sky *{transform-box:fill-box}
+body.xmas .xm-splash>.sp-center,body.xmas .xm-splash>.sp-sky{position:absolute!important}
+.sp-center{position:absolute;left:0;right:0;top:57%;display:grid;justify-items:center;gap:18px;z-index:2}
+.xm-splash .splash-logo .brand-word{color:#fbf3e4;font-size:32px}
+.xm-splash .splash-logo{animation:none}
+.xm-splash .splash-bar{width:150px;height:3px;background:rgba(255,255,255,.16)}
+.xm-splash .splash-bar i{background:linear-gradient(90deg,#c9a24b,#f4dc9a)!important;box-shadow:0 0 12px rgba(244,220,154,.6)}
+.xm-splash .splash-text{color:rgba(251,243,228,.75);letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+.xm-splash .splash-text::before,.xm-splash .splash-text::after{content:none!important}
+.sp-star{fill:#fff;animation:xm-tw 3s ease-in-out infinite}
+.sp-flake{fill:#fff;animation:sp-fall 11s linear infinite;will-change:transform}
+.sp-aurora{animation:xm-aur 16s ease-in-out infinite}
+.sp-cloud{animation:sp-drift 60s linear infinite;will-change:transform}
+.sp-cloud2{animation-duration:80s}
+.sp-fly{animation:sp-fly 11s linear infinite;will-change:transform}
+.sp-trail{animation:sp-fly 11s linear infinite;will-change:transform}
+.sl-bob{animation:sp-bob 2.4s ease-in-out infinite;will-change:transform}
+.sl-leg{transform-origin:50% 0;animation:sp-gallop .55s ease-in-out infinite alternate}
+.sl-leg2{animation-direction:alternate-reverse}
+@keyframes sp-fly{0%{transform:translate(-300px,330px) rotate(-5deg)}25%{transform:translate(-60px,285px) rotate(-2deg)}55%{transform:translate(190px,250px) rotate(3deg)}100%{transform:translate(540px,300px) rotate(-3deg)}}
+@keyframes sp-bob{0%,100%{transform:translateY(-4px)}50%{transform:translateY(5px)}}
+@keyframes sp-gallop{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes sp-fall{from{transform:translate(0,0)}to{transform:translate(var(--dx),830px)}}
+@keyframes sp-drift{from{transform:translateX(-30px)}to{transform:translateX(60px)}}
+@media (prefers-reduced-motion:reduce){.xm-splash *{animation:none!important}.sp-fly{transform:translate(150px,260px)}.sp-trail{display:none}}

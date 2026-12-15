@@ -7,8 +7,7 @@ import './doom.css';
 const IST = 19800000;
 export function doomActive() {
   try { const q = new URLSearchParams(location.search); if (q.has('doom')) return true; if (q.has('xmas')) return false; } catch { /* ignore */ }
-  const d = new Date(Date.now() + IST), m = d.getUTCMonth() + 1, day = d.getUTCDate();
-  return m === 12 && day >= 14 && day <= 20;
+  return false;   // kept aside for now: preview with ?doom (see git history for the dates it ran)
 }
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const phase = (dur, off = 0) => { const T = Date.now() / 1000; return `animation-duration:${dur}s;animation-delay:-${((((T - off) % dur) + dur) % dur).toFixed(2)}s`; };
