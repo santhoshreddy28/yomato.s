@@ -740,6 +740,7 @@ function pageContent() {
   return deliveryPage();
 }
 let animatePage = true, lastNavKey = '';
+const shownMedia = new Set();   // image URLs that have already faded in once
 function render() {
   // The splash is already mounted during cloud startup. Keeping this guard
   // here prevents any event/poll-triggered render from flashing Food before
@@ -752,8 +753,10 @@ function render() {
   if (hadFind != null) { const f = document.getElementById(hadFindId); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(hadFind, hadFind); } catch { /* ignore */ } } }
   document.querySelectorAll('img[data-media]').forEach(img => {
     const frame = img.parentElement;
-    frame?.classList.add('media-loading');
-    const ready = () => { frame?.classList.remove('media-loading'); img.classList.add('media-ready'); };
+    // A picture already shown once is drawn at full opacity straight away: re-renders (section switch, 2-second refresh) must never replay its fade-in.
+    if (shownMedia.has(img.getAttribute('src')) || (img.complete && img.naturalWidth)) { shownMedia.add(img.getAttribute('src')); img.classList.add('media-ready', 'media-instant'); }
+    else frame?.classList.add('media-loading');
+    const ready = () => { shownMedia.add(img.getAttribute('src')); frame?.classList.remove('media-loading'); img.classList.add('media-ready'); };
     img.addEventListener('load', ready, { once: true });
     img.addEventListener('error', () => {
       const fallback = img.src.replace(/\.jpg(?=$|[?#])/i, '.png');
