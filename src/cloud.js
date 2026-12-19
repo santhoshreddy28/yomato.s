@@ -1,6 +1,6 @@
 // Shared-backend layer (Supabase). Every function throws Error(message) on failure; the UI shows the message.
 import { sb } from './supabase.js';
-import { state, findMenuItem, pruneCarts } from './store.js';
+import { state, findMenuItem, pruneCarts, isComboRow, comboTag } from './store.js';
 import { SHIFTS, setShifts, setServerClock } from './shifts.js';
 
 const fail = r => { if (r.error) throw new Error(r.error.message || 'Something went wrong'); return r.data; };
@@ -94,7 +94,9 @@ export async function refreshData() {
   const menuItems = fail(menu).map(m => ({ ...mapItem(m), business: m.business || 'food' }));
   // Drinks are delivered through the same student menu, even though older rows
   // use business='drinks'. Normalize both businesses into the food storefront.
-  state.menu = menuItems.filter(item => item.business === 'food' || item.business === 'drinks').map(item => ({ ...item, business: 'food', section: item.section === 'bakery' ? 'juices' : item.section }));
+  const foodRows = menuItems.filter(item => item.business === 'food' || item.business === 'drinks').map(item => ({ ...item, business: 'food', section: item.section === 'bakery' ? 'juices' : item.section }));
+  state.menu = foodRows.filter(item => !isComboRow(item));
+  state.combos = foodRows.filter(isComboRow);   // combos live beside the section menus, not inside them
   pruneCarts();
   const sectionConfig = fail(sectionResult).map(x => ({ ...x, position: Number(x.position), discount_step: Number(x.discount_step), order_step: Number(x.order_step) }));
   if (sectionConfig.length) {
@@ -184,6 +186,9 @@ export async function saveMenuItem(id, { name, desc, price, stock, section }, ph
 export async function addMenuItem({ name, desc, price, stock, section }, photo) {
   const image = photo ? await uploadPhoto(photo) : null;
   fail(await sb.from('menu_items').insert({ name, description: desc, price, stock, daily_stock_limit: stock, image, is_available: false, business: 'food', section }));
+}
+export async function addCombo({ a, b, price, section }) {
+  fail(await sb.from('menu_items').insert({ name: `${a.name} + ${b.name}`, description: comboTag(a.id, b.id), price, stock: 999, daily_stock_limit: 999, image: null, is_available: false, business: 'food', section }));
 }
 export async function deleteMenuItem(id) {
   const old = state.menu.find(x => x.id === id)?.image;

@@ -321,4 +321,6 @@ export function showXmasAd() {
   const tick = () => { const w = adWindow(), live = Date.now() >= w.start, el = host.querySelector('[data-xa-count]'); if (!el) return;
     const p = adParts((live ? w.end : w.start) - Date.now()); el.querySelectorAll('b').forEach((b, i) => { if (b.textContent !== p[i]) b.textContent = p[i]; }); };
   adTimer = setInterval(tick, 1000);
+  const bar = document.createElement('div'); bar.className = 'xa-bar'; bar.innerHTML = '<i></i>'; host.querySelector('.xa-card')?.appendChild(bar);
+  setTimeout(() => { if (document.body.contains(host)) close(); }, 5000);   // auto-dismiss after 5 s
 }

@@ -59,7 +59,7 @@ for (const m of menu) { if (m.available && (m.section || 'rice') === 'rice') { i
 export const state = {
   role: 'student', page: 'menu', menuTab: 'all', query: '', business: 'food', section: 'rice', ordersTab: 'food',
   sections: saved.sections || [{ section: 'rice', position: 1, discount_step: 10, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 10, order_step: 10, enabled: true }, { section: 'juices', position: 3, discount_step: 10, order_step: 10, enabled: true }, { section: 'bakery', position: 4, discount_step: 10, order_step: 10, enabled: true }],
-  menu, orders: saved.orders || [], carts: saved.carts || { rice: saved.cart || {}, maggie: {}, juices: {}, bakery: {} },
+  menu, combos: saved.combos || [], orders: saved.orders || [], carts: saved.carts || { rice: saved.cart || {}, maggie: {}, juices: {}, bakery: {} },
   get cart() { return this.carts[this.section] || (this.carts[this.section] = {}); },
   set cart(value) { this.carts[this.section] = value || {}; },
   profile: saved.profile || { name: '', phone: '', block: 'A', floor: '1', room: '' },
@@ -87,7 +87,7 @@ export const state = {
   placing: false,
 };
 
-const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, portalNotice: state.portalNotice, promos: state.promos, reviewStore: state.reviewStore, reviewsOn: state.reviewsOn, profitTotals: state.profitTotals, shifts: shiftConfig() });
+const snapshot = () => JSON.stringify(CLOUD ? { carts: state.carts, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards } : { menu: state.menu.map(x => ({ ...x, business: 'food' })), combos: state.combos, orders: state.orders, carts: state.carts, profile: state.profile, sections: state.sections, challenges: state.challenges, gamePlayed: state.gamePlayed, gamePlayedBySection: state.gamePlayedBySection, pendingGameRewards: state.pendingGameRewards, gameCycleKey: localGameCycleKey(), gameConfig: state.gameConfig, portalNotice: state.portalNotice, promos: state.promos, reviewStore: state.reviewStore, reviewsOn: state.reviewsOn, profitTotals: state.profitTotals, shifts: shiftConfig() });
 let persistTimer = 0;
 export function persist() {
   clearTimeout(persistTimer);
@@ -100,7 +100,14 @@ export function persist() {
 window.addEventListener('pagehide', () => { clearTimeout(persistTimer); try { localStorage.setItem(KEY, snapshot()); } catch {} });
 
 export const money = n => '₹' + Number(n || 0).toFixed(0);
-export const findMenuItem = id => state.menu.find(x => x.id === id);
+export const findMenuItem = id => state.menu.find(x => x.id === id) || state.combos.find(x => x.id === id);
+/** A combo is a normal menu row whose description starts with [combo:idA,idB]; it is kept apart from the section menus. */
+const COMBO_TAG = /^\[combo:([^,\]]+),([^\]]+)\]/;
+export const isComboRow = i => COMBO_TAG.test(String(i?.desc || ''));
+export const comboTag = (a, b) => `[combo:${a},${b}]`;
+export const comboParts = c => { const m = String(c?.desc || '').match(COMBO_TAG); return m ? [m[1], m[2]].map(id => state.menu.find(x => x.id === id) || null) : [null, null]; };
+/** A combo can be ordered only while both of its items are on the menu. */
+export const comboLive = c => c.available && c.stock !== 0 && comboParts(c).every(p => p && p.available && p.stock !== 0);
 export const cartEntries = () => Object.entries(state.cart).map(([id, qty]) => ({ item: findMenuItem(id), qty })).filter(x => x.item && x.qty > 0);
 export const cartCount = () => cartEntries().reduce((a, x) => a + x.qty, 0);
 export const subtotal = () => cartEntries().reduce((a, x) => a + x.item.price * x.qty, 0);
@@ -207,7 +214,12 @@ export function addItem(data) {
   const m = { id: 'custom-' + uid(), available: false, business: state.business || 'food', section: state.section || 'rice', ...data };
   state.menu.push({ ...m, business: 'food' }); persist(); return m;
 }
+export function addCombo({ a, b, price, section }) {
+  const c = { id: 'combo-' + uid(), name: `${a.name} + ${b.name}`, desc: comboTag(a.id, b.id), price: Number(price), available: true, stock: 999, image: null, business: 'food', section };
+  state.combos.push(c); persist(); return c;
+}
 export function removeItem(id) {
+  state.combos = state.combos.filter(x => x.id !== id);
   state.menu = state.menu.filter(x => x.id !== id); delete state.cart[id]; persist();
 }
 export function syncGameCycle() {

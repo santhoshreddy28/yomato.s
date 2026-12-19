@@ -1,3 +1,4 @@
+import { addCombo, comboParts, comboLive } from './store.js';
 import { state, STATUSES, AGENTS, money, cartEntries, cartCount, subtotal, uid, persist, maxQty, findMenuItem, pruneCarts, issueChallenge, submitGameResult, previewDiscount, placeOrder, updateOrder, saveItem, addItem, removeItem, updateShifts, syncGameCycle } from './store.js';
 import '@fontsource-variable/fraunces';
 import '@fontsource-variable/dm-sans';
@@ -131,7 +132,7 @@ const illustration = item => `<span class="illus illus-${illusFor(item)}">${ILLU
 const NAV = {
   student: [['menu', 'Snacks', 'menu'], ['maggie', 'Maggie', 'menu'], ['juices', 'Fresh juice / Bakery', 'menu'], ['orders', 'My orders', 'orders'], ['reviews', 'Reviews', 'star']],
   admin: [['overview', 'Dashboard', 'grid'], ['orders', 'Orders', 'orders'], ['settings-admin', 'Settings', 'settings'], ['game-admin', 'Game', 'bolt']],
-  delivery: [['active-deliveries', 'Orders', 'bike'], ['delivery-menu', 'Menu', 'menu'], ['delivery-profit', 'Earnings', 'wallet']],
+  delivery: [['active-deliveries', 'Orders', 'bike'], ['delivery-menu', 'Menu', 'menu'], ['delivery-combos', 'Combos', 'gift'], ['delivery-profit', 'Earnings', 'wallet']],
 };
 const navItems = () => {
   if (PORTAL === 'admin') {
@@ -142,7 +143,7 @@ const navItems = () => {
   if (PORTAL === 'student') {
     const pages = { rice: 'menu', maggie: 'maggie', juices: 'juices' };
     const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), 'menu']).filter(x => x[0]);
-    return [...sectionLinks, NAV.student.find(x => x[0] === 'orders'), ...(state.reviewsOn !== false ? [NAV.student.find(x => x[0] === 'reviews')] : [])];
+    return [...sectionLinks, ...(state.combos.some(comboLive) ? [['combos', 'Combos', 'gift']] : []), NAV.student.find(x => x[0] === 'orders'), ...(state.reviewsOn !== false ? [NAV.student.find(x => x[0] === 'reviews')] : [])];
   }
   return NAV[PORTAL] || NAV[state.role];
 };
@@ -159,8 +160,8 @@ function setPortal(role, scope = null) {
 setPortal('student');
 
 const sectionName = s => ({ rice: 'Snacks', maggie: 'Maggie', juices: 'Fresh juice / Bakery', store: 'Store offer' }[s] || s);
-const STUDENT_LABEL = { menu: 'Snacks', maggie: 'Maggie', juices: 'Juice & Bakery' };
-const CHIP_ICON = { reviews: 'star',  menu: 'bowl', maggie: 'flame', juices: 'cup' };
+const STUDENT_LABEL = { combos: 'Combos', menu: 'Snacks', maggie: 'Maggie', juices: 'Juice & Bakery' };
+const CHIP_ICON = { combos: 'gift', reviews: 'star',  menu: 'bowl', maggie: 'flame', juices: 'cup' };
 const DEFAULT_SECTIONS = [{ section: 'rice', position: 1, discount_step: 0, order_step: 10, enabled: true }, { section: 'maggie', position: 2, discount_step: 0, order_step: 10, enabled: false }, { section: 'juices', position: 3, discount_step: 0, order_step: 10, enabled: false }];
 const orderedSections = () => [...(state.sections?.length ? state.sections : DEFAULT_SECTIONS)].sort((a, b) => a.position - b.position);
 const firstStudentPage = () => ({ rice: 'menu', maggie: 'maggie', juices: 'juices' }[orderedSections()[0]?.section] || 'menu');
@@ -318,7 +319,7 @@ function menuPage() {
     return studentPage(`<section class="state-card"><span class="state-ico">${ico(foodOpen ? 'clock' : 'store')}</span><h2>${foodOpen ? 'Today’s menu is being updated' : 'This section is taking a break'}</h2><p>${foodOpen ? 'The kitchen is finalising today’s snacks. Check back in a moment.' : `Bookings for ${esc(name)} will open soon. Meanwhile, have a look at the other sections.`}</p></section>`, true);
   }
   if (item.stock === 0) return studentPage(`<section class="state-card"><span class="state-ico">${ico('box')}</span><h2>${state.section === 'rice' ? 'All plates have been booked' : 'This item is sold out'}</h2><p>${state.section === 'rice' ? 'Thank you for the love. Check back when the menu is refreshed.' : 'Please check back when the section is updated.'}</p></section>`, true);
-  state.cart = { [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };
+  state.cart = { ...Object.fromEntries(Object.entries(state.cart).filter(([cid]) => state.combos.some(c => c.id === cid))), [item.id]: Math.min(state.cart[item.id] || 1, maxQty(item)) || 1 };   // today's meal, plus any combos already in the basket
   const day = new Date().toLocaleDateString(undefined, { weekday: 'long' });
   const tags = dishTags(item);
   const others = state.menu.filter(x => (x.section || 'rice') === state.section && x.id !== item.id && !x.available);
@@ -718,9 +719,44 @@ function deliveryMenu() {   // delivery staff get the same menu editor as admin,
   const tabs = sections.length > 1 ? `<div class="tabs">${sections.map(section => `<button class="tab pill ${state.section === section ? 'active' : ''}" data-action="section-select" data-section="${section}">${sectionName(section)}</button>`).join('')}</div>` : '';
   return `${tabs}${adminMenu()}`;
 }
+/* ---------------- combos: two existing items sold together at one price ---------------- */
+let comboDraft = { a: '', b: '', price: '' };
+const comboPickable = () => state.menu.filter(x => !isAddon(x)).sort((x, y) => (x.section || '').localeCompare(y.section || '') || x.name.localeCompare(y.name));
+const comboPair = c => comboParts(c).map(p => p ? `<span class="cb-pic">${itemArt(p)}</span>` : '<span class="cb-pic cb-gone"></span>').join('<i class="cb-plus">+</i>');
+function comboOptions(selected) {
+  const groups = {};
+  for (const x of comboPickable()) (groups[x.section || 'rice'] ||= []).push(x);
+  return `<option value="">Choose an item…</option>` + Object.entries(groups).map(([sec, list]) => `<optgroup label="${esc(sectionName(sec))}">${list.map(x => `<option value="${esc(x.id)}" ${x.id === selected ? 'selected' : ''}>${esc(x.name)} · ${money(x.price)}</option>`).join('')}</optgroup>`).join('');
+}
+function deliveryCombos() {
+  const a = state.menu.find(x => x.id === comboDraft.a), b = state.menu.find(x => x.id === comboDraft.b);
+  const slot = (it, label) => `<div class="cb-slot">${it ? `<span class="cb-pic">${itemArt(it)}</span><b>${esc(it.name)}</b><small>${money(it.price)} alone</small>` : `<span class="cb-pic cb-empty">?</span><b>${label}</b><small>Pick below</small>`}</div>`;
+  const sum = a && b ? a.price + b.price : 0;
+  const list = state.combos.filter(c => deliveryManagedSections().includes(c.section));
+  return `${pageHead('Combos', 'Pair any two existing items and set one combo price')}
+  <section class="panel cb-form"><div class="cb-preview">${slot(a, 'First item')}<i class="cb-plus">+</i>${slot(b, 'Second item')}</div>
+    <div class="cb-fields"><label>First item<select data-combo-sel="a">${comboOptions(comboDraft.a)}</select></label>
+    <label>Second item<select data-combo-sel="b">${comboOptions(comboDraft.b)}</select></label>
+    <label>Combo price (₹)<input type="number" inputmode="decimal" min="1" step="1" data-combo-price value="${esc(comboDraft.price)}" placeholder="${sum ? `Separately ${sum}` : 'e.g. 99'}"></label></div>
+    <button class="primary-btn" data-action="create-combo">${ico('plus')} Create combo</button></section>
+  <h3 class="cb-title">Your combos <span>${list.length}</span></h3>
+  ${list.length ? `<div class="cb-list">${list.map(c => `<article class="panel cb-row"><div class="cb-pair">${comboPair(c)}</div><div class="cb-info"><strong>${esc(c.name)}</strong><small>${comboLive(c) ? 'Visible to students' : c.available ? 'Hidden — one of the items is unavailable' : 'Hidden from students'}</small></div>
+    <label class="cb-price">₹<input type="number" min="1" step="1" data-combo-edit="${esc(c.id)}" value="${c.price}" aria-label="Combo price"></label>
+    <button type="button" class="switch ${c.available ? 'on' : ''}" data-action="combo-toggle" data-id="${esc(c.id)}" role="switch" aria-checked="${c.available}" aria-label="${c.available ? 'Hide' : 'Show'} combo"><i></i></button>
+    <button class="secondary-btn" data-action="combo-delete" data-id="${esc(c.id)}" aria-label="Delete combo">${ico('trash')}</button></article>`).join('')}</div>` : empty('No combos yet. Pick two items above and set a price.')}`;
+}
+function combosPage() {
+  const list = state.combos.filter(comboLive).sort((x, y) => x.price - y.price);
+  if (!list.length) return studentPage(`<section class="state-card"><span class="state-ico">${ico('gift')}</span><h2>No combos right now</h2><p>Combo deals will appear here when they are available.</p></section>`);
+  return studentPage(`<section class="cafe"><div class="cafe-head"><div><h2>Combo deals</h2><p>Two favourites together at one price.</p></div></div><div class="dish-grid" id="combo-grid">${list.map(c => {
+    const qty = state.carts[c.section]?.[c.id] || 0, parts = comboParts(c), save = parts[0].price + parts[1].price - c.price;
+    return `<article class="dish combo ${qty ? 'in-bag' : ''}" data-id="${esc(c.id)}"><div class="dish-art cb-art">${comboPair(c)}</div><div class="dish-body"><div class="dish-top">${vegMark()}<span class="dish-cat">Combo</span></div><h3>${esc(c.name)}</h3>${save > 0 ? `<p>Save ${money(save)} vs ordering separately</p>` : '<p>Two favourites, one price.</p>'}<div class="dish-foot"><strong>${money(c.price)}</strong>${qty ? `<div class="stepper"><button type="button" data-action="combo-qty" data-id="${esc(c.id)}" data-delta="-1" aria-label="Remove one">${ico('minus')}</button><span>${qty}</span><button type="button" data-action="combo-qty" data-id="${esc(c.id)}" data-delta="1" aria-label="Add one">${ico('plus')}</button></div>` : `<button type="button" class="add-btn" data-action="combo-qty" data-id="${esc(c.id)}" data-delta="1">ADD ${ico('plus')}</button>`}</div></div></article>`;
+  }).join('')}</div></section>${basketDock()}`);
+}
 function deliveryPage() {
   if (state.page === 'delivery-profit') return deliveryProfitPage();
   if (state.page === 'delivery-menu') return deliveryMenu();
+  if (state.page === 'delivery-combos') return deliveryCombos();
   const orders = deliveryScopedOrders();
   const active = orders.filter(o => !['Delivered', 'Cancelled'].includes(o.status));
   const floorN = o => Number(o.customer.floor) || floorOf(o.customer.room);
@@ -736,7 +772,7 @@ function deliveryPage() {
 
 /* ---------------- shell ---------------- */
 function pageContent() {
-  if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'reviews' ? reviewsPage() : menuPage();
+  if (state.role === 'student') return state.page === 'orders' ? studentOrders() : state.page === 'combos' ? combosPage() : state.page === 'reviews' ? reviewsPage() : menuPage();
   if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'promos' ? adminPromos() : state.page === 'reviews-admin' ? adminReviews() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return deliveryPage();
 }
@@ -1278,6 +1314,27 @@ document.addEventListener('click', async e => {
     case 'delete-promo': { const p = state.promos.find(x => x.id === id); if (p && confirm(`Delete “${p.title}”?`)) { if (CLOUD) await run(() => cloud.deletePromotion(id), 'Promotion deleted'); else { state.promos = state.promos.filter(x => x.id !== id); persist(); render(); showToast('Promotion deleted'); } } break; }
     case 'promo-cta': { const p = state.promos.find(x => x.id === id); if (!p) break; if (/^https?:\/\//i.test(p.url)) window.open(p.url, '_blank', 'noopener'); else if (p.price != null) storeBuyModal(p); else { state.page = firstStudentPage(); window.scrollTo({ top: 0 }); render(); } break; }
     case 'get-latest': if (/^https:\/\//i.test(b.dataset.url || '')) location.href = b.dataset.url; break;
+    case 'create-combo': {
+      const a = state.menu.find(x => x.id === comboDraft.a), bItem = state.menu.find(x => x.id === comboDraft.b), price = Number(comboDraft.price);
+      if (!a || !bItem) { showToast('Choose two items for the combo'); break; }
+      if (a.id === bItem.id) { showToast('Pick two different items'); break; }
+      if (!(price > 0)) { showToast('Enter a combo price'); break; }
+      const section = deliveryManagedSections()[0];
+      if (CLOUD) {
+        await run(async () => { await cloud.addCombo({ a, b: bItem, price, section }); await cloud.refreshData(); const c = state.combos.find(x => x.desc.startsWith(`[combo:${a.id},${bItem.id}]`) && !x.available); if (c) await cloud.setItemAvailableDirect(c.id, true); }, 'Combo created');
+      } else { addCombo({ a, b: bItem, price, section }); showToast('Combo created'); }
+      comboDraft = { a: '', b: '', price: '' }; render(); break; }
+    case 'combo-toggle': { const c = state.combos.find(x => x.id === id); if (!c) break; const on = !c.available;
+      if (CLOUD) { await run(() => cloud.setItemAvailableDirect(id, on), on ? 'Combo shown to students' : 'Combo hidden'); break; }
+      c.available = on; persist(); render(); showToast(on ? 'Combo shown to students' : 'Combo hidden'); break; }
+    case 'combo-delete': { const c = state.combos.find(x => x.id === id); if (c && confirm(`Delete the combo “${c.name}”?`)) { if (CLOUD) await run(() => cloud.deleteMenuItem(id), 'Combo deleted'); else { removeItem(id); render(); showToast('Combo deleted'); } } break; }
+    case 'combo-qty': {
+      const c = state.combos.find(x => x.id === id && comboLive(x)); if (!c) { showToast('This combo is no longer available'); break; }
+      state.section = c.section;
+      const keep = Object.fromEntries(Object.entries(state.cart).filter(([cid]) => cid === c.id || (findMenuItem(cid)?.section === c.section)));
+      const next = Math.max(0, Math.min(10, (keep[c.id] || 0) + Number(b.dataset.delta || 1)));
+      if (next) keep[c.id] = next; else delete keep[c.id];
+      state.cart = keep; persist(); keepScrollRender(); break; }
     case 'add-food': foodModal(); break;
     case 'add-addon': foodModal(null, true); break;
     case 'toggle-addon': { const f = activeMenu().find(x => x.id === id); if (!f) break; const on = !f.available;
@@ -1324,6 +1381,9 @@ app.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset.orderStatus) { if (CLOUD) await run(() => cloud.setStoreStatus(t.dataset.orderStatus, t.value)); else { updateOrder(t.dataset.orderStatus, { status: t.value }); render(); } }
   if (t.dataset.agent) { if (CLOUD) await run(() => cloud.setAgent(t.dataset.agent, t.value), 'Agent assigned'); else { updateOrder(t.dataset.agent, { agent: t.value }); showToast('Agent assigned'); } }
+  if (t.dataset.comboSel) { comboDraft[t.dataset.comboSel] = t.value; render(); }
+  if (t.dataset.comboPrice !== undefined) comboDraft.price = t.value;
+  if (t.dataset.comboEdit) { const c = state.combos.find(x => x.id === t.dataset.comboEdit), v = Number(t.value); if (c && v > 0) { if (CLOUD) await run(() => cloud.patchItem(c.id, { price: v }), 'Combo price updated'); else { c.price = v; persist(); showToast('Combo price updated'); } } }
   if (t.dataset.price) { const item = activeMenu().find(x => x.id === t.dataset.price), v = Number(t.value); if (item && v > 0) { if (CLOUD) await run(() => cloud.patchItem(item.id, { price: v }), 'Price updated'); else { item.price = v; persist(); showToast('Price updated'); } } else render(); }
   if (t.dataset.sectionDiscount) { const s = state.sections.find(x => x.section === t.dataset.sectionDiscount); if (s) { s.discount_step = Math.max(0, Number(t.value) || 0); if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Discount growth saved'); else { persist(); render(); } } return; }
   if (t.dataset.sectionStep) { const s = state.sections.find(x => x.section === t.dataset.sectionStep); if (s) { s.order_step = Math.max(1, Math.floor(Number(t.value) || 1)); if (CLOUD) await run(() => cloud.saveSections(state.sections), 'Order step saved'); else { persist(); render(); } } return; }
