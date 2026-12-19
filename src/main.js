@@ -977,6 +977,16 @@ function celebrate() {
   el.addEventListener('click', () => el.remove()); document.body.append(el); setTimeout(() => el.remove(), 2600);
 }
 /* ---------------- events ---------------- */
+/** After switching sections, put the tab the person tapped back at the same spot on screen (page heights above it can differ a little). */
+function holdSpot(y, top0, selector) {
+  const fix = () => {
+    window.scrollTo(0, y);
+    const el = [...document.querySelectorAll(selector)].filter(e => e.getBoundingClientRect().height > 0).sort((p, q) => Math.abs(p.getBoundingClientRect().top - top0) - Math.abs(q.getBoundingClientRect().top - top0))[0];
+    if (el) window.scrollBy(0, el.getBoundingClientRect().top - top0);
+  };
+  document.body.classList.add('keep-spot'); setTimeout(() => document.body.classList.remove('keep-spot'), 600);
+  fix(); requestAnimationFrame(fix);
+}
 function keepScrollRender() {
   const scrollY = window.scrollY, selectedFilter = document.querySelector('.juice-filter.active')?.dataset.filter || juiceFilter;
   juiceFilter = selectedFilter; render();
@@ -1056,12 +1066,17 @@ document.addEventListener('click', async e => {
       downloadCsv(`yomato-report-${today}.csv`, rows); showToast('Report downloaded'); break;
     }
     case 'nav': {
-      const page = b.dataset.page;
+      const page = b.dataset.page, prevPage = state.page;
       state.business = 'food';
       const nextSection = ({ menu: 'rice', maggie: 'maggie', juices: 'juices', bakery: 'bakery', 'food-menu': 'rice', 'maggie-menu': 'maggie', 'juice-menu': 'juices' }[page] || state.section);
       state.section = nextSection;
        state.page = page; if (MODE === 'staff') try { localStorage.setItem('yomato.staffPage', page); } catch { /* ignore */ }
-       state.query = ''; window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); renderNavigation(); if (page === 'reviews' && CLOUD) cloud.refreshData().then(() => render()).catch(() => {});
+       state.query = '';
+       const sameSpot = ['menu', 'maggie', 'juices', 'bakery', 'food-menu', 'maggie-menu', 'juice-menu'].includes(page) && ['menu', 'maggie', 'juices', 'bakery', 'food-menu', 'maggie-menu', 'juice-menu'].includes(b.dataset.from || prevPage);   // switching between sections keeps the reading position
+       const keepY = window.scrollY, top0 = b.getBoundingClientRect().top; if (sameSpot) document.body.classList.add('keep-spot');
+       if (!sameSpot) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+       renderNavigation(); if (sameSpot) holdSpot(keepY, top0, `[data-action=nav][data-page="${CSS.escape(page)}"]`);
+       if (page === 'reviews' && CLOUD) cloud.refreshData().then(() => render()).catch(() => {});
       if (CLOUD) {
         const requestedSection = state.section;
          cloud.refreshData().then(sig => { if (state.section === requestedSection) lastSig = sig; }).catch(() => {});
@@ -1069,7 +1084,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'section-select': {
-       state.section = b.dataset.section; window.scrollTo({ top: 0, left: 0, behavior: 'auto' }); renderNavigation();
+       state.section = b.dataset.section; { const y = window.scrollY, top0 = b.getBoundingClientRect().top; document.body.classList.add('keep-spot'); renderNavigation(); holdSpot(y, top0, `[data-action=section-select][data-section="${CSS.escape(b.dataset.section)}"]`); }
       if (CLOUD) {
         const requestedSection = state.section;
          cloud.refreshData().then(sig => { if (state.section === requestedSection) lastSig = sig; }).catch(() => {});
