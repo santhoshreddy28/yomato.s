@@ -776,6 +776,32 @@ function pageContent() {
   if (state.role === 'admin') return state.page === 'orders' ? adminOrders() : ['food-menu', 'maggie-menu', 'juice-menu', 'menu-admin'].includes(state.page) ? adminMenu() : state.page === 'settings-admin' ? adminSettings() : state.page === 'promos' ? adminPromos() : state.page === 'reviews-admin' ? adminReviews() : state.page === 'game-admin' ? adminGame() : adminOverview();
   return deliveryPage();
 }
+/* Redraws by comparing with what is already on screen: untouched parts (the hero scene, header, chips) stay in place,
+   so only what really changed is replaced — no re-creating animated artwork on every section switch or poll. */
+const PLAIN = h => h.replace(/ ?media-(?:ready|instant|loading)/g, '').replace(/ class=""/g, '').replace(/animation-delay:\s*-?[\d.]+s;?/g, '');   // wall-clock animation offsets change every draw but mean the same scene
+function morphInto(root, html) {
+  const next = document.createElement('div'); next.innerHTML = html;
+  const keyOf = el => el.nodeType === 1 ? el.tagName + (el.className && typeof el.className === 'string' ? '' : '') : '#';
+  const sync = (a, b) => {
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  };
+  const walk = (cur, nxt) => {
+    const A = [...cur.childNodes], B = [...nxt.childNodes];
+    B.forEach((nb, i) => {
+      const na = A[i];
+      if (!na) { cur.appendChild(nb); return; }
+      if (na.nodeType === 3 && nb.nodeType === 3) { if (na.data !== nb.data) na.data = nb.data; return; }
+      if (na.nodeType !== 1 || nb.nodeType !== 1 || keyOf(na) !== keyOf(nb)) { cur.replaceChild(nb, na); return; }
+      if (PLAIN(na.outerHTML) === PLAIN(nb.outerHTML)) return;                     // identical: leave it alone
+      if (na.tagName === 'IMG' || na.tagName === 'INPUT' || na.tagName === 'SELECT' || na.tagName === 'TEXTAREA' || na.namespaceURI.includes('svg')) { cur.replaceChild(nb, na); return; }
+      sync(na, nb); walk(na, nb);
+    });
+    for (let i = A.length - 1; i >= B.length; i--) cur.removeChild(A[i]);
+  };
+  if (!root.firstElementChild || root.firstElementChild.className !== next.firstElementChild?.className) { root.innerHTML = html; return; }
+  walk(root, next);
+}
 let animatePage = true, lastNavKey = '';
 const shownMedia = new Set();   // image URLs that have already faded in once
 function render() {
@@ -785,7 +811,7 @@ function render() {
   if (PORTAL === 'student' && !studentBootReady) return;
   const navNow = `${state.page}:${state.section}:${state.role}`; animatePage = navNow !== lastNavKey; lastNavKey = navNow;
   const hadFindId = ['find-q', 'adm-q'].includes(document.activeElement?.id) ? document.activeElement.id : null, hadFind = hadFindId ? document.activeElement.selectionStart : null;
-  app.innerHTML = `<div class="app-shell role-${state.role}">${sidebar()}<div class="shell-main">${header()}${developmentNotice()}<main class="page${animatePage ? ' enter' : ''}" id="page">${pageContent()}</main></div>${tabbar()}</div>`;
+  morphInto(app, `<div class="app-shell role-${state.role}">${sidebar()}<div class="shell-main">${header()}${developmentNotice()}<main class="page${animatePage ? ' enter' : ''}" id="page">${pageContent()}</main></div>${tabbar()}</div>`);
   applyFind(); applyAdminFind();
   if (hadFind != null) { const f = document.getElementById(hadFindId); if (f) { f.focus({ preventScroll: true }); try { f.setSelectionRange(hadFind, hadFind); } catch { /* ignore */ } } }
   document.querySelectorAll('img[data-media]').forEach(img => {
