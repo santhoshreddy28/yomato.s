@@ -11,7 +11,7 @@ import { arrowRewardsForScores, computeDiscount } from './discount.js';
 import { CLOUD, sb } from './supabase.js';
 import * as cloud from './cloud.js';
 import { staffLock, staffLogin, staffEmail, staffRoleFromSession } from './staff.js';
-import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, installUpdate, initAlerts, notify, setOnline, checkVersionGate } from './native.js';
+import { initNative, isNativeApp, apkUrl, checkApk, checkUpdate, installUpdate, initAlerts, notify, setOnline, checkVersionGate, onAppResume, installedBuild } from './native.js';
 
 const app = document.querySelector('#app');
 const DEV_TICKER_STARTED = performance.now();
@@ -287,7 +287,7 @@ function xmasBlock() {
   const first = state.menu.filter(x => (x.section || 'rice') === sec && x.available !== false && x.stock !== 0).sort(byOrder)[0];
   return (doom ? doomHero : xmasHero)({ name: state.profile?.name, top: first ? { name: first.name, page: pageOf[sec] || 'menu' } : null, offers: state.promos.filter(promoLive).length });
 }
-const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${xmasBlock()}${studentHero(nextOnly)}${sectionChips()}${promoStrip()}${inner}<p class="page-foot">Yomato · BS-13 hostel · <a href="./?staff">Staff sign in</a></p></div>`;
+const studentPage = (inner, nextOnly = false) => `<div class="student-page">${apkSlot()}${xmasBlock()}${studentHero(nextOnly)}${sectionChips()}${promoStrip()}${inner}<p class="page-foot">Yomato · BS-13 hostel${document.documentElement.dataset.build ? ` · app build ${document.documentElement.dataset.build}` : ''} · <a href="./?staff">Staff sign in</a></p></div>`;
 const unit = () => state.section === 'maggie' ? 'bowl' : 'plate';
 function orderBox(item) {
   const qty = state.cart[item.id] || 1;
@@ -1468,6 +1468,16 @@ function paintUpdate() {
 const apkCard = () => updateCard() || (apkVisible() ? `<div class="apk-card"><span class="apk-ico">${ico('download')}</span><div class="apk-copy"><b>Get the Yomato app</b><small>Full-screen, faster ordering on Android</small></div><a class="primary-btn apk-btn" href="${esc(apkUrl)}" download="yomato.apk" data-action="get-apk">Download APK</a><button class="apk-x" data-action="dismiss-apk" aria-label="Dismiss">×</button><button class="apk-help" data-action="install-help">Install blocked or “unknown app”? Tap for help</button></div>` : '');
 const apkSlot = () => `<div class="apk-slot">${apkCard()}</div>`;
 checkUpdate().then(u => { updateInfo = u; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
+/** Coming back to the app re-checks for an update, so the admin raising "Latest build" shows up without closing the app. */
+async function recheckUpdate() {
+  try {
+    updateInfo = await checkUpdate();
+    if (CLOUD) { const g = await checkVersionGate(cloud.getAppVersionConfig); customerUpdateOpen = !!g?.optional; }
+    document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); });
+  } catch { /* the app keeps working */ }
+}
+onAppResume(recheckUpdate);
+installedBuild().then(b => { if (b) document.documentElement.dataset.build = String(b); });
 checkApk().then(ok => { apkReady = ok; document.querySelectorAll('.apk-slot').forEach(x => { x.innerHTML = apkCard(); }); });
 
 function welcomeScreen() {

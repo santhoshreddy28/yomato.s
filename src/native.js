@@ -95,3 +95,9 @@ export async function checkVersionGate(fetchConfig) {
     return { required: cfg.min > 0 && installed < cfg.min, optional: cfg.latest > 0 && installed < cfg.latest, url: cfg.url || none.url };
   } catch { return none; }
 }
+
+/** Runs `cb` each time the app comes back to the foreground (APK only). */
+export async function onAppResume(cb) {
+  if (!isNativeApp) return;
+  try { const { App } = await import('@capacitor/app'); App.addListener('appStateChange', s => { if (s.isActive) cb(); }); } catch { /* ignore */ }
+}
