@@ -1621,7 +1621,7 @@ async function poll() {
 function startStudentDemo() {
   pruneCarts(); setPortal('student');
   if (!profileComplete(state.profile)) { welcomeScreen(); return; }
-  state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; render();
+  state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; smoothSwap(render);
 }
 if (MODE === 'staff') document.title = 'Yomato · Staff';
 if (CLOUD) {

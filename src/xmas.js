@@ -223,7 +223,7 @@ const MOON_SVG = `<svg class="sp-moon" viewBox="0 0 200 200" aria-hidden="true">
 
 
 /** A snow-dusted fir: stacked, ragged tiers shaded light-to-dark, a trunk and snow caught on each tier. */
-function fir(r, cx, base, h, w, snow) {
+function fir(r, cx, base, h, w, snow, lights = false) {
   const n = 6 + Math.round(r() * 2), top = base - h; let body = '', caps = '';
   for (let i = 0; i < n; i++) {
     const t0 = i / n, t1 = (i + 1) / n, y0 = top + h * Math.max(0, t0 - .1) * .94, y1 = top + h * (.12 + t1 * .86), w1 = w * (.22 + .78 * t1), w0 = w * (.1 + .78 * t0) * .9;
@@ -232,13 +232,15 @@ function fir(r, cx, base, h, w, snow) {
     body += `<path d="M${(cx).toFixed(1)} ${y0.toFixed(1)} L${(cx + w0).toFixed(1)} ${(y0 + (y1 - y0) * .35).toFixed(1)} L${(cx + w1).toFixed(1)} ${y1.toFixed(1)}${edge} L${(cx - w1).toFixed(1)} ${y1.toFixed(1)} L${(cx - w0).toFixed(1)} ${(y0 + (y1 - y0) * .35).toFixed(1)}Z"/>`;
     if (snow) { const sy = y0 + (y1 - y0) * .34; caps += `<path d="M${cx.toFixed(1)} ${y0.toFixed(1)} L${(cx + w0 * .9 + (w1 - w0) * .3).toFixed(1)} ${sy.toFixed(1)} Q${(cx + w1 * .5).toFixed(1)} ${(sy + h * .03).toFixed(1)} ${cx.toFixed(1)} ${(sy + h * .012).toFixed(1)} Q${(cx - w1 * .5).toFixed(1)} ${(sy + h * .03).toFixed(1)} ${(cx - w0 * .9 - (w1 - w0) * .3).toFixed(1)} ${sy.toFixed(1)}Z"/>`; }
   }
-  return `<g><rect x="${(cx - w * .06).toFixed(1)}" y="${(base - h * .06).toFixed(1)}" width="${(w * .12).toFixed(1)}" height="${(h * .08).toFixed(1)}" fill="#2a1a12"/><g fill="url(#fr-g)">${body}</g>${snow ? `<g fill="#f3f7fc" opacity=".92">${caps}</g>` : ''}<path d="M${cx.toFixed(1)} ${top.toFixed(1)}L${(cx + w * .1).toFixed(1)} ${(top + h * .3).toFixed(1)}L${(cx - w * .1).toFixed(1)} ${(top + h * .3).toFixed(1)}Z" fill="#fff" opacity=".35"/></g>`;
+  let bulbs = '';
+  if (lights) { const cols = ['#ff5a5f', '#ffd166', '#7ae0ff', '#9bff9b', '#ff9bd2']; for (let i = 0; i < 16; i++) { const t = .18 + r() * .74, y = top + h * t, half = w * (.2 + .78 * t) * .85, xx = cx + (r() * 2 - 1) * half; bulbs += `<circle class="fr-bulb" cx="${xx.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2 + r() * 1.4).toFixed(1)}" fill="${cols[i % 5]}" style="${phase(1.6 + r() * 2, r() * 3)}"/>`; } }
+  return `<g><rect x="${(cx - w * .06).toFixed(1)}" y="${(base - h * .06).toFixed(1)}" width="${(w * .12).toFixed(1)}" height="${(h * .08).toFixed(1)}" fill="#2a1a12"/><g fill="url(#fr-g)">${body}</g>${snow ? `<g fill="#f3f7fc" opacity=".92">${caps}</g>` : ''}${bulbs}<path d="M${cx.toFixed(1)} ${top.toFixed(1)}L${(cx + w * .1).toFixed(1)} ${(top + h * .3).toFixed(1)}L${(cx - w * .1).toFixed(1)} ${(top + h * .3).toFixed(1)}Z" fill="#fff" opacity=".35"/></g>`;
 }
 function forest(seed) {
   const r = rng(seed); let far = '', mid = '', near = '';
   for (let i = 0; i < 34; i++) { const x = r() * 1240 - 20, h = 70 + r() * 60; far += fir(r, x, 292, h, h * .27, false); }
   for (let i = 0; i < 17; i++) { const x = r() * 1240 - 20, h = 120 + r() * 80; mid += fir(r, x, 298, h, h * .3, true); }
-  for (const x of [26, 96, 1112, 1184, 640 + (r() - .5) * 80, 330, 900]) { const h = 200 + r() * 70; near += fir(r, x, 306, h, h * .32, true); }
+  for (const x of [26, 96, 1112, 1184, 640 + (r() - .5) * 80, 330, 900]) { const h = 200 + r() * 70; near += fir(r, x, 306, h, h * .32, true, true); }
   return `<svg class="sp-forest" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><linearGradient id="fr-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7d5c"/><stop offset=".5" stop-color="#1a5a42"/><stop offset="1" stop-color="#0b3024"/></linearGradient>
       <linearGradient id="fr-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5b6e" stop-opacity="0"/><stop offset="1" stop-color="#2d5b6e" stop-opacity=".55"/></linearGradient></defs>
@@ -256,14 +258,25 @@ export function xmasSplash(brandHtml) {
     <div class="sp-stars">${st}</div>
     <div class="sp-aurora"></div><div class="sp-aurora sp-aurora2"></div>
     <div class="sp-moonwrap">${MOON_SVG}</div>
-    <div class="sp-cloud c1"></div><div class="sp-cloud c2"></div>
+    <i class="sp-shoot s1"></i><i class="sp-shoot s2"></i><i class="sp-shoot s3"></i><div class="sp-cloud c1"></div><div class="sp-cloud c2"></div>
         ${forest(77)}
     <svg class="sp-hills" viewBox="0 0 1200 200" preserveAspectRatio="none">
       <path d="M0 80C160 40 330 90 520 64S900 30 1200 72V200H0Z" fill="#0d3a2c"/>
       <path d="M0 130C180 96 350 136 560 118S960 100 1200 126V200H0Z" fill="#e8eef8"/>
       <path d="M0 160C200 138 420 168 640 154S1000 140 1200 158V200H0Z" fill="#cfdaee"/>
     </svg>
-    <div class="sp-sparks">${tr}</div><div class="sp-fly"><svg class="sp-santa" viewBox="0 0 262 90">${sleigh.replace(T, phase(2.4))}</svg></div>
+    <div class="sp-sparks">${tr}</div><div class="sp-fly"><i class="sp-gift g1"></i><i class="sp-gift g2"></i><svg class="sp-santa" viewBox="0 0 262 90">${sleigh.replace(T, phase(2.4))}</svg></div>
+    <svg class="sp-cabin" viewBox="0 0 120 100" aria-hidden="true">
+      <g class="cb-smoke"><circle cx="86" cy="22" r="5"/><circle cx="86" cy="22" r="5"/><circle cx="86" cy="22" r="5"/></g>
+      <rect x="80" y="26" width="11" height="22" fill="#4a2c20"/><rect x="78" y="24" width="15" height="4" fill="#f3f7fc"/>
+      <path d="M8 52 60 14l52 38Z" fill="#f3f7fc"/><path d="M14 52 60 18l46 34Z" fill="#3b2418"/><path d="M8 52 60 14l52 38" fill="none" stroke="#f3f7fc" stroke-width="5" stroke-linejoin="round"/>
+      <rect x="20" y="52" width="80" height="40" fill="#5a3826"/><rect x="20" y="52" width="80" height="4" fill="#3b2418"/>
+      <g stroke="#3f2618" stroke-width=".8" opacity=".7"><path d="M20 62h80M20 72h80M20 82h80"/></g>
+      <rect class="cb-win" x="30" y="62" width="18" height="16" rx="2" fill="#ffc861"/><rect class="cb-win cb-win2" x="72" y="62" width="18" height="16" rx="2" fill="#ffc861"/>
+      <path d="M39 62v16M30 70h18M81 62v16M72 70h18" stroke="#3b2418" stroke-width="1.4"/>
+      <rect x="54" y="66" width="12" height="26" rx="2" fill="#2f1d13"/><circle cx="63" cy="80" r="1" fill="#f1c75c"/>
+      <ellipse cx="60" cy="94" rx="58" ry="6" fill="#e8eef8"/>
+    </svg>
     <div class="sp-snow">${sn}</div>
   </div>
   <div class="sp-center"><div class="splash-logo">${brandHtml}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>
