@@ -98,6 +98,8 @@ export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
       <g class="xm-aurora"><path d="M-20 70C60 20 140 90 220 40S360 60 430 30V90C340 120 260 70 190 100S50 120-20 100Z" fill="url(#xm-aur)" style="${phase(14)}"/></g>
       <g>${stars()}</g>
       <circle cx="338" cy="48" r="46" fill="url(#xm-moon)"/><circle cx="338" cy="48" r="15" fill="#fff3c4"/><circle cx="332" cy="44" r="3" fill="#f0dd9a" opacity=".6"/><circle cx="343" cy="53" r="2" fill="#f0dd9a" opacity=".6"/>
+      <path class="xm-shoot" d="M0 0L-34 -14" stroke="#fff" stroke-width="1.6" stroke-linecap="round" style="${phase(9, 2)}"/>
+      <g class="xm-far" style="${phase(15, 4)}"><path d="M0 0l9-2 3 3-9 3z" fill="#f4dc9a"/><path d="M-4 4h14" stroke="#f4dc9a" stroke-width="1.2" opacity=".7"/><ellipse cx="-12" cy="0" rx="5" ry="1.8" fill="#241822"/><ellipse cx="-22" cy="1" rx="5" ry="1.8" fill="#241822"/><circle cx="-4" cy="1" r="1.2" fill="#ff4d5e"/></g>
       <path d="M0 196Q60 150 130 190T260 180T400 170V260H0Z" fill="#3a3f7a"/>
       <path d="M0 214Q80 184 170 210T330 204T400 198V260H0Z" fill="#4b528f"/>
       <g class="xm-trees"><g fill="#0f4d3a"><path d="M100 214 118 168 136 214Z"/><path d="M108 188 118 154 128 188Z"/><path d="M14 218 32 172 50 218Z"/></g><g fill="#0c3b2c"><path d="M150 220 164 184 178 220Z"/></g></g>
