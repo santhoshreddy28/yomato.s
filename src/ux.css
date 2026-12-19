@@ -88,4 +88,4 @@ body.xmas .role-delivery .danger-btn,body.xmas .role-delivery .secondary-btn.dan
 body.keep-spot .page.enter,body.keep-spot .page.enter *{animation:none!important}
 
 /* cross-fade used when switching sections */
-::view-transition-old(root),::view-transition-new(root){animation-duration:.16s;animation-timing-function:ease-out;mix-blend-mode:normal}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s;animation-timing-function:cubic-bezier(.4,0,.2,1);mix-blend-mode:normal}

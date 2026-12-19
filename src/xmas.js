@@ -182,6 +182,45 @@ const sleigh = `
   </g>
 </g>`;
 
+const MOON_SVG = `<svg class="sp-moon" viewBox="0 0 200 200" aria-hidden="true">
+  <defs>
+    <clipPath id="mn-c"><circle cx="100" cy="100" r="98"/></clipPath>
+    <radialGradient id="mn-base" cx=".38" cy=".34" r=".78"><stop offset="0" stop-color="#fffdf2"/><stop offset=".55" stop-color="#e9e3cf"/><stop offset="1" stop-color="#b9b2a0"/></radialGradient>
+    <radialGradient id="mn-shade" cx=".36" cy=".32" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset=".86" stop-color="#1b1a16" stop-opacity=".42"/><stop offset="1" stop-color="#0c0b09" stop-opacity=".78"/></radialGradient>
+    <radialGradient id="mn-pit"><stop offset="0" stop-color="#6f6a5c" stop-opacity=".55"/><stop offset=".7" stop-color="#7d786a" stop-opacity=".3"/><stop offset="1" stop-color="#7d786a" stop-opacity="0"/></radialGradient>
+    <filter id="mn-blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+    <filter id="mn-soft"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <filter id="mn-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .5  0 0 0 0 .48  0 0 0 0 .42  0 0 0 .9 -.28"/></filter>
+    <filter id="mn-tex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".022 .03" numOctaves="5" seed="11" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 .36  0 0 0 0 .34  0 0 0 0 .3  .0 .0 1.7 0 -.62"/></filter>
+  </defs>
+  <g clip-path="url(#mn-c)">
+    <circle cx="100" cy="100" r="100" fill="url(#mn-base)"/>
+    <rect width="200" height="200" filter="url(#mn-tex)" opacity=".7"/>
+    <g filter="url(#mn-blur)" fill="#8a8575" opacity=".52">
+      <ellipse cx="70" cy="64" rx="22" ry="17" transform="rotate(-18 70 64)"/>
+      <ellipse cx="108" cy="58" rx="15" ry="12"/>
+      <ellipse cx="128" cy="84" rx="19" ry="14" transform="rotate(14 128 84)"/>
+      <ellipse cx="92" cy="104" rx="14" ry="10" transform="rotate(-10 92 104)"/>
+      <ellipse cx="52" cy="102" rx="16" ry="26" transform="rotate(8 52 102)"/>
+      <ellipse cx="122" cy="116" rx="9" ry="7"/>
+    </g>
+    <g filter="url(#mn-soft)">
+      <circle cx="146" cy="138" r="13" fill="url(#mn-pit)"/><circle cx="146" cy="138" r="13" fill="none" stroke="#fffdf0" stroke-opacity=".5" stroke-width="1.3" stroke-dasharray="40 100"/>
+      <circle cx="82" cy="148" r="10" fill="url(#mn-pit)"/><circle cx="82" cy="148" r="10" fill="none" stroke="#fffdf0" stroke-opacity=".45" stroke-width="1.2" stroke-dasharray="30 80"/>
+      <circle cx="110" cy="40" r="7" fill="url(#mn-pit)"/>
+      <circle cx="154" cy="96" r="6" fill="url(#mn-pit)"/>
+      <circle cx="58" cy="132" r="8" fill="url(#mn-pit)"/>
+      <circle cx="120" cy="164" r="6" fill="url(#mn-pit)"/>
+      <circle cx="40" cy="72" r="5" fill="url(#mn-pit)"/>
+      <circle cx="134" cy="56" r="4.5" fill="url(#mn-pit)"/>
+    </g>
+    <g stroke="#fffdf0" stroke-opacity=".28" stroke-width=".7" fill="none"><path d="M100 20 L104 52 M100 20 L90 48 M100 20 L118 44 M100 20 L82 38"/></g>
+    <circle cx="100" cy="20" r="3.4" fill="#fffef6" opacity=".9"/>
+    <rect width="200" height="200" filter="url(#mn-grain)" opacity=".35"/>
+    <circle cx="100" cy="100" r="100" fill="url(#mn-shade)"/>
+  </g>
+</svg>`;
+
 export function xmasSplash(brandHtml) {
   const r = rng(31); let st = '', sn = '', tr = '';
   for (let i = 0; i < 70; i++) { const big = r() > .88; st += `<i class="sp-star${big ? ' big' : ''}" style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 62).toFixed(1)}%;${phase(2.5 + r() * 4, r() * 6)}"></i>`; }
@@ -192,7 +231,7 @@ export function xmasSplash(brandHtml) {
   <div class="sp-sky" aria-hidden="true">
     <div class="sp-stars">${st}</div>
     <div class="sp-aurora"></div><div class="sp-aurora sp-aurora2"></div>
-    <div class="sp-moonwrap"><div class="sp-moon"></div></div>
+    <div class="sp-moonwrap">${MOON_SVG}</div>
     <div class="sp-cloud c1"></div><div class="sp-cloud c2"></div>
     <div class="sp-sparks">${tr}</div><div class="sp-fly"><svg class="sp-santa" viewBox="0 0 262 90">${sleigh.replace(T, phase(2.4))}</svg></div>
     <svg class="sp-hills" viewBox="0 0 1200 200" preserveAspectRatio="none">

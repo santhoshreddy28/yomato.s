@@ -130,19 +130,10 @@ body.xmas .xm-splash>.sp-sky,body.xmas .xm-splash>.sp-center{position:absolute!i
 .sp-stars i.big{width:3px;height:3px;box-shadow:0 0 6px 1px rgba(255,255,255,.7)}
 .sp-aurora{position:absolute;left:-10%;right:-10%;top:14%;height:30%;background:linear-gradient(90deg,transparent,rgba(80,230,190,.26),rgba(140,130,255,.2),transparent);filter:blur(34px);border-radius:50%;animation:xm-aur 16s ease-in-out infinite}
 .sp-aurora2{top:24%;height:22%;opacity:.7;animation-duration:22s;animation-direction:reverse}
-.sp-moonwrap{position:absolute;right:11%;top:8%;width:clamp(78px,9vw,140px);aspect-ratio:1}
+.sp-moonwrap{position:absolute;right:10%;top:7%;width:clamp(96px,11vw,170px);aspect-ratio:1}
 .sp-moonwrap::before{content:"";position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(255,244,214,.34) 0%,rgba(255,244,214,.1) 38%,transparent 66%)}
-.sp-moon{position:absolute;inset:0;border-radius:50%;
- background:
-  radial-gradient(circle at 30% 32%,rgba(120,112,98,.42) 0 7%,transparent 8%),
-  radial-gradient(circle at 62% 24%,rgba(120,112,98,.3) 0 5%,transparent 6%),
-  radial-gradient(circle at 70% 62%,rgba(120,112,98,.38) 0 9%,transparent 10%),
-  radial-gradient(circle at 38% 70%,rgba(120,112,98,.3) 0 6%,transparent 7%),
-  radial-gradient(ellipse 26% 20% at 40% 44%,rgba(150,142,128,.5),transparent 80%),
-  radial-gradient(ellipse 22% 28% at 62% 40%,rgba(150,142,128,.42),transparent 80%),
-  radial-gradient(ellipse 30% 16% at 52% 76%,rgba(150,142,128,.34),transparent 80%),
-  radial-gradient(circle at 34% 30%,#fbf7ea 0%,#ece6d2 45%,#c9c2ac 100%);
- box-shadow:0 0 40px 6px rgba(255,240,200,.45),inset -14px -10px 26px rgba(70,64,52,.45),inset 6px 5px 14px rgba(255,255,255,.35)}
+.sp-moon{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 0 18px rgba(255,244,214,.55)) drop-shadow(0 0 60px rgba(255,238,200,.28));animation:sp-moonfloat 14s ease-in-out infinite}
+@keyframes sp-moonfloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(1.2deg)}}
 .sp-cloud{position:absolute;height:clamp(14px,2.2vw,28px);border-radius:50%;background:#2a4572;filter:blur(6px);opacity:.45;animation:sp-drift 70s linear infinite alternate}
 .sp-cloud.c1{left:6%;top:42%;width:34%}.sp-cloud.c2{right:4%;top:52%;width:30%;animation-duration:90s}
 .sp-fly{position:absolute;left:0;top:84%;width:0;height:0;animation:sp-fly 6s cubic-bezier(.3,.1,.7,.9) infinite;will-change:transform}
