@@ -173,7 +173,11 @@ const topRank = (item, list) => list.some(x => x.order != null) ? (list.indexOf(
 const ADDON_TAG = '[addon]';
 const isAddon = x => x.section === 'maggie' && String(x.desc || '').startsWith(ADDON_TAG);
 const addonsOnMenu = () => state.menu.filter(x => isAddon(x) && x.available && x.stock !== 0).sort(byOrder);
-const pickedAddons = new Set();   // customizations ticked on the Maggie card right now
+const pickedAddons = new Set();   // customizations ticked on the Maggie card while the basket has no Maggie yet
+const maggieBowls = () => Object.entries(state.cart).reduce((n, [id, q]) => { const it = findMenuItem(id); return n + (it && it.section === 'maggie' && !isAddon(it) ? q : 0); }, 0);
+/** With bowls in the basket the basket itself is the truth; otherwise the ticks on the card are. */
+const addonOn = id => maggieBowls() ? (state.cart[id] || 0) > 0 : pickedAddons.has(id);
+const snapPicked = () => { if (maggieBowls()) { pickedAddons.clear(); for (const a of state.menu) if (isAddon(a) && (state.cart[a.id] || 0) > 0) pickedAddons.add(a.id); } };
 const activeMenu = () => state.menu.filter(x => {
   const section = x.section || 'rice';
   if (PORTAL === 'delivery') return deliveryManagedSections().includes(section) && section === state.section;
@@ -326,8 +330,8 @@ function menuPage() {
 }
 function maggieExtras() {
   const list = addonsOnMenu(); if (!list.length) return { chips: '', add: 0 };
-  const add = list.filter(a => pickedAddons.has(a.id)).reduce((s, a) => s + a.price, 0);
-  return { add, chips: `<div class="addons" role="group" aria-label="Customize your Maggie"><small>Customize</small>${list.map(a => `<button type="button" class="addon-chip ${pickedAddons.has(a.id) ? 'on' : ''}" data-action="addon-toggle" data-id="${esc(a.id)}" aria-pressed="${pickedAddons.has(a.id)}"><i>${pickedAddons.has(a.id) ? '✓' : '+'}</i>${esc(a.name)} <b>+${money(a.price)}</b></button>`).join('')}</div>` };
+  const add = list.filter(a => addonOn(a.id)).reduce((s, a) => s + a.price, 0);
+  return { add, chips: `<div class="addons" role="group" aria-label="Customize your Maggie"><small>Customize</small>${list.map(a => `<button type="button" class="addon-chip ${addonOn(a.id) ? 'on' : ''}" data-action="addon-toggle" data-id="${esc(a.id)}" aria-pressed="${addonOn(a.id)}"><i>${addonOn(a.id) ? '✓' : '+'}</i>${esc(a.name)} <b>+${money(a.price)}</b></button>`).join('')}</div>` };
 }
 function dishCard(item, category, addAction, rank = 0, extra = { chips: '', add: 0 }) {
   const qty = state.cart[item.id] || 0;
@@ -987,6 +991,7 @@ function clampAddons() {
 }
 function changeQty(id, d) {
   const item = findMenuItem(id); if (!item) return;
+  snapPicked();
   const next = Math.min(maxQty(item), Math.max(0, (state.cart[id] || 0) + d));
   if (next) state.cart = { ...state.cart, [id]: next }; else { const cart = { ...state.cart }; delete cart[id]; state.cart = cart; }
   clampAddons(); persist();
@@ -1146,11 +1151,20 @@ document.addEventListener('click', async e => {
     case 'maggie-add': {
       const item = state.menu.find(x => x.id === id && x.section === 'maggie' && x.available && x.stock !== 0);
       if (!item) { showToast('This Maggie is no longer available'); break; }
+      const on = addonsOnMenu().filter(a => addonOn(a.id));   // the extras currently ticked, whether or not a bowl is already in the basket
       const cart = { ...state.cart, [item.id]: Math.min(maxQty(item), (state.cart[item.id] || 0) + 1) };
-      for (const a of addonsOnMenu()) if (pickedAddons.has(a.id)) cart[a.id] = Math.min(maxQty(a), (cart[a.id] || 0) + 1);
-      state.cart = cart; clampAddons(); persist(); keepScrollRender(); showToast(pickedAddons.size ? `${item.name} with extras added` : `${item.name} added to basket`); break;
+      for (const a of on) cart[a.id] = Math.min(maxQty(a), (cart[a.id] || 0) + 1);
+      state.cart = cart; clampAddons(); persist(); keepScrollRender(); showToast(on.length ? `${item.name} with extras added` : `${item.name} added to basket`); break;
     }
-    case 'addon-toggle': { if (pickedAddons.has(id)) pickedAddons.delete(id); else pickedAddons.add(id); keepScrollRender(); break; }
+    case 'addon-toggle': {
+      const a = findMenuItem(id); if (!a) break;
+      const bowls = maggieBowls();
+      if (bowls) {   // a bowl is already in the basket: the tick applies to every bowl, and un-ticking removes the extra
+        const cart = { ...state.cart }; if ((cart[id] || 0) > 0) delete cart[id]; else cart[id] = Math.min(maxQty(a), bowls);
+        state.cart = cart; persist(); snapPicked();
+      } else if (pickedAddons.has(id)) pickedAddons.delete(id); else pickedAddons.add(id);
+      keepScrollRender(); break;
+    }
     case 'reorder': {
       const o = state.orders.find(x => x.id === id); if (!o) break;
       const section = o.section || 'rice', cart = {};
@@ -1164,7 +1178,7 @@ document.addEventListener('click', async e => {
     case 'rate-order': if (state.role === 'student') { if (state.reviewsOn === false) { showToast('Reviews are switched off right now'); break; } foodRatingModal(id); } break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'co-qty': changeQty(id, Number(b.dataset.delta)); paintCheckoutCart(); break;
-    case 'co-remove': { const rest = { ...state.cart }; delete rest[id]; state.cart = rest; clampAddons(); persist(); if (state.section === 'juices' || state.section === 'maggie') keepScrollRender(); else refreshCart(); paintCheckoutCart(); break; }
+    case 'co-remove': { snapPicked(); const rest = { ...state.cart }; delete rest[id]; state.cart = rest; clampAddons(); persist(); if (state.section === 'juices' || state.section === 'maggie') keepScrollRender(); else refreshCart(); paintCheckoutCart(); break; }
     case 'close-modal': closeModal(); break;
     case 'store-confirm': {
       const p = state.promos.find(x => x.id === id); if (!p || state.placing) break;
