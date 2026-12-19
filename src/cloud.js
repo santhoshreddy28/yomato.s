@@ -191,6 +191,9 @@ export async function deleteMenuItem(id) {
 }
 export async function setTodayMeal(id) { fail(await sb.rpc('set_today_meal', { p_id: id })); }
 export async function setSectionItemAvailable(id, available) { fail(await sb.rpc('set_section_item_available', { p_id: id, p_available: available })); }
+/** Maggie items (the bowl and its customizations) are switched on and off one by one. Older databases' set_section_item_available
+    switched every other Maggie item off, so these write the flag directly. */
+export async function setItemAvailableDirect(id, available) { fail(await sb.from('menu_items').update({ is_available: !!available }).eq('id', id).eq('business', 'food')); }
 export async function patchItem(id, patch) {
   const update = Object.hasOwn(patch, 'stock') ? { ...patch, daily_stock_limit: patch.stock } : patch;
   fail(await sb.from('menu_items').update(update).eq('id', id).eq('business', 'food'));

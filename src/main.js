@@ -1243,7 +1243,7 @@ document.addEventListener('click', async e => {
     case 'add-food': foodModal(); break;
     case 'add-addon': foodModal(null, true); break;
     case 'toggle-addon': { const f = activeMenu().find(x => x.id === id); if (!f) break; const on = !f.available;
-      if (CLOUD) { await run(() => cloud.setSectionItemAvailable(id, on), on ? `${f.name} shown to students` : `${f.name} hidden`); break; }
+      if (CLOUD) { await run(() => cloud.setItemAvailableDirect(id, on), on ? `${f.name} shown to students` : `${f.name} hidden`); break; }
       f.available = on; persist(); render(); showToast(on ? `${f.name} shown to students` : `${f.name} hidden`); break; }
     case 'edit-food': foodModal(id); break;
     case 'remove-photo': pendingImage = null; document.getElementById('photo-preview').innerHTML = '<span class="ph">–</span>'; b.remove(); break;
@@ -1251,7 +1251,7 @@ document.addEventListener('click', async e => {
     case 'toggle-food': {
       const f = activeMenu().find(x => x.id === id); if (!f) break;
       const on = !f.available; state.cart = {};
-      if (CLOUD) { await run(() => cloud.setSectionItemAvailable(id, on), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
+      if (CLOUD) { await run(() => (f.section === 'maggie' ? cloud.setItemAvailableDirect : cloud.setSectionItemAvailable)(id, on), on ? `${f.name} is available today` : `${f.name} is unavailable`); break; }
       if (state.section === 'rice') state.menu.filter(x => (x.section || 'rice') === state.section).forEach(x => x.available = false);
       f.available = on; persist(); render(); showToast(on ? `${f.name} is available today` : `${f.name} is unavailable`); break;
     }
