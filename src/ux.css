@@ -94,3 +94,10 @@ img.media-instant,.feature-art img.media-instant,.dish-art img.media-instant{opa
 
 /* nothing re-plays its entrance when the page is redrawn */
 .stepper{animation:none!important}
+
+/* slim greeting strip under the seasonal banner */
+.hero.hero-slim{min-height:0;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;border-radius:20px}
+.hero-slim h1{display:none}
+.hero-slim .hero-hello{margin:0;font-size:15px}
+.hero-slim .status-pill{margin:0;padding:7px 12px;font-size:13px;flex:0 1 auto}
+.hero-slim .status-pill i{display:none}
