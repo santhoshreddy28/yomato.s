@@ -221,6 +221,30 @@ const MOON_SVG = `<svg class="sp-moon" viewBox="0 0 200 200" aria-hidden="true">
   </g>
 </svg>`;
 
+
+/** A snow-dusted fir: stacked, ragged tiers shaded light-to-dark, a trunk and snow caught on each tier. */
+function fir(r, cx, base, h, w, snow) {
+  const n = 6 + Math.round(r() * 2), top = base - h; let body = '', caps = '';
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n, y0 = top + h * Math.max(0, t0 - .1) * .94, y1 = top + h * (.12 + t1 * .86), w1 = w * (.22 + .78 * t1), w0 = w * (.1 + .78 * t0) * .9;
+    let edge = ''; const teeth = 5;
+    for (let k = 0; k <= teeth; k++) { const f = k / teeth, x = cx + w1 - 2 * w1 * f, y = y1 + (k % 2 ? -h * .018 : h * .012) + (r() - .5) * h * .01; edge += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+    body += `<path d="M${(cx).toFixed(1)} ${y0.toFixed(1)} L${(cx + w0).toFixed(1)} ${(y0 + (y1 - y0) * .35).toFixed(1)} L${(cx + w1).toFixed(1)} ${y1.toFixed(1)}${edge} L${(cx - w1).toFixed(1)} ${y1.toFixed(1)} L${(cx - w0).toFixed(1)} ${(y0 + (y1 - y0) * .35).toFixed(1)}Z"/>`;
+    if (snow) { const sy = y0 + (y1 - y0) * .34; caps += `<path d="M${cx.toFixed(1)} ${y0.toFixed(1)} L${(cx + w0 * .9 + (w1 - w0) * .3).toFixed(1)} ${sy.toFixed(1)} Q${(cx + w1 * .5).toFixed(1)} ${(sy + h * .03).toFixed(1)} ${cx.toFixed(1)} ${(sy + h * .012).toFixed(1)} Q${(cx - w1 * .5).toFixed(1)} ${(sy + h * .03).toFixed(1)} ${(cx - w0 * .9 - (w1 - w0) * .3).toFixed(1)} ${sy.toFixed(1)}Z"/>`; }
+  }
+  return `<g><rect x="${(cx - w * .06).toFixed(1)}" y="${(base - h * .06).toFixed(1)}" width="${(w * .12).toFixed(1)}" height="${(h * .08).toFixed(1)}" fill="#2a1a12"/><g fill="url(#fr-g)">${body}</g>${snow ? `<g fill="#f3f7fc" opacity=".92">${caps}</g>` : ''}<path d="M${cx.toFixed(1)} ${top.toFixed(1)}L${(cx + w * .1).toFixed(1)} ${(top + h * .3).toFixed(1)}L${(cx - w * .1).toFixed(1)} ${(top + h * .3).toFixed(1)}Z" fill="#fff" opacity=".35"/></g>`;
+}
+function forest(seed) {
+  const r = rng(seed); let far = '', mid = '', near = '';
+  for (let i = 0; i < 34; i++) { const x = r() * 1240 - 20, h = 70 + r() * 60; far += fir(r, x, 292, h, h * .27, false); }
+  for (let i = 0; i < 17; i++) { const x = r() * 1240 - 20, h = 120 + r() * 80; mid += fir(r, x, 298, h, h * .3, true); }
+  for (const x of [26, 96, 1112, 1184, 640 + (r() - .5) * 80, 330, 900]) { const h = 200 + r() * 70; near += fir(r, x, 306, h, h * .32, true); }
+  return `<svg class="sp-forest" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="fr-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7d5c"/><stop offset=".5" stop-color="#1a5a42"/><stop offset="1" stop-color="#0b3024"/></linearGradient>
+      <linearGradient id="fr-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5b6e" stop-opacity="0"/><stop offset="1" stop-color="#2d5b6e" stop-opacity=".55"/></linearGradient></defs>
+    <g opacity=".5" style="filter:saturate(.6) brightness(.8)">${far}</g><rect y="150" width="1200" height="150" fill="url(#fr-haze)"/>
+    <g opacity=".85">${mid}</g><g>${near}</g></svg>`;
+}
 export function xmasSplash(brandHtml) {
   const r = rng(31); let st = '', sn = '', tr = '';
   for (let i = 0; i < 70; i++) { const big = r() > .88; st += `<i class="sp-star${big ? ' big' : ''}" style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 62).toFixed(1)}%;${phase(2.5 + r() * 4, r() * 6)}"></i>`; }
@@ -233,13 +257,13 @@ export function xmasSplash(brandHtml) {
     <div class="sp-aurora"></div><div class="sp-aurora sp-aurora2"></div>
     <div class="sp-moonwrap">${MOON_SVG}</div>
     <div class="sp-cloud c1"></div><div class="sp-cloud c2"></div>
-    <div class="sp-sparks">${tr}</div><div class="sp-fly"><svg class="sp-santa" viewBox="0 0 262 90">${sleigh.replace(T, phase(2.4))}</svg></div>
+        ${forest(77)}
     <svg class="sp-hills" viewBox="0 0 1200 200" preserveAspectRatio="none">
       <path d="M0 80C160 40 330 90 520 64S900 30 1200 72V200H0Z" fill="#0d3a2c"/>
-      <g fill="#0a2d22"><path d="M70 90 100 20 130 90Z"/><path d="M84 60 100 4 116 60Z"/><path d="M1020 74 1055 6 1090 74Z"/><path d="M1034 46 1055-8 1076 46Z"/><path d="M1100 90 1128 30 1156 90Z"/><path d="M300 96 322 50 344 96Z"/></g>
       <path d="M0 130C180 96 350 136 560 118S960 100 1200 126V200H0Z" fill="#e8eef8"/>
       <path d="M0 160C200 138 420 168 640 154S1000 140 1200 158V200H0Z" fill="#cfdaee"/>
     </svg>
+    <div class="sp-sparks">${tr}</div><div class="sp-fly"><svg class="sp-santa" viewBox="0 0 262 90">${sleigh.replace(T, phase(2.4))}</svg></div>
     <div class="sp-snow">${sn}</div>
   </div>
   <div class="sp-center"><div class="splash-logo">${brandHtml}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>

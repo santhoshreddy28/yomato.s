@@ -143,9 +143,10 @@ body.xmas .xm-splash>.sp-sky,body.xmas .xm-splash>.sp-center{position:absolute!i
 .sl-leg2{animation-direction:alternate-reverse}
 .sp-sparks{position:absolute;left:0;top:84%;width:0;height:0}
 .sp-spark{position:absolute;width:9px;height:9px;background:#f4dc9a;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:calc(var(--k)*.9);margin:24px 0 0 -40px;animation:sp-spark 6s cubic-bezier(.3,.1,.7,.9) infinite;animation-fill-mode:backwards}
+.sp-forest{position:absolute;left:0;right:0;bottom:clamp(40px,8vh,90px);width:100%;height:clamp(190px,36vh,380px)}
 .sp-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(110px,22vh,230px)}
 .sp-snow i{position:absolute;top:-10px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;animation:sp-fall 11s linear infinite;will-change:transform}
-body.xmas .xm-splash>.sp-center{left:0;right:0;top:52%;display:grid;justify-items:center;gap:18px;z-index:2}
+body.xmas .xm-splash>.sp-center{left:0;right:0;top:40%;display:grid;justify-items:center;gap:18px;z-index:2}
 .xm-splash .splash-logo .brand-word{color:#fbf3e4;font-size:clamp(30px,3.2vw,44px)}
 .xm-splash .splash-logo{animation:none}
 .xm-splash .splash-bar{width:150px;height:3px;background:rgba(255,255,255,.16)}

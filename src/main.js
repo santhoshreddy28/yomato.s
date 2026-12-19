@@ -255,7 +255,7 @@ const juiceImgSrc = im => {
 function itemArt(item) {
   if (!item.image) return illustration(item);
   const src = (item.section || 'rice') === 'juices' ? juiceImgSrc(item.image) : imgSrc(item.image);
-  return `<img src="${esc(src)}" alt="${esc(item.name)}" data-media="menu" decoding="async" loading="lazy">`;
+  return `<img src="${esc(src)}" alt="${esc(item.name)}" data-media="menu">`;
 }
 const photo = itemArt, juicePhoto = itemArt;
 const todayItem = () => state.menu.find(item => (item.section || 'rice') === state.section && item.available && item.stock !== 0);
@@ -322,7 +322,7 @@ function menuPage() {
   const tags = dishTags(item);
   const others = state.menu.filter(x => (x.section || 'rice') === state.section && x.id !== item.id && !x.available);
   const rail = others.length ? `<section class="rail"><div class="rail-head"><h3>Also on the menu</h3><span>Rotates through the week</span></div><div class="rail-track">${others.map(o => `<article class="mini"><div class="mini-art">${itemArt(o)}</div><b>${esc(o.name)}</b><span>${money(o.price)}</span><em>Not today</em></article>`).join('')}</div></section>` : '';
-  return studentPage(`<article class="feature"><div class="feature-art">${state.section === 'rice' ? `<img src="${esc(ROOT + 'images/foods/spicy-masala-rice.png')}" alt="${esc(item.name)}" data-media="menu" decoding="async">` : itemArt(item)}<span class="badge badge-top">${state.section === 'rice' ? `Today’s special · ${day}` : 'Available now'}</span>${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
+  return studentPage(`<article class="feature"><div class="feature-art">${state.section === 'rice' ? `<img src="${esc(ROOT + 'images/foods/spicy-masala-rice.png')}" alt="${esc(item.name)}" data-media="menu">` : itemArt(item)}<span class="badge badge-top">${state.section === 'rice' ? `Today’s special · ${day}` : 'Available now'}</span>${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
   <div class="feature-body"><div class="feature-title">${vegMark()}<h2>${esc(item.name)}</h2></div><p class="feature-desc">${esc(item.desc)}</p>
   ${tags.length ? `<div class="tags">${tags.map(t => `<span>${t}</span>`).join('')}</div>` : ''}
   <ul class="facts"><li>${ico('bike')}<span><small>Delivery</small><b>To your room</b></span></li><li>${ico('leaf')}<span><small>Diet</small><b>Pure veg</b></span></li><li>${ico('pin')}<span><small>Serving</small><b>BS-13 · Blocks A &amp; B</b></span></li></ul></div></article>${rail}
@@ -504,7 +504,7 @@ function addReviewModal() {
 const promoLive = p => p.active && (!p.starts || Date.parse(p.starts) <= Date.now()) && (!p.ends || Date.parse(p.ends) > Date.now());
 const toLocalInput = iso => { if (!iso) return ''; const d = new Date(iso), n = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}T${n(d.getHours())}:${n(d.getMinutes())}`; };
 const fromLocalInput = v => v ? new Date(v).toISOString() : null;
-const promoArt = p => p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" decoding="async">` : `<span class="ph">${ico('gift')}</span>`;
+const promoArt = p => p.image ? `<img src="${esc(p.image)}" alt="">` : `<span class="ph">${ico('gift')}</span>`;
 function promoStrip() {
   if (PORTAL !== 'student') return '';
   const list = state.promos.filter(promoLive).sort((a, b) => (a.position || 0) - (b.position || 0));
