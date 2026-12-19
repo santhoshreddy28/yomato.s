@@ -17,6 +17,8 @@ with sync_playwright() as p:
     pg.goto(BASE + '/?demo'); pg.wait_for_timeout(900)
     pg.fill('input[name=name]', 'Test Student'); pg.fill('input[name=phone]', '9999999999'); pg.fill('input[name=room]', '101')
     pg.click('button[type=submit]'); pg.wait_for_timeout(1800)
+    if pg.locator('#xm-ad').count() == 0: pg.wait_for_timeout(1200)   # the Christmas offers card appears just after loading
+    if pg.locator('#xm-ad').count(): pg.click('#xm-ad .xa-skip'); pg.wait_for_timeout(500)
     check('student sees menu after welcome form', pg.locator('.student-page').count() == 1)
     check('basket bar is shown for the live meal', pg.locator('#order-box').count() == 1)
     pg.click('.tabbar button >> nth=1'); pg.wait_for_timeout(500)
