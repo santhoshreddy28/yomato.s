@@ -186,7 +186,7 @@ export function xmasSplash(brandHtml) {
   const r = rng(31); let st = '', sn = '', tr = '';
   for (let i = 0; i < 70; i++) { const big = r() > .88; st += `<i class="sp-star${big ? ' big' : ''}" style="left:${(r() * 100).toFixed(1)}%;top:${(r() * 62).toFixed(1)}%;${phase(2.5 + r() * 4, r() * 6)}"></i>`; }
   for (let i = 0; i < 40; i++) sn += `<i class="sp-flake" style="left:${(r() * 104 - 2).toFixed(1)}%;--s:${(2 + r() * 3).toFixed(1)}px;--dx:${Math.round((r() - .5) * 90)}px;opacity:${(.45 + r() * .5).toFixed(2)};${phase(8 + r() * 8, r() * 16)}"></i>`;
-  for (let i = 1; i <= 8; i++) tr += `<i class="sp-spark" style="animation-delay:${(i * .05).toFixed(2)}s;--k:${(1 - i * .09).toFixed(2)}"></i>`;
+  for (let i = 1; i <= 8; i++) tr += `<i class="sp-spark" style="animation-delay:${(i * .09).toFixed(2)}s;--k:${(1 - i * .09).toFixed(2)}"></i>`;
   const T = '__BOB__';
   return `<div class="startup-splash xm-splash" role="status" aria-live="polite">
   <div class="sp-sky" aria-hidden="true">

@@ -16,8 +16,9 @@ export const seedMenu = [
   { id: 'gongura', name: 'Gongura Rice', desc: 'A bold Andhra-style tangy favourite', price: 70, image: 'gongura-rice.jpg' },
   { id: 'curd', name: 'Curd Rice', desc: 'Cooling, creamy and lightly tempered', price: 70, image: 'curd-rice.jpg' },
   { id: 'pulihora', name: 'Pulihora', desc: 'Classic tamarind rice (Tiger Rice)', price: 70, image: 'tiger-rice-pulihora.jpg' },
-  { id: 'masala-maggie', name: 'Masala Maggie', desc: 'Classic masala noodles with vegetables', price: 54, image: null, section: 'maggie' },
-  { id: 'cheese-maggie', name: 'Cheese Maggie', desc: 'Creamy noodles finished with cheese', price: 50, image: null, section: 'maggie' },
+  { id: 'masala-maggie', name: 'Masala Maggie', desc: 'Classic masala noodles, made to order', price: 59, image: null, section: 'maggie', available: true },
+  { id: 'addon-veg', name: 'Vegetables', desc: '[addon] Fresh vegetables', price: 10, image: null, section: 'maggie', available: true },
+  { id: 'addon-peri', name: 'Peri peri', desc: '[addon] Peri peri seasoning', price: 10, image: null, section: 'maggie', available: true },
   { id: 'oreo-shake', name: 'Oreo Shake', desc: 'Creamy chocolate cookie shake', price: 60, image: 'generated/oreo-shake.png', section: 'juices' },
   { id: 'banana-shake', name: 'Banana Shake', desc: 'Smooth banana milkshake', price: 50, image: 'generated/banana-shake.png', section: 'juices' },
   { id: 'cold-coffee', name: 'Cold Coffee', desc: 'Chilled creamy coffee blend', price: 50, image: 'generated/cold-coffee.png', section: 'juices' },
@@ -25,7 +26,7 @@ export const seedMenu = [
   { id: 'hazelnut-coffee', name: 'Hazelnut Coffee', desc: 'Creamy iced coffee with roasted hazelnut', price: 55, image: 'generated/hazelnut-coffee.png', section: 'juices' },
   { id: 'vanilla-coffee', name: 'Vanilla Coffee', desc: 'Smooth vanilla iced coffee', price: 55, image: 'generated/vanilla-coffee.png', section: 'juices' },
   { id: 'classic-coffee', name: 'Classic Coffee', desc: 'A classic hot coffee', price: 35, image: 'generated/classic-coffee.png', section: 'juices' },
-].map((i, n) => ({ ...i, section: i.section || 'rice', available: n === 0, stock: null }));
+].map((i, n) => ({ ...i, section: i.section || 'rice', available: i.available ?? n === 0, stock: null }));
 
 function load() {
   try {
@@ -168,12 +169,12 @@ export function placeOrder({ key, customer, challengeId }) {
     if (!item.available) return { ok: false, error: `${item.name} is no longer available` };
     if (item.stock != null && qty > item.stock) return { ok: false, error: `Only ${item.stock} left of ${item.name}` };
   }
-  const sub = subtotal() + (state.section === 'maggie' && customer.maggieVegetables === true ? 10 * entries.reduce((n, e) => n + e.qty, 0) : 0);
+  const sub = subtotal();
   const discount = challengeId ? (state.pendingGameReward?.id === challengeId && state.pendingGameReward.discount != null ? Math.min(sub, state.pendingGameReward.discount) : previewDiscount(challengeId)) : 0;   // never taken from the client
   if (challengeId && state.challenges[challengeId]) state.challenges[challengeId].used = true;
   const order = {
     id: 'AN-' + String(Date.now()).slice(-6), key, business: state.business || 'food', section: state.section || 'rice', shift: { id: shift.id, label: shift.label, delivery: shift.del }, createdAt: Date.now(), customer, gameChallengeId: challengeId || null,
-    items: entries.map(({ item, qty }) => ({ id: item.id, name: item.name, qty, price: item.section === 'maggie' && customer.maggieVegetables === true ? item.price + 10 : item.price })),
+    items: entries.map(({ item, qty }) => ({ id: item.id, name: item.name, qty, price: item.price })),
     note: String(customer.orderNote || '').slice(0, 60), subtotal: sub, discount, total: Math.max(0, sub - discount), status: 'Placed', agent: 'Unassigned',
   };
   for (const { item, qty } of entries) if (item.stock != null) item.stock -= qty;

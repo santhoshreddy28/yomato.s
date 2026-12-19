@@ -46,3 +46,27 @@ body.xmas:has(.role-admin) #xm-page{display:none}
 .danger-panel{border-color:rgba(143,34,54,.3);background:color-mix(in srgb,var(--wine-soft) 60%,var(--card))}
 body.xmas .role-delivery .danger-btn,body.xmas .role-delivery .secondary-btn.danger{color:#f0a3ad!important;border-color:rgba(240,163,173,.4)!important}
 .adm-find{margin-top:2px}
+
+/* ===== Maggie customizations ===== */
+.addons{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 12px}
+.addons>small{flex-basis:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#7a7468)}
+.addon-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line,#e3ddd0);background:var(--card,#fff);color:var(--ink,#1d2a24);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.addon-chip i{font-style:normal;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.07);font-size:12px}
+.addon-chip b{color:var(--brand,#1d5a43);font-weight:700}
+.addon-chip.on{background:var(--brand,#1d5a43);border-color:var(--brand,#1d5a43);color:#fff}
+.addon-chip.on i{background:rgba(255,255,255,.25)}
+.addon-chip.on b{color:#f4dc9a}
+.addon-chip:active{transform:scale(.96)}
+.addon-panel{margin:0 0 18px}
+.addon-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px}
+.addon-head h3{margin:0 0 4px;display:flex;gap:8px;align-items:center}
+.addon-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#e8e2d6)}
+.addon-name{flex:1;min-width:0;display:grid}.addon-name small{color:var(--muted,#7a7468)}
+.addon-price{display:flex;align-items:center;gap:4px;font-weight:700}
+.addon-price input{width:76px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line,#ddd5c4);font:inherit;background:var(--card,#fff);color:inherit}
+.switch{position:relative;width:46px;height:26px;border-radius:999px;border:0;background:#c9c3b6;cursor:pointer;flex:none;transition:background .2s}
+.switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch.on{background:var(--brand,#1d5a43)}.switch.on i{transform:translateX(20px)}
+.addons{flex-direction:column;align-items:stretch;gap:6px}
+.addon-chip{white-space:nowrap;justify-content:flex-start;font-size:12.5px;padding:7px 10px}
+.addon-chip b{margin-left:auto;white-space:nowrap}

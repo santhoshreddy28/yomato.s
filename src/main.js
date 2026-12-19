@@ -168,11 +168,17 @@ const deliveryManagedSections = () => DELIVERY_SCOPE === 'juices' ? ['juices', '
 const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9);   // admin-chosen order first, everything else keeps its usual order
 const TOP_N = 5;
 const topRank = (item, list) => list.some(x => x.order != null) ? (list.indexOf(item) < TOP_N ? list.indexOf(item) + 1 : 0) : 0;
+/* Maggie customizations (Vegetables, Peri peri …) are ordinary priced menu items tagged "[addon]" in their description,
+   so pricing, stock, ordering and the admin/delivery menu editors all keep working without any database change. */
+const ADDON_TAG = '[addon]';
+const isAddon = x => x.section === 'maggie' && String(x.desc || '').startsWith(ADDON_TAG);
+const addonsOnMenu = () => state.menu.filter(x => isAddon(x) && x.available && x.stock !== 0).sort(byOrder);
+const pickedAddons = new Set();   // customizations ticked on the Maggie card right now
 const activeMenu = () => state.menu.filter(x => {
   const section = x.section || 'rice';
   if (PORTAL === 'delivery') return deliveryManagedSections().includes(section) && section === state.section;
   return section === state.section;
-}).sort(byOrder);
+}).sort((a, b) => (isAddon(a) - isAddon(b)) || byOrder(a, b));
 const activeOrders = () => state.orders.filter(o => (o.business || 'food') === state.business);
 
 /* ---------------- small helpers ---------------- */
@@ -318,20 +324,25 @@ function menuPage() {
   <ul class="facts"><li>${ico('bike')}<span><small>Delivery</small><b>To your room</b></span></li><li>${ico('leaf')}<span><small>Diet</small><b>Pure veg</b></span></li><li>${ico('pin')}<span><small>Serving</small><b>BS-13 · Blocks A &amp; B</b></span></li></ul></div></article>${rail}
   <div class="dock" id="order-box">${orderBox(item)}</div>`);
 }
-function dishCard(item, category, addAction, rank = 0) {
+function maggieExtras() {
+  const list = addonsOnMenu(); if (!list.length) return { chips: '', add: 0 };
+  const add = list.filter(a => pickedAddons.has(a.id)).reduce((s, a) => s + a.price, 0);
+  return { add, chips: `<div class="addons" role="group" aria-label="Customize your Maggie"><small>Customize</small>${list.map(a => `<button type="button" class="addon-chip ${pickedAddons.has(a.id) ? 'on' : ''}" data-action="addon-toggle" data-id="${esc(a.id)}" aria-pressed="${pickedAddons.has(a.id)}"><i>${pickedAddons.has(a.id) ? '✓' : '+'}</i>${esc(a.name)} <b>+${money(a.price)}</b></button>`).join('')}</div>` };
+}
+function dishCard(item, category, addAction, rank = 0, extra = { chips: '', add: 0 }) {
   const qty = state.cart[item.id] || 0;
   const control = qty ? `<div class="stepper" aria-label="${esc(item.name)} quantity"><button type="button" data-action="qty" data-id="${esc(item.id)}" data-delta="-1" aria-label="Remove one ${esc(item.name)}">${ico('minus')}</button><span>${qty}</span><button type="button" data-action="${addAction}" data-id="${esc(item.id)}" aria-label="Add one more ${esc(item.name)}">${ico('plus')}</button></div>`
     : `<button type="button" class="add-btn" data-action="${addAction}" data-id="${esc(item.id)}" aria-label="Add ${esc(item.name)}">ADD ${ico('plus')}</button>`;
   return `<article class="dish ${qty ? 'in-bag' : ''}" data-juice-name="${esc(item.name.toLowerCase())}" data-juice-category="${esc(category)}" data-price="${Number(item.price) || 0}" data-fav="${isFav(item.id) ? 1 : 0}"><div class="dish-art">${itemArt(item)}<button type="button" class="fav-btn ${isFav(item.id) ? 'on' : ''}" data-action="fav" data-id="${esc(item.id)}" aria-label="Save ${esc(item.name)}" aria-pressed="${isFav(item.id)}"><span>${isFav(item.id) ? '♥' : '♡'}</span></button>${rank ? `<span class="top-pick" title="Top pick #${rank}">★ Top pick</span>` : ''}${item.stock != null && item.stock <= 5 ? `<span class="stock-warning" role="status">Only ${item.stock} left</span>` : ''}</div>
-    <div class="dish-body"><div class="dish-top">${vegMark()}<span class="dish-cat">${esc(category)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p><div class="dish-foot"><strong>${money(item.price)}</strong>${control}</div></div></article>`;
+    <div class="dish-body"><div class="dish-top">${vegMark()}<span class="dish-cat">${esc(category)}</span></div><h3>${esc(item.name)}</h3><p>${esc(item.desc || 'Prepared fresh for you.')}</p>${extra.chips}<div class="dish-foot"><strong>${money(item.price + extra.add)}</strong>${control}</div></div></article>`;
 }
 const basketDock = () => cartEntries().length ? `<div class="dock basket"><div class="dock-inner"><div class="dock-price"><b>${cartCount()} item${cartCount() === 1 ? '' : 's'}</b><small>${money(subtotal())}</small></div><button class="primary-btn dock-cta" data-action="checkout">View basket &amp; order${ico('chevron')}</button></div></div>` : '';
 function maggieMenuPage() {
-  const items = state.menu.filter(item => item.section === 'maggie' && item.available && item.stock !== 0).sort(byOrder);
+  const items = state.menu.filter(item => item.section === 'maggie' && !isAddon(item) && item.available && item.stock !== 0).sort(byOrder);
   const sectionOpen = state.sections.find(s => s.section === 'maggie')?.enabled !== false;
   if (!items.length || !sectionOpen) return studentPage(`<section class="state-card"><span class="state-ico">${ico('flame')}</span><h2>${sectionOpen ? 'Maggie is being prepared' : 'This section is taking a break'}</h2><p>Please check back when the available Maggie choices are updated.</p></section>`);
-  return studentPage(`<section class="cafe"><div class="cafe-head"><div><h2>Choose your Maggie</h2><p>Add several choices — they arrive as one order. Vegetables are optional at checkout.</p></div></div>
-  ${findBarHtml()}<div class="dish-grid" id="maggie-grid">${items.map(i => dishCard(i, 'Maggie', 'maggie-add', topRank(i, items))).join('')}</div></section>${basketDock()}`);
+  return studentPage(`<section class="cafe"><div class="cafe-head"><div><h2>Choose your Maggie</h2><p>Pick your extras on the card — the price updates as you choose.</p></div></div>
+  ${findBarHtml()}<div class="dish-grid" id="maggie-grid">${items.map(i => dishCard(i, 'Maggie', 'maggie-add', topRank(i, items), maggieExtras())).join('')}</div></section>${basketDock()}`);
 }
 function juiceBakeryPage() {
   const section = state.sections.find(s => s.section === 'juices');
@@ -584,11 +595,20 @@ function adminOrders() {
     <label>Agent<select class="select-small" data-agent="${o.id}">${AGENTS.map(a => `<option ${o.agent === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label></div>
     ${o.status === 'Cancelled' ? '' : `<button class="secondary-btn danger-btn full" data-action="staff-cancel" data-id="${o.id}">Cancel order</button>`}</article>`).join('')}</div>` : empty('No orders to show.')}`;
 }
+function addonRow(a) {
+  return `<div class="addon-row ${a.available ? 'on' : ''}"><div class="addon-name"><b>${esc(a.name)}</b><small>${a.available ? 'Shown to students' : 'Hidden'}</small></div>
+    <label class="addon-price">₹<input aria-label="Price for ${esc(a.name)}" type="number" min="0" value="${a.price}" data-price="${a.id}"></label>
+    <button type="button" class="switch ${a.available ? 'on' : ''}" data-action="toggle-addon" data-id="${a.id}" role="switch" aria-checked="${a.available}" aria-label="${a.available ? 'Hide' : 'Show'} ${esc(a.name)}"><i></i></button>
+    <button class="icon-btn" data-action="edit-food" data-id="${a.id}" aria-label="Rename ${esc(a.name)}" title="Rename">${ico('edit')}</button>
+    <button class="icon-btn danger" data-action="delete-food" data-id="${a.id}" aria-label="Delete ${esc(a.name)}" title="Delete">${ico('trash')}</button></div>`;
+}
+const addonPanel = list => `<div class="panel addon-panel"><div class="addon-head"><div><h3>${ico('sparkle')} Maggie customizations</h3><p class="muted small">Extras students can tick on the Maggie card. Each one adds its price once per bowl.</p></div><button class="secondary-btn" data-action="add-addon">${ico('plus')} Add customization</button></div>${list.length ? list.map(addonRow).join('') : '<p class="muted small">No customizations yet — add Vegetables, Peri peri or anything else.</p>'}</div>`;
 function adminMenu() {
-  const items = activeMenu(), itemLabel = sectionName(state.section).toLowerCase() + ' item';
+  const allItems = activeMenu(), addons = allItems.filter(isAddon), items = allItems.filter(x => !isAddon(x)), itemLabel = sectionName(state.section).toLowerCase() + ' item';
   const cfg = state.sections.find(s => s.section === state.section) || { position: 1, order_step: 10, discount_step: 0, enabled: false };
   const moveControls = PORTAL === 'admin' ? `<span class="muted small">Order</span><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="up">${ico('back', 'rot90')} Up</button><button class="secondary-btn" type="button" data-action="section-move" data-section="${state.section}" data-direction="down">${ico('back', 'rot-90')} Down</button>` : '';
   return `${pageHead('Menu', 'Edit each section, rotate the order, and set its growing discount', `<button class="primary-btn" data-action="add-food">${ico('plus')} Add ${itemLabel}</button>`)}
+  ${state.section === 'maggie' ? addonPanel(addons) : ''}
   <div class="panel section-settings"><div><strong>${sectionName(state.section)} bookings</strong><span class="settings-section-state ${cfg.enabled ? 'on' : 'off'}">${cfg.enabled ? 'Open' : 'Closed'}</span></div><div class="row-actions"><button class="secondary-btn" data-action="section-toggle">${cfg.enabled ? 'Turn section off' : 'Turn section on'}</button>${moveControls}</div></div>
   <p class="muted small top-hint">The first ${TOP_N} items are your <b>Top picks</b>: students see them first with a ★ tag. Use ▲ ▼ or Pin to choose and order them.</p>
   <div class="menu-grid">${items.map((item, idx) => `<article class="menu-card ${item.available ? 'is-on' : ''}"><button class="menu-card-art thumb-btn" data-action="edit-food" data-id="${item.id}" aria-label="Change photo of ${esc(item.name)}" title="Change photo">${itemArt(item)}<span class="thumb-cam">${ico('image')} Edit</span></button>
@@ -634,9 +654,13 @@ function readPhoto(file) {
     im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('bad image')); }; im.src = url;
   });
 }
-function foodModal(id) {
-  const item = id ? activeMenu().find(x => x.id === id) : null; pendingImage = undefined; pendingBlob = undefined;
+function foodModal(id, addonMode = false) {
+  const item = id ? activeMenu().find(x => x.id === id) : null; addonMode = addonMode || (item && isAddon(item)); pendingImage = undefined; pendingBlob = undefined;
   const preview = item?.image ? `<img src="${esc(imgSrc(item.image, item.business))}" alt="">` : `<span class="ph">${ico('image')}</span>`;
+  if (addonMode) { openModal(`${modalHead(item ? 'Edit customization' : 'Add customization')}<form id="food-form" class="form-grid" data-id="${item ? item.id : ''}" data-addon="1">
+    <div class="field full-width"><label>Name</label><input name="name" required maxlength="40" placeholder="e.g. Extra cheese" value="${esc(item?.name || '')}"></div>
+    <div class="field full-width"><label>Extra price per bowl (₹)</label><input name="price" type="number" min="0" required value="${item ? item.price : 10}"></div>
+    <div class="field full-width"><button class="primary-btn full" type="submit">${item ? 'Save changes' : 'Add customization'}</button></div></form>`, 'food'); return; }
   openModal(`${modalHead(item ? 'Edit snack item' : 'Add snack item')}<form id="food-form" class="form-grid" data-id="${item ? item.id : ''}">
     <div class="field full-width"><label>Photo</label><div class="photo-edit"><div class="photo-preview" id="photo-preview">${preview}</div>
       <div class="photo-btns"><span class="muted small">Cropped to a portrait frame, so it always fills the picture.</span><label class="secondary-btn file-btn">${ico('image')} ${item?.image ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/*" id="photo-input" hidden></label>${item?.image ? '<button type="button" class="link-btn" data-action="remove-photo">Remove photo</button>' : ''}</div></div></div>
@@ -821,16 +845,16 @@ function checkoutModal() {
   openModal(`${modalHead('Almost there')}<form id="checkout-form" class="form-grid">
   <div class="co-cart full-width"><h4>Your basket</h4><div id="co-cart">${coCartHtml()}</div><button type="button" class="link-btn" data-action="close-modal">+ Add more items</button></div>
   <div class="deliver-card full-width"><span class="dc-ico">${ico('pin')}</span><div><small>Delivering to</small><b>${esc(p.name)}</b><span>Block ${esc(p.block)} · Room ${esc(p.room)}</span><span>+91 ${esc(p.phone)}</span></div><button type="button" class="link-btn" data-action="change-address">Change</button></div>
-  ${checkoutExtras(state.section === 'maggie', maggieTotals)}<p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
+  ${checkoutExtras(false, maggieTotals)}<p class="audience-note full-width">${ico('pin')} Available only for BS-13 residents.</p>
   <div class="field full-width"><button class="primary-btn full" type="submit">${playLabel}</button></div></form>`, state.section === 'juices' ? 'juice-checkout' : 'checkout');
 }
 function readCheckout() {
   const form = Object.fromEntries(new FormData(document.querySelector('#checkout-form')).entries());
   const err = validateDetails(state.profile); if (err) { closeModal(); addressModal('checkout'); showToast(err); return null; }
-  const d = { ...state.profile, maggieVegetables: form.maggieVegetables === '1', orderNote: String(form.orderNote || '').trim().slice(0, 60) };
+  const d = { ...state.profile, maggieVegetables: false, orderNote: String(form.orderNote || '').trim().slice(0, 60) };
   d.floor = String(floorOf(d.room)); state.checkout = d; persist(); return d;
 }
-const checkoutSubtotal = () => subtotal() + (state.section === 'maggie' && state.checkout?.maggieVegetables === true ? 10 * cartCount() : 0);
+const checkoutSubtotal = () => subtotal();
 const discountNow = () => {
   if (CLOUD) {
     const reward = state.cloudGame;
@@ -928,7 +952,7 @@ async function submitOrder(btn) {
     try {
       if (!state.checkoutKey) state.checkoutKey = crypto.randomUUID();
       const slow = new Promise((_, no) => setTimeout(() => no(new Error('This is taking too long. Check your connection and tap Confirm again — you will not be charged twice.')), 25000));
-      await Promise.race([cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: { ...state.checkout, maggie_vegetables: state.checkout?.maggieVegetables !== false }, challengeId: state.challengeId || null }), slow]);
+      await Promise.race([cloud.placeOrder({ key: state.checkoutKey, items: cartEntries().map(({ item, qty }) => ({ id: item.id, qty })), customer: { ...state.checkout, maggie_vegetables: false }, challengeId: state.challengeId || null }), slow]);
     } catch (e) { state.placing = false; btn.textContent = label; orderError(btn, e.message || 'Could not place the order. Please try again.'); return; }
     // The order exists now. Whatever happens while refreshing the screen must not look like a failed order.
     state.cart = {}; state.challengeId = null; state.cloudGame = null; state.pendingGameReward = null; state.challengeMinDiscount = null; state.challengeMaxDiscount = null; state.checkoutKey = null; state.profile = { ...state.profile, ...state.checkout }; persist();
@@ -954,11 +978,18 @@ function keepScrollRender() {
   juiceFilter = selectedFilter; render();
   requestAnimationFrame(() => { window.scrollTo(0, scrollY); filterJuiceCatalog(selectedFilter); });
 }
+/** A customization can never be ordered more times than there are Maggie bowls in the basket. */
+function clampAddons() {
+  const bowls = Object.entries(state.cart).reduce((n, [id, q]) => { const it = findMenuItem(id); return n + (it && it.section === 'maggie' && !isAddon(it) ? q : 0); }, 0);
+  const cart = { ...state.cart };
+  for (const id of Object.keys(cart)) { const it = findMenuItem(id); if (it && isAddon(it) && cart[id] > bowls) { if (bowls) cart[id] = bowls; else delete cart[id]; } }
+  state.cart = cart;
+}
 function changeQty(id, d) {
   const item = findMenuItem(id); if (!item) return;
   const next = Math.min(maxQty(item), Math.max(0, (state.cart[id] || 0) + d));
   if (next) state.cart = { ...state.cart, [id]: next }; else { const cart = { ...state.cart }; delete cart[id]; state.cart = cart; }
-  persist();
+  clampAddons(); persist();
   if (state.section === 'juices' || state.section === 'maggie') keepScrollRender();
   else refreshCart();
 }
@@ -1115,8 +1146,11 @@ document.addEventListener('click', async e => {
     case 'maggie-add': {
       const item = state.menu.find(x => x.id === id && x.section === 'maggie' && x.available && x.stock !== 0);
       if (!item) { showToast('This Maggie is no longer available'); break; }
-      state.cart = { ...state.cart, [item.id]: Math.min(maxQty(item), (state.cart[item.id] || 0) + 1) }; persist(); keepScrollRender(); showToast(`${item.name} added to basket`); break;
+      const cart = { ...state.cart, [item.id]: Math.min(maxQty(item), (state.cart[item.id] || 0) + 1) };
+      for (const a of addonsOnMenu()) if (pickedAddons.has(a.id)) cart[a.id] = Math.min(maxQty(a), (cart[a.id] || 0) + 1);
+      state.cart = cart; clampAddons(); persist(); keepScrollRender(); showToast(pickedAddons.size ? `${item.name} with extras added` : `${item.name} added to basket`); break;
     }
+    case 'addon-toggle': { if (pickedAddons.has(id)) pickedAddons.delete(id); else pickedAddons.add(id); keepScrollRender(); break; }
     case 'reorder': {
       const o = state.orders.find(x => x.id === id); if (!o) break;
       const section = o.section || 'rice', cart = {};
@@ -1130,7 +1164,7 @@ document.addEventListener('click', async e => {
     case 'rate-order': if (state.role === 'student') { if (state.reviewsOn === false) { showToast('Reviews are switched off right now'); break; } foodRatingModal(id); } break;
     case 'qty': changeQty(id, Number(b.dataset.delta)); break;
     case 'co-qty': changeQty(id, Number(b.dataset.delta)); paintCheckoutCart(); break;
-    case 'co-remove': { const rest = { ...state.cart }; delete rest[id]; state.cart = rest; persist(); if (state.section === 'juices' || state.section === 'maggie') keepScrollRender(); else refreshCart(); paintCheckoutCart(); break; }
+    case 'co-remove': { const rest = { ...state.cart }; delete rest[id]; state.cart = rest; clampAddons(); persist(); if (state.section === 'juices' || state.section === 'maggie') keepScrollRender(); else refreshCart(); paintCheckoutCart(); break; }
     case 'close-modal': closeModal(); break;
     case 'store-confirm': {
       const p = state.promos.find(x => x.id === id); if (!p || state.placing) break;
@@ -1207,6 +1241,10 @@ document.addEventListener('click', async e => {
     case 'promo-cta': { const p = state.promos.find(x => x.id === id); if (!p) break; if (/^https?:\/\//i.test(p.url)) window.open(p.url, '_blank', 'noopener'); else if (p.price != null) storeBuyModal(p); else { state.page = firstStudentPage(); window.scrollTo({ top: 0 }); render(); } break; }
     case 'get-latest': if (/^https:\/\//i.test(b.dataset.url || '')) location.href = b.dataset.url; break;
     case 'add-food': foodModal(); break;
+    case 'add-addon': foodModal(null, true); break;
+    case 'toggle-addon': { const f = activeMenu().find(x => x.id === id); if (!f) break; const on = !f.available;
+      if (CLOUD) { await run(() => cloud.setSectionItemAvailable(id, on), on ? `${f.name} shown to students` : `${f.name} hidden`); break; }
+      f.available = on; persist(); render(); showToast(on ? `${f.name} shown to students` : `${f.name} hidden`); break; }
     case 'edit-food': foodModal(id); break;
     case 'remove-photo': pendingImage = null; document.getElementById('photo-preview').innerHTML = '<span class="ph">–</span>'; b.remove(); break;
     case 'delete-food': { const it = activeMenu().find(x => x.id === id); if (it && confirm(`Delete “${it.name}” from the menu? Past orders keep their record.`)) { if (CLOUD) await run(() => cloud.deleteMenuItem(id), 'Menu item deleted'); else { removeItem(id); render(); showToast('Menu item deleted'); } } break; }
@@ -1267,11 +1305,13 @@ document.addEventListener('submit', e => {
   }
   else if (f.id === 'checkout-form') { if (readCheckout()) bookingConfirmationModal(); }
   else if (f.id === 'food-form') {
-    const data = { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))), section: d.section || state.section };
+    const isAdd = f.dataset.addon === '1';
+    const data = isAdd ? { name: d.name.trim(), desc: `${ADDON_TAG} Maggie customization`, price: Math.max(0, Math.round(Number(d.price))), stock: 999, section: 'maggie' }
+      : { name: d.name.trim(), desc: d.desc.trim() || 'Freshly prepared', price: Math.max(1, Math.round(Number(d.price))), stock: d.stock === '' ? null : Math.max(0, Math.floor(Number(d.stock))), section: d.section || state.section };
     const editing = f.dataset.id, photo = pendingImage === undefined ? undefined : (pendingImage === null ? null : pendingBlob);
-    if (CLOUD) { closeModal(); showToast('Saving…'); run(() => editing ? cloud.saveMenuItem(editing, data, photo) : cloud.addMenuItem(data, photo), editing ? 'Saved' : 'Added — switch it on to serve it today'); return; }
+    if (CLOUD) { closeModal(); showToast('Saving…'); run(() => editing ? cloud.saveMenuItem(editing, data, photo) : cloud.addMenuItem(data, photo), editing ? 'Saved' : (isAdd ? 'Customization added — switch it on to show it' : 'Added — switch it on to serve it today')); return; }
     if (editing) { if (pendingImage !== undefined) data.image = pendingImage; saveItem(editing, data); closeModal(); render(); showToast('Saved'); }
-    else { addItem({ ...data, image: pendingImage || null }); closeModal(); render(); showToast('Added — switch it on to serve it today'); }
+    else { addItem({ ...data, image: pendingImage || null }); closeModal(); render(); showToast(isAdd ? 'Customization added — switch it on to show it' : 'Added — switch it on to serve it today'); }
   }
   else if (f.id === 'admin-review-form') {
     const rating = Math.round(Number(d.rating));
@@ -1458,7 +1498,7 @@ async function enterApp() {
   lastSig = await cloud.refreshData();
   if (PORTAL === 'admin' && CLOUD) cloud.getAppVersionConfig().then(c => { if (c) state.versionCfg = c; }).catch(() => {});
   if (PORTAL === 'student') { state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; }
-  const splashRemaining = PORTAL === 'student' ? Math.max(0, 1200 - (performance.now() - startupSplashStartedAt)) : 0;
+  const splashRemaining = PORTAL === 'student' ? Math.max(0, (xmasActive() && !doomActive() ? 6000 : 1200) - (performance.now() - startupSplashStartedAt)) : 0;
   if (splashRemaining) await new Promise(resolve => setTimeout(resolve, splashRemaining));
   if (state.role === 'delivery' || state.role === 'admin') startNativeAlerts();
   if (state.role === 'delivery' || state.role === 'admin') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
