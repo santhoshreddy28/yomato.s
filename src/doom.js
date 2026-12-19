@@ -62,7 +62,7 @@ export function doomHero({ name = '', top = null, offers = 0 } = {}) {
   </div>
   <div class="dm-tiles">
     <button type="button" class="dm-tile" data-action="nav" data-page="${esc(top ? top.page : 'menu')}"><small>Top supply</small><b>${top ? esc(top.name) : 'See the menu'}</b></button>
-    <button type="button" class="dm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '19–25 Dec'}</b></button>
+    <button type="button" class="dm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '20–25 Dec'}</b></button>
   </div>
 </section>`;
 }

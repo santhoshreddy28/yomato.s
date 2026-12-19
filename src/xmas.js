@@ -122,12 +122,12 @@ export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
   <div class="xm-copy">
     <span class="xm-chip">✦ Exam Week</span>
     <h2>${esc(hello)}!</h2>
-    <p>Late-night study fuel, delivered to your room.</p>${offers ? '' : '<span class="xm-soon">🎁 Christmas offers · 19–25 Dec</span>'}
+    <p>Late-night study fuel, delivered to your room.</p>${offers ? '' : '<span class="xm-soon">🎁 Christmas offers · 20–25 Dec</span>'}
   </div>
   <div class="xm-tiles">
     <div class="xm-tile"><small>${c.done ? 'Today' : 'Until Christmas'}</small><b data-xmas-count>${countText(c)}</b></div>
     <button type="button" class="xm-tile" data-action="nav" data-page="${esc(top ? top.page : 'menu')}"><small>Top pick</small><b>${top ? esc(top.name) : 'See the menu'}</b></button>
-    <button type="button" class="xm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '19–25 Dec'}</b></button>
+    <button type="button" class="xm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '20–25 Dec'}</b></button>
   </div>
 </section>`;
 }

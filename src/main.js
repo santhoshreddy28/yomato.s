@@ -1551,7 +1551,7 @@ async function enterApp() {
   if (state.role === 'delivery' || state.role === 'admin') startNativeAlerts();
   if (state.role === 'delivery' || state.role === 'admin') { seenDeliveryOrders = new Set(state.orders.map(o => o.id)); seenDeliveryOrderStates = new Map(state.orders.map(o => [o.id, o.status])); seenDeliveryReviews = new Set(state.orders.filter(o => o.review).map(o => o.id)); }
   if (state.role === 'student') { seenStudentOrderStates = new Map(state.orders.map(o => [o.id, o.status])); requestStudentNotifications(); syncStudentTracking(); }
-  render();
+  if (PORTAL === 'student') { smoothSwap(render); if (xmasActive() && !doomActive()) setTimeout(showXmasAd, 700); } else render();   // students get the "Christmas offers begin" card once per launch
   if (MODE === 'staff') {   // reopen on the page they were using
     let saved = null; try { saved = localStorage.getItem('yomato.staffPage'); } catch { /* ignore */ }
     if (saved && saved !== state.page && document.querySelector(`[data-action="nav"][data-page="${CSS.escape(saved)}"]`)) { state.page = saved; render(); }
