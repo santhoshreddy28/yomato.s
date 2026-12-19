@@ -978,6 +978,11 @@ function celebrate() {
 }
 /* ---------------- events ---------------- */
 /** After switching sections, put the tab the person tapped back at the same spot on screen (page heights above it can differ a little). */
+/** Swap the page like a cross-fade of the old and new picture (browser view transition), so there is never an empty or half-drawn frame. */
+function smoothSwap(change) {
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { try { document.startViewTransition(change); return; } catch { /* fall through */ } }
+  change();
+}
 function holdSpot(y, top0, selector) {
   const fix = () => {
     window.scrollTo({ top: y, left: 0, behavior: 'instant' });   // the page has smooth scrolling on, which would glide (and look like blinking)
@@ -1075,7 +1080,7 @@ document.addEventListener('click', async e => {
        const sameSpot = ['menu', 'maggie', 'juices', 'bakery', 'food-menu', 'maggie-menu', 'juice-menu'].includes(page) && ['menu', 'maggie', 'juices', 'bakery', 'food-menu', 'maggie-menu', 'juice-menu'].includes(b.dataset.from || prevPage);   // switching between sections keeps the reading position
        const keepY = window.scrollY, top0 = b.getBoundingClientRect().top; if (sameSpot) document.body.classList.add('keep-spot');
        if (!sameSpot) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-       renderNavigation(); if (sameSpot) holdSpot(keepY, top0, `[data-action=nav][data-page="${CSS.escape(page)}"]`);
+       if (sameSpot) smoothSwap(() => { renderNavigation(); holdSpot(keepY, top0, `[data-action=nav][data-page="${CSS.escape(page)}"]`); }); else renderNavigation();
        if (page === 'reviews' && CLOUD) cloud.refreshData().then(() => render()).catch(() => {});
       if (CLOUD) {
         const requestedSection = state.section;
@@ -1084,7 +1089,7 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'section-select': {
-       state.section = b.dataset.section; { const y = window.scrollY, top0 = b.getBoundingClientRect().top; document.body.classList.add('keep-spot'); renderNavigation(); holdSpot(y, top0, `[data-action=section-select][data-section="${CSS.escape(b.dataset.section)}"]`); }
+       state.section = b.dataset.section; { const y = window.scrollY, top0 = b.getBoundingClientRect().top; document.body.classList.add('keep-spot'); smoothSwap(() => { renderNavigation(); holdSpot(y, top0, `[data-action=section-select][data-section="${CSS.escape(b.dataset.section)}"]`); }); }
       if (CLOUD) {
         const requestedSection = state.section;
          cloud.refreshData().then(sig => { if (state.section === requestedSection) lastSig = sig; }).catch(() => {});
