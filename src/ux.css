@@ -70,3 +70,16 @@ body.xmas .role-delivery .danger-btn,body.xmas .role-delivery .secondary-btn.dan
 .addons{flex-direction:column;align-items:stretch;gap:6px}
 .addon-chip{white-space:nowrap;justify-content:flex-start;font-size:12.5px;padding:7px 10px}
 .addon-chip b{margin-left:auto;white-space:nowrap}
+
+/* Maggie: one wide card on phones so the customization buttons have room */
+#maggie-grid{grid-template-columns:1fr}
+#maggie-grid .dish-art{aspect-ratio:16/9;max-height:190px}
+#maggie-grid .dish-art img,#maggie-grid .dish-art svg{width:100%;height:100%;object-fit:cover}
+#maggie-grid .addons{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px}
+#maggie-grid .addons>small{flex-basis:100%}
+#maggie-grid .addon-chip{flex:1 1 calc(50% - 8px);min-height:44px;justify-content:flex-start;font-size:13.5px;padding:10px 12px;border-radius:14px}
+#maggie-grid .addon-chip b{margin-left:auto}
+#maggie-grid .dish-foot{align-items:center}
+#maggie-grid .dish-foot strong{font-size:22px}
+#maggie-grid .add-btn,#maggie-grid .stepper{min-height:46px;padding-inline:22px;font-size:15px}
+@media(min-width:760px){#maggie-grid{grid-template-columns:repeat(2,minmax(0,420px))}}
