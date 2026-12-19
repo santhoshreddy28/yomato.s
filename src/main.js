@@ -4,7 +4,7 @@ import '@fontsource-variable/dm-sans';
 import { mountGame } from './game.js';
 import { tap, isFav, toggleFav, findBarHtml, applyFind, onFindInput, onFindChip, flyToCart, initNetBanner, downloadCsv } from './ux.js';
 import { doomActive, doomHero, startDoomTicker, mountDoomPage } from './doom.js';
-import { xmasActive, xmasHero, startXmasTicker, mountXmasPage, xmasSplash } from './xmas.js';
+import { xmasActive, xmasHero, startXmasTicker, mountXmasPage, xmasSplash, showXmasAd } from './xmas.js';
 if (doomActive()) mountDoomPage(); else if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
@@ -1622,6 +1622,7 @@ function startStudentDemo() {
   pruneCarts(); setPortal('student');
   if (!profileComplete(state.profile)) { welcomeScreen(); return; }
   state.page = firstStudentPage(); state.section = orderedSections()[0]?.section || 'rice'; studentBootReady = true; smoothSwap(render);
+  if (xmasActive() && !doomActive()) setTimeout(showXmasAd, 700);   // one "Christmas offers begin" card per launch, after the loading screen
 }
 if (MODE === 'staff') document.title = 'Yomato · Staff';
 if (CLOUD) {

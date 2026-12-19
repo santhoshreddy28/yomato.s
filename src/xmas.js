@@ -97,7 +97,7 @@ export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
       <rect width="400" height="260" fill="url(#xm-sky)"/>
       <g class="xm-aurora"><path d="M-20 70C60 20 140 90 220 40S360 60 430 30V90C340 120 260 70 190 100S50 120-20 100Z" fill="url(#xm-aur)" style="${phase(14)}"/></g>
       <g>${stars()}</g>
-      <circle cx="338" cy="48" r="46" fill="url(#xm-moon)"/><circle cx="338" cy="48" r="15" fill="#fff3c4"/><circle cx="332" cy="44" r="3" fill="#f0dd9a" opacity=".6"/><circle cx="343" cy="53" r="2" fill="#f0dd9a" opacity=".6"/>
+      <circle cx="338" cy="48" r="46" fill="url(#xm-moon)"/>${MOON_SVG.replace('<svg class="sp-moon" viewBox', '<svg class="xm-realmoon" x="314" y="24" width="48" height="48" viewBox')}
       <path class="xm-shoot" d="M0 0L-34 -14" stroke="#fff" stroke-width="1.6" stroke-linecap="round" style="${phase(9, 2)}"/>
       <g class="xm-far" style="${phase(15, 4)}"><path d="M0 0l9-2 3 3-9 3z" fill="#f4dc9a"/><path d="M-4 4h14" stroke="#f4dc9a" stroke-width="1.2" opacity=".7"/><ellipse cx="-12" cy="0" rx="5" ry="1.8" fill="#241822"/><ellipse cx="-22" cy="1" rx="5" ry="1.8" fill="#241822"/><circle cx="-4" cy="1" r="1.2" fill="#ff4d5e"/></g>
       <path d="M0 196Q60 150 130 190T260 180T400 170V260H0Z" fill="#3a3f7a"/>
@@ -122,12 +122,12 @@ export function xmasHero({ name = '', top = null, offers = 0 } = {}) {
   <div class="xm-copy">
     <span class="xm-chip">✦ Exam Week</span>
     <h2>${esc(hello)}!</h2>
-    <p>Late-night study fuel, delivered to your room.</p>${offers ? '' : '<span class="xm-soon">🎁 Christmas offers · 18–25 Dec</span>'}
+    <p>Late-night study fuel, delivered to your room.</p>${offers ? '' : '<span class="xm-soon">🎁 Christmas offers · 19–25 Dec</span>'}
   </div>
   <div class="xm-tiles">
     <div class="xm-tile"><small>${c.done ? 'Today' : 'Until Christmas'}</small><b data-xmas-count>${countText(c)}</b></div>
     <button type="button" class="xm-tile" data-action="nav" data-page="${esc(top ? top.page : 'menu')}"><small>Top pick</small><b>${top ? esc(top.name) : 'See the menu'}</b></button>
-    <button type="button" class="xm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '18–25 Dec'}</b></button>
+    <button type="button" class="xm-tile" data-action="xmas-offers"><small>Christmas offers</small><b>${offers ? offers + ' live' : '19–25 Dec'}</b></button>
   </div>
 </section>`;
 }
@@ -283,4 +283,42 @@ export function xmasSplash(brandHtml) {
   </div>
   <div class="sp-center"><div class="splash-logo">${brandHtml}</div><div class="splash-bar"><i></i></div><span class="splash-text">Preparing your menu</span></div>
 </div>`;
+}
+
+/* ---------- "Christmas offers begin" ad shown once after loading ---------- */
+const istYear = () => new Date(Date.now() + 19800000).getUTCFullYear();
+const adWindow = () => { const y = istYear(); return { start: Date.UTC(y, 11, 20, 15, 30), end: Date.UTC(y, 11, 25, 18, 30) }; };   // 20 Dec 9:00 PM IST → end of 25 Dec IST
+export const xmasAdDue = () => { try { if (sessionStorage.getItem('yomato.xmasad')) return false; } catch { /* ignore */ } return Date.now() < adWindow().end; };
+function adParts(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60].map(n => String(n).padStart(2, '0')); }
+function adMarkup() {
+  const w = adWindow(), live = Date.now() >= w.start, [d, h, m, s] = adParts((live ? w.end : w.start) - Date.now());
+  const r = rng(9); let flakes = '', bulbs = '';
+  for (let i = 0; i < 22; i++) flakes += `<i style="left:${(r() * 100).toFixed(1)}%;--s:${(2 + r() * 3).toFixed(1)}px;--dx:${Math.round((r() - .5) * 60)}px;${phase(7 + r() * 6, r() * 12)}"></i>`;
+  const cols = ['#ff5a5f', '#ffd166', '#7ae0ff', '#9bff9b', '#ff9bd2'];
+  for (let i = 0; i < 14; i++) bulbs += `<b style="background:${cols[i % 5]};color:${cols[i % 5]};${phase(1.8 + (i % 3) * .5, i * .31)}"></b>`;
+  return `<div class="xa-card" role="dialog" aria-modal="true" aria-labelledby="xa-title">
+    <div class="xa-snow" aria-hidden="true">${flakes}</div><div class="xa-lights" aria-hidden="true">${bulbs}</div>
+    <button type="button" class="xa-close" data-xa-close aria-label="Close">✕</button>
+    <div class="xa-star" aria-hidden="true">✦</div>
+    <p class="xa-kicker">${live ? 'Happening now' : 'Coming soon'}</p>
+    <h2 id="xa-title">Christmas Offers<br><em>${live ? 'are live!' : 'begin soon'}</em></h2>
+    <p class="xa-sub">${live ? 'Grab them before they end on 25 December.' : 'Starts 20 December at 9:00 PM and runs till 25 December.'}</p>
+    <p class="xa-label">${live ? 'Offers end in' : 'Offers begin in'}</p>
+    <div class="xa-count" data-xa-count>${[['Days', d], ['Hours', h], ['Mins', m], ['Secs', s]].map(([l, v]) => `<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+    <button type="button" class="xa-cta" data-xa-close>${live ? 'Start ordering' : 'Got it'}</button>
+    <button type="button" class="xa-skip" data-xa-close>Skip</button>
+  </div>`;
+}
+let adTimer = 0;
+export function showXmasAd() {
+  if (document.getElementById('xm-ad') || !xmasAdDue()) return;
+  try { sessionStorage.setItem('yomato.xmasad', '1'); } catch { /* ignore */ }
+  const host = document.createElement('div'); host.id = 'xm-ad'; host.innerHTML = adMarkup(); document.body.appendChild(host);
+  const close = () => { clearInterval(adTimer); host.classList.add('out'); document.removeEventListener('keydown', esc); setTimeout(() => host.remove(), 260); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  host.addEventListener('click', e => { if (e.target === host || e.target.closest('[data-xa-close]')) close(); });
+  document.addEventListener('keydown', esc);
+  const tick = () => { const w = adWindow(), live = Date.now() >= w.start, el = host.querySelector('[data-xa-count]'); if (!el) return;
+    const p = adParts((live ? w.end : w.start) - Date.now()); el.querySelectorAll('b').forEach((b, i) => { if (b.textContent !== p[i]) b.textContent = p[i]; }); };
+  adTimer = setInterval(tick, 1000);
 }

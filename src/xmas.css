@@ -189,3 +189,32 @@ body.xmas .xm-splash .sp-center{animation:sp-rise .9s cubic-bezier(.2,.8,.2,1) b
 .xm-shoot{animation:xm-shoot 9s ease-in infinite;opacity:0}
 @keyframes xm-shoot{0%{opacity:0;transform:translate(300px,18px)}4%{opacity:1}12%{opacity:0;transform:translate(210px,64px)}100%{opacity:0;transform:translate(210px,64px)}}
 @media (prefers-reduced-motion:reduce){.xm-far,.xm-shoot{display:none}}
+
+.xm-realmoon{filter:drop-shadow(0 0 6px rgba(255,244,214,.7))}
+/* ===== Christmas offers ad ===== */
+#xm-ad{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(3,8,22,.72);backdrop-filter:blur(6px);animation:xa-in .35s ease both}
+#xm-ad.out{animation:xa-out .26s ease both}
+@keyframes xa-in{from{opacity:0}to{opacity:1}}@keyframes xa-out{to{opacity:0}}
+.xa-card{position:relative;overflow:hidden;width:min(92vw,400px);padding:46px 24px 22px;border-radius:30px;text-align:center;color:#fbf3e4;background:radial-gradient(120% 70% at 50% 0%,#24407a 0%,#10244f 45%,#0a1633 100%);border:1px solid rgba(244,220,154,.35);box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.04);animation:xa-pop .55s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes xa-pop{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+.xa-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.xa-snow i{position:absolute;top:-8px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.8;animation:sp-fall 9s linear infinite}
+.xa-lights{position:absolute;left:0;right:0;top:0;height:26px;display:flex;justify-content:space-around;align-items:flex-end;pointer-events:none;border-top:2px solid rgba(255,255,255,.12)}
+.xa-lights b{width:9px;height:12px;border-radius:50% 50% 55% 55%;margin-bottom:-2px;animation:xm-tw 2.4s ease-in-out infinite;box-shadow:0 0 10px 1px currentColor}
+.xa-close{position:absolute;top:34px;right:12px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:16px;cursor:pointer;z-index:2;display:grid;place-items:center}
+.xa-close:hover{background:rgba(255,255,255,.2)}
+.xa-star{font-size:30px;color:#f4dc9a;text-shadow:0 0 18px rgba(244,220,154,.8);animation:xa-spin 6s ease-in-out infinite}
+@keyframes xa-spin{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.15)}}
+.xa-kicker{margin:6px 0 4px;font-size:12px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#f4dc9a}
+.xa-card h2{margin:0;font:700 34px/1.08 'Fraunces Variable',Georgia,serif;color:#fff}
+.xa-card h2 em{font-style:italic;background:linear-gradient(100deg,#f4dc9a,#fff 45%,#d9a93f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.xa-sub{margin:12px auto 4px;max-width:30ch;font-size:14.5px;line-height:1.45;color:rgba(251,243,228,.82)}
+.xa-label{margin:18px 0 8px;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(251,243,228,.6)}
+.xa-count{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.xa-count div{padding:12px 4px 9px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(244,220,154,.28)}
+.xa-count b{display:block;font:700 28px/1 'DM Sans Variable',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff}
+.xa-count small{display:block;margin-top:5px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#f4dc9a}
+.xa-cta{margin-top:20px;width:100%;min-height:50px;border:0;border-radius:16px;cursor:pointer;font:700 15.5px/1 inherit;color:#1a1a12;background:linear-gradient(180deg,#f9e6aa,#d9a93f);box-shadow:0 8px 24px rgba(217,169,63,.35)}
+.xa-cta:active{transform:scale(.98)}
+.xa-skip{margin-top:6px;padding:12px;width:100%;border:0;background:none;color:rgba(251,243,228,.6);font:600 13.5px/1 inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.xa-card,#xm-ad,.xa-star,.xa-snow i,.xa-lights b{animation:none!important}}
