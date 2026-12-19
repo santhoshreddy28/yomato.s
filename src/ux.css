@@ -84,5 +84,5 @@ body.xmas .role-delivery .danger-btn,body.xmas .role-delivery .secondary-btn.dan
 #maggie-grid .add-btn,#maggie-grid .stepper{min-height:46px;padding-inline:22px;font-size:15px}
 @media(min-width:760px){#maggie-grid{grid-template-columns:repeat(2,minmax(0,420px))}}
 
-/* switching sections keeps everything in place: fade only, no slide */
-body.keep-spot .page.enter{animation:fadeI .3s var(--ease)}
+/* switching sections swaps content in place: no fade or slide, so nothing blinks */
+body.keep-spot .page.enter,body.keep-spot .page.enter *{animation:none!important}

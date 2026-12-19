@@ -980,9 +980,9 @@ function celebrate() {
 /** After switching sections, put the tab the person tapped back at the same spot on screen (page heights above it can differ a little). */
 function holdSpot(y, top0, selector) {
   const fix = () => {
-    window.scrollTo(0, y);
+    window.scrollTo({ top: y, left: 0, behavior: 'instant' });   // the page has smooth scrolling on, which would glide (and look like blinking)
     const el = [...document.querySelectorAll(selector)].filter(e => e.getBoundingClientRect().height > 0).sort((p, q) => Math.abs(p.getBoundingClientRect().top - top0) - Math.abs(q.getBoundingClientRect().top - top0))[0];
-    if (el) window.scrollBy(0, el.getBoundingClientRect().top - top0);
+    if (el) window.scrollBy({ top: el.getBoundingClientRect().top - top0, left: 0, behavior: 'instant' });
   };
   document.body.classList.add('keep-spot'); setTimeout(() => document.body.classList.remove('keep-spot'), 600);
   fix(); requestAnimationFrame(fix);
