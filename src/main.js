@@ -6,6 +6,7 @@ import { mountGame } from './game.js';
 import { tap, isFav, toggleFav, findBarHtml, applyFind, onFindInput, onFindChip, flyToCart, initNetBanner, downloadCsv } from './ux.js';
 import { doomActive, doomHero, startDoomTicker, mountDoomPage } from './doom.js';
 import { xmasActive, xmasHero, startXmasTicker, mountXmasPage, xmasSplash, showXmasAd } from './xmas.js';
+try { const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; if (weak || /Android/i.test(navigator.userAgent)) document.documentElement.classList.add('lite'); } catch { /* ignore */ }
 if (doomActive()) mountDoomPage(); else if (xmasActive()) mountXmasPage();   // Christmas theme for every screen: loading, login, student, delivery, admin
 import { SHIFTS, DEMO, shiftState, bookingShift, nextBookingIn, hms } from './shifts.js';
 import { arrowRewardsForScores, computeDiscount } from './discount.js';
@@ -559,8 +560,8 @@ function adminOverview() {
   const kpis = [['Total orders', live.length, 'orders', 'brand'], ['In progress', active.length, 'flame', 'amber'], ['Delivered', done.length, 'check', 'green'], ['Delivered revenue', money(revenue), 'wallet', 'ink']];
   const counts = PIPELINE.map(([s, l]) => [l, live.filter(o => o.status === s).length]);
   return `${pageHead(`${greeting().replace("Late-night cravings", "Hello")}, Admin`, 'Here’s how the hostel snacks kitchen is doing today', `<button class="secondary-btn" data-action="export-report">${ico('orders')} Download today’s report</button>`)}
-  <div class="kpi-grid">${kpis.map(([l, v, ic, tone]) => `<div class="kpi tone-${tone}"><span class="kpi-ico">${ico(ic)}</span><div class="label">${l}</div><div class="value">${v}</div></div>`).join('')}</div>
-  <div class="panel pipeline-panel"><h3>Order pipeline</h3><div class="pipeline">${counts.map(([l, n], i) => `<div class="pipe ${n ? 'has' : ''}"><b>${n}</b><span>${l}</span>${i < counts.length - 1 ? '<i></i>' : ''}</div>`).join('')}</div></div>
+  <div class="kpi-grid">${kpis.map(([l, v, ic, tone]) => `<div class="kpi tone-${tone} ${v === 0 || v === money(0) ? 'is-zero' : ''}"><div class="label"><span class="kpi-ico">${ico(ic)}</span>${l}</div><div class="value">${v === 0 || v === money(0) ? '–' : v}</div></div>`).join('')}</div>
+  <div class="panel pipeline-panel"><h3>Order pipeline</h3><div class="pipeline">${counts.map(([l, n], i) => `<div class="pipe ${n ? 'has' : ''}"><b>${n || '–'}</b><span>${l}</span>${i < counts.length - 1 ? '<i></i>' : ''}</div>`).join('')}</div></div>
   <div class="two-col"><div class="panel"><h3>Top items</h3>${top.length ? top.map(([n, q]) => `<div class="bar-row"><span>${esc(n)}</span><div class="bar"><i style="width:${q / topMax * 100}%"></i></div><b>${q}</b></div>`).join('') : '<p class="muted small">No sales yet.</p>'}</div>
   <div class="panel"><h3>Orders by block</h3>${blocks.map(([b, n]) => `<div class="bar-row"><span>Block ${b}</span><div class="bar"><i style="width:${live.length ? n / live.length * 100 : 0}%"></i></div><b>${n}</b></div>`).join('')}</div></div>
   <div class="panel"><h3>Order split</h3><p class="muted small">Per order: admin ${money(ADMIN_CUT)} minus the game discount · ${money(DELIVERY_CUT)} delivery · the rest to the delivery person. Totals stay after a section’s orders are cleared.</p><div class="profit-inline-list">${profitRows || '<p class="muted small">No profit recorded yet.</p>'}</div></div>
@@ -766,7 +767,7 @@ function deliveryPage() {
     : '<div class="none">No orders</div>'}</div>`;
   const sections = floors.map(f => { const here = active.filter(o => floorN(o) === f); return `<section class="floor-group"><div class="floor-head"><h3>Floor ${f}</h3><span>${here.length} ${here.length === 1 ? 'order' : 'orders'}</span></div><div class="block-cols">${['A', 'B'].map(b => col(b, here.filter(o => o.customer.block === b))).join('')}</div></section>`; }).join('');
   const n = s => active.filter(o => s.includes(o.status)).length;
-  const summary = `<div class="summary-chips"><div><b>${n(['Placed'])}</b><span>New</span></div><div><b>${n(['Accepted', 'Preparing'])}</b><span>In kitchen</span></div><div><b>${n(['Ready for pickup'])}</b><span>To pick up</span></div><div><b>${n(['Out for delivery'])}</b><span>On the way</span></div></div>`;
+  const summary = `<div class="summary-chips"><div><b>${n(['Placed']) || '–'}</b><span>New</span></div><div><b>${n(['Accepted', 'Preparing']) || '–'}</b><span>In kitchen</span></div><div><b>${n(['Ready for pickup']) || '–'}</b><span>To pick up</span></div><div><b>${n(['Out for delivery']) || '–'}</b><span>On the way</span></div></div>`;
   return `${pageHead(`${deliveryScopeName()} orders`, 'Accept, prepare, pick up, and deliver — highest floor first')}${summary}${sections || empty(`No ${deliveryScopeName()} orders right now.`)}`;
 }
 
@@ -1045,10 +1046,7 @@ function celebrate() {
 /* ---------------- events ---------------- */
 /** After switching sections, put the tab the person tapped back at the same spot on screen (page heights above it can differ a little). */
 /** Swap the page like a cross-fade of the old and new picture (browser view transition), so there is never an empty or half-drawn frame. */
-function smoothSwap(change) {
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { try { document.startViewTransition(change); return; } catch { /* fall through */ } }
-  change();
-}
+function smoothSwap(change) { change(); }   // the page is patched in place (see morphInto), so an instant swap is the smoothest thing — no full-page snapshots to blink or lag
 function holdSpot(y, top0, selector) {
   const fix = () => {
     window.scrollTo({ top: y, left: 0, behavior: 'instant' });   // the page has smooth scrolling on, which would glide (and look like blinking)

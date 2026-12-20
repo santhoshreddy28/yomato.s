@@ -151,3 +151,27 @@ body.xmas .auth.role-delivery::before,body.xmas .auth.role-staff::before,body.xm
   .role-admin .tabbar button.active:before,.role-delivery .tabbar button.active:before{display:none}
   .role-admin .page,.role-delivery .page{padding-bottom:104px}
 }
+
+/* ---- staff portals: minimal, calm cards ---- */
+.role-admin .kpi,.role-admin .panel,.role-delivery .kpi,.role-delivery .panel{box-shadow:none}
+.role-admin .kpi,.role-delivery .kpi{padding:14px 16px;border-radius:16px}
+.kpi .label{display:flex;align-items:center;gap:8px}
+.kpi-ico{width:auto!important;height:auto!important;margin:0!important;background:none!important;border-radius:0!important;color:var(--muted)}
+.kpi-ico .ico{width:16px!important;height:16px!important}
+.kpi .value{font:600 28px/1 var(--sans,inherit)!important;letter-spacing:-.02em;margin-top:10px!important}
+.kpi.is-zero .value,.pipe b:is(:only-child),.summary-chips b{color:inherit}
+.kpi.is-zero .value{color:var(--muted);font-weight:400!important}
+.pipe{background:transparent!important;border:1px solid var(--line);border-radius:14px}
+.pipe b{font:600 20px/1.1 var(--sans,inherit)!important}
+.pipe:not(.has) b{color:var(--muted);font-weight:400!important}
+.summary-chips>div{background:transparent!important;border:1px solid var(--line)}
+.summary-chips b{font:600 20px/1.1 var(--sans,inherit)!important}
+.role-admin .page,.role-delivery .page{scroll-behavior:auto}
+.role-admin *,.role-delivery *{animation-duration:.2s}
+/* ---- student: lighter on phones ---- */
+html.lite #xm-page,html.lite .xmp-snow{display:none!important}
+html.lite .xm-far,html.lite .xm-shoot{display:none!important}
+html.lite body.xmas [class*="xm-"] *{animation-play-state:paused}
+html.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .tabbar{background:var(--card)!important}
+html{scroll-behavior:auto!important}
