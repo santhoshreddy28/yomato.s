@@ -137,7 +137,7 @@ const NAV = {
 const navItems = () => {
   if (PORTAL === 'admin') {
     const pages = { rice: 'food-menu', maggie: 'maggie-menu', juices: 'juice-menu' };
-    const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), s.section === 'juices' ? 'cup' : 'bowl']).filter(x => x[0]);
+    const sectionLinks = orderedSections().map(s => [pages[s.section], sectionName(s.section), s.section === 'juices' ? 'cup' : s.section === 'maggie' ? 'flame' : 'bowl']).filter(x => x[0]);
     return [NAV.admin[0], NAV.admin[1], ...sectionLinks, ['reviews-admin', 'Reviews', 'star'], ['promos', 'Promotions', 'gift'], NAV.admin[2], NAV.admin[3]];
   }
   if (PORTAL === 'student') {
@@ -216,7 +216,7 @@ function header() {
 function sidebar() {
   if (PORTAL !== 'admin') return '';
   return `<aside class="sidebar">${brand()}<span class="portal-pill">Admin console</span>
-  <nav aria-label="Admin">${navItems().map(([id, label, ic]) => `<button class="side-link ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${ico(ic)}<span>${label}</span></button>`).join('')}</nav>
+  <nav aria-label="Admin">${(() => { const groups = { overview: 'Overview', orders: 'Overview', 'food-menu': 'Menus', 'maggie-menu': 'Menus', 'juice-menu': 'Menus', 'reviews-admin': 'Growth', promos: 'Growth', 'settings-admin': 'System', 'game-admin': 'System' }; let last = ''; return navItems().map(([id, label, ic]) => { const g = groups[id] || ''; const head = g && g !== last ? `<small class="side-group">${g}</small>` : ''; last = g || last; return `${head}<button class="side-link ${state.page === id ? 'active' : ''}" data-action="nav" data-page="${id}">${ico(ic)}<span>${label}</span></button>`; }).join(''); })()}</nav>
   <div class="side-foot"><span class="who"><i>${initials(who())}</i>${who()}</span><button class="signout" data-action="signout">${ico('logout')}<span>Sign out</span></button></div></aside>`;
 }
 function developmentNotice() {
@@ -1145,8 +1145,9 @@ document.addEventListener('click', async e => {
        state.query = '';
        const sameSpot = ['menu', 'maggie', 'juices', 'bakery', 'food-menu', 'maggie-menu', 'juice-menu'].includes(page) && ['menu', 'maggie', 'juices', 'bakery', 'food-menu', 'maggie-menu', 'juice-menu'].includes(b.dataset.from || prevPage);   // switching between sections keeps the reading position
        const keepY = window.scrollY, top0 = b.getBoundingClientRect().top; if (sameSpot) document.body.classList.add('keep-spot');
-       if (!sameSpot) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-       if (sameSpot) smoothSwap(() => { renderNavigation(); holdSpot(keepY, top0, `[data-action=nav][data-page="${CSS.escape(page)}"]`); }); else renderNavigation();
+       if (sameSpot) smoothSwap(() => { renderNavigation(); holdSpot(keepY, top0, `[data-action=nav][data-page="${CSS.escape(page)}"]`); });
+       else if (page !== prevPage) { document.body.classList.add('keep-spot'); setTimeout(() => document.body.classList.remove('keep-spot'), 600); smoothSwap(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); renderNavigation(); }); }   // other pages: one soft cross-fade, no second entrance animation
+       else renderNavigation();
        if (page === 'reviews' && CLOUD) cloud.refreshData().then(() => render()).catch(() => {});
       if (CLOUD) {
         const requestedSection = state.section;

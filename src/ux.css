@@ -133,3 +133,21 @@ img.media-instant,.feature-art img.media-instant,.dish-art img.media-instant{opa
 .dish.combo .cb-art{position:relative}
 .combo-deals .dish.combo .cb-art{height:auto!important;aspect-ratio:auto!important;min-height:0!important;padding:12px}
 .combo-deals .dish.combo .cb-art .cb-pic{width:42%;height:auto;aspect-ratio:1}
+
+/* ---- staff portals: clean navigation, no seasonal snow ---- */
+body:has(.role-admin) #xm-page,body:has(.role-delivery) #xm-page,body:has(.role-staff) #xm-page{display:none!important}
+body.xmas .auth.role-delivery::before,body.xmas .auth.role-staff::before,body.xmas .role-admin .page::before,body.xmas .role-delivery .page::before{display:none!important}
+.side-group{display:block;margin:14px 0 4px 14px;font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.38)}
+.side-group:first-child{margin-top:2px}
+.role-admin .side-link{border-radius:12px;padding:11px 14px}
+.role-admin .side-link .ico{width:19px;height:19px;opacity:.85}
+.role-admin .side-link:hover{background:rgba(255,255,255,.06)}
+.role-admin .side-link.active{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 3px 0 0 var(--brand,#2f9e72)}
+@media (max-width:899px){
+  .role-admin .tabbar,.role-delivery .tabbar{left:10px;right:10px;bottom:calc(8px + var(--safe-b,0px));height:62px;padding:6px;border-radius:22px;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.18);gap:4px;scroll-snap-type:x proximity}
+  .role-admin .tabbar.scroll button,.role-delivery .tabbar button{flex:1 0 74px;scroll-snap-align:center;border-radius:16px;font-size:10.5px;gap:2px;white-space:nowrap}
+  .role-admin .tabbar button .ico,.role-delivery .tabbar button .ico{width:20px;height:20px}
+  .role-admin .tabbar button.active,.role-delivery .tabbar button.active{background:color-mix(in srgb,var(--brand,#2f9e72) 16%,transparent);color:var(--brand,#2f9e72)}
+  .role-admin .tabbar button.active:before,.role-delivery .tabbar button.active:before{display:none}
+  .role-admin .page,.role-delivery .page{padding-bottom:104px}
+}
