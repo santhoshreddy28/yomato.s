@@ -19,7 +19,7 @@ export function mountGame(frame, onEnd) {
   let scale = 1, raf = 0, last = 0, t = 0, done = false, over = false;
   let swings = 0, hit = false, hammer = null, splat = null, laugh = null, puffs = [], shake = 0;
   const shotData = [];
-  const roach = { x: 180, y: 420, tx: 180, ty: 420, face: 1, wait: 0, speed: 330, leg: 0, retarget: 0 };
+  const roach = { x: 60, y: 440, tx: 0, ty: 0, face: 1, dir: 1, mult: 1, wait: 0, speed: 330, leg: 0, retarget: 0 };
   frame.__roach = roach;   // read by the automated tests
 
   const fit = () => { const r = frame.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); scale = canvas.width / W; };
@@ -112,26 +112,27 @@ export function mountGame(frame, onEnd) {
     if (h.killed) { hit = true; over = true; drawUi(); splat = { x: h.x, y: h.y, t: 0 }; setTimeout(finish, 1500); return; }
     for (let i = 0; i < 7; i++) puffs.push({ x: h.x, y: h.y, vx: rand(-60, 60), vy: rand(-70, -10), life: 600 });
     if (swings >= MAX_ATTEMPTS) { over = true; drawUi(); laugh = { t: 0, text: FINAL_JOKES[Math.floor(Math.random() * FINAL_JOKES.length)], final: true }; setTimeout(finish, 2100); }
-    else { laugh = { t: 0, text: JOKES[Math.floor(Math.random() * JOKES.length)] }; roach.speed = Math.min(620, roach.speed + 55); roach.x = rand(TABLE.left + 30, TABLE.right - 30); roach.y = rand(TABLE.top + 60, TABLE.bottom - 40);; /* after a miss it blinks to a new spot */ }
+    else { laugh = { t: 0, text: JOKES[Math.floor(Math.random() * JOKES.length)] }; roach.speed = Math.min(620, roach.speed + 55); roach.dir = Math.random() < 0.5 ? 1 : -1; }
   }
   function update(dt) {
     if (hammer) { hammer.t += dt * 1000; if (hammer.t >= 400) afterHammer(hammer); }
-    if (laugh) { laugh.t += dt * 1000; if (!laugh.final && laugh.t > 1100) { laugh = null; pickTarget(); roach.wait = 0; } }
+    if (laugh) { laugh.t += dt * 1000; if (!laugh.final && laugh.t > 1100) { laugh = null; roach.wait = 0; } }
     if (puffs.length) puffs = puffs.filter(p => (p.life -= dt * 1000, p.x += p.vx * dt, p.y += p.vy * dt, p.life > 0));
     if (splat) { splat.t += dt * 1000; return; }
     if (laugh && laugh.final) return;
     if (laugh) return;   // stays put while cackling
+    // runs along the table from left to right and back, fast and unpredictable: surges, sudden turns, tiny stops
     roach.retarget -= dt;
     if (roach.wait > 0) { roach.wait -= dt; roach.leg += dt * 16; return; }
-    const dx = roach.tx - roach.x, dy = roach.ty - roach.y, dist = Math.hypot(dx, dy);
-    if (dist < 8 || roach.retarget <= 0) {                           // keeps changing its mind: zig-zags, fakes, stops for a blink
-      if (Math.random() < 0.18) { roach.wait = rand(0.04, 0.12); }
-      pickTarget(); roach.retarget = rand(0.12, 0.38);
-      if (Math.random() < 0.22) { roach.x += rand(-70, 70); roach.y += rand(-50, 50); roach.x = Math.max(TABLE.left + 25, Math.min(TABLE.right - 25, roach.x)); roach.y = Math.max(TABLE.top + 55, Math.min(TABLE.bottom - 35, roach.y)); }   // sudden hop
-      return;
+    if (roach.retarget <= 0) {
+      roach.retarget = rand(0.15, 0.6);
+      const r = Math.random();
+      if (r < 0.3) roach.dir *= -1; else if (r < 0.4) roach.wait = rand(0.05, 0.14);
+      roach.mult = rand(0.55, 1.5);
     }
-    roach.face = dx >= 0 ? 1 : -1;
-    const step = Math.min(dist, roach.speed * dt); roach.x += dx / dist * step; roach.y += dy / dist * step; roach.leg += dt * 22;
+    roach.x += roach.dir * roach.speed * roach.mult * dt; roach.leg += dt * 22; roach.face = roach.dir;
+    if (roach.x > TABLE.right - 22) { roach.x = TABLE.right - 22; roach.dir = -1; }
+    if (roach.x < TABLE.left + 22) { roach.x = TABLE.left + 22; roach.dir = 1; }
   }
   function render() {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
