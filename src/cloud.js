@@ -135,7 +135,7 @@ export async function savePortalNotice(notice) { return fail(await sb.rpc('save_
 export async function submitReview(orderId, rating, improvement) { return fail(await sb.rpc('submit_order_review', { p_order: orderId, p_rating: rating, p_improvement: improvement })); }
 export async function grantGameReplay(phone) { return fail(await sb.rpc('grant_game_replay', { p_phone: phone })); }
 export async function grantGameReplayAll() { return fail(await sb.rpc('grant_game_replay_all')); }
-export const submitGame = (id, { shots, playMs, shotData }) => sb.rpc('submit_game', { p_id: id, p_shots: shotData, p_played_ms: Math.round(playMs) }).then(fail);
+export const submitGame = (id, { hit, shots, playMs }) => sb.rpc('submit_roach_game', { p_id: id, p_hit: !!hit, p_attempt: shots, p_played_ms: Math.round(playMs) }).then(fail);
 export async function placeOrder({ key, items, customer, challengeId }) {
   return fail(await sb.rpc('place_order', {
     p_key: key, p_items: items.map(({ id, qty }) => ({ id, qty })),

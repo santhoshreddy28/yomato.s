@@ -634,7 +634,7 @@ function adminSettings() {
   <div class="panel danger-panel settings-block"><h3>${ico('trash')} Clear past order records</h3><p class="muted small">Earnings are kept permanently in the ledger. Only the selected section’s order details and delivery records are removed from view.</p><div class="button-row">${orderedSections().map(s => `<button class="secondary-btn danger" data-action="clear-section-orders" data-section="${s.section}">Clear ${sectionName(s.section)}</button>`).join('')}</div></div>`;
 }
 function adminGame() {
-  return `${pageHead('Game controls', 'The archery mini-game students can play for a discount')}
+  return `${pageHead('Game controls', 'The smash-the-roach mini-game students can play for a discount')}
   <form id="game-form" class="panel game-settings-inline"><h3>${ico('bolt')} Game settings</h3><div class="game-settings-fields">
     <label class="game-toggle"><input name="enabled" type="checkbox" ${state.gameConfig.enabled ? 'checked' : ''}> Students can play</label>
     <div class="field"><label>Minimum discount (₹)</label><input name="minDiscount" type="number" min="0" step="1" value="${state.gameConfig.minDiscount}" required></div>
@@ -966,9 +966,8 @@ async function launchGame() {
     if (CLOUD) { try { const r = await cloud.submitGame(state.challengeId, result); state.cloudGame = r.hit == null ? null : { hit: r.hit, bullseye: r.bullseye, accuracy: r.accuracy, arrows: r.arrows, ringScores: result.ringScores, arrowRewards: (r.arrow_rewards || []).map(Number), discount: Number(r.reward_amount), minDiscount: state.challengeMinDiscount ?? state.gameConfig.minDiscount, maxDiscount: state.challengeMaxDiscount ?? state.gameConfig.maxDiscount }; } catch { state.cloudGame = null; } earned = discountNow(); }
     else earned = submitGameResult(state.challengeId, result);
     frame.querySelector('.game-back').remove();
-    const scorePercent = Math.round(Number(state.cloudGame?.accuracy ?? result.accuracy ?? 0) * 100);
-    const arrowPercent = (result.ringScores || []).map((ring, i) => `Arrow ${i + 1}: ${Math.round(Math.max(0, Math.min(5, Number(ring) || 0)) * 20)}%`).join(' · ');
-    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${result.hit ? 'Well aimed' : 'Thank you for playing'}</p><div class="r-amount">${money(earned)} off</div><p class="r-sub">${arrowPercent}<br>Combined score: ${scorePercent}% · Score-based discount applied</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
+    const rTitle = result.hit ? 'Smashed it! 🔨' : 'The roach got away 😂';
+    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${rTitle}</p><p class="r-sub">${result.hit ? 'Your reward is added to your order.' : 'All 5 swings used. Better luck next time!'}</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
     frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); confirmOrderAutomatically(); });
   }, { targetSpeed: state.gameConfig.targetSpeed });
   layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; confirmOrderAutomatically(); });
@@ -981,11 +980,8 @@ function launchTrialGame() {
   const frame = layer.querySelector('.game-frame');
   const leave = () => { game.destroy(); layer.remove(); };
   const game = mountGame(layer.querySelector('.game-stage'), result => {
-    const payouts = arrowRewardsForScores(result.ringScores, config.minDiscount, config.maxDiscount);
-    const amount = computeDiscount({ subtotal: Number.MAX_SAFE_INTEGER, ringScores: result.ringScores, minDiscount: config.minDiscount, maxDiscount: config.maxDiscount });
     frame.querySelector('.game-back').remove();
-    const payoutLines = payouts.map((value, i) => `Arrow ${i + 1}: ${money2(value)}`).join(' · ');
-    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">Trial complete</p><div class="r-amount">${money(amount)} sample discount</div><p class="r-sub">${payoutLines}<br>Missed arrows earn ₹0 · No student reward was saved</p><button class="primary-btn full" id="finish-trial">Finish trial</button></div></div>`);
+    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">Trial complete</p><p class="r-sub">${result.hit ? `Roach smashed on swing ${result.shots}` : 'The roach escaped'} · No student reward was saved</p><button class="primary-btn full" id="finish-trial">Finish trial</button></div></div>`);
     frame.querySelector('#finish-trial').addEventListener('click', leave);
   }, { targetSpeed: config.targetSpeed });
   layer.querySelector('.game-back').addEventListener('click', leave);

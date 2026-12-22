@@ -513,3 +513,12 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .co-line .qty-control button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#1f1a17;display:grid;place-items:center}
 .co-line .qty-control button:disabled{opacity:.35}
 .co-line .qty-control span{min-width:18px;text-align:center;font-weight:700}
+
+.g-ladder{position:absolute;left:0;right:0;top:14px;display:flex;justify-content:center;gap:6px;z-index:2;pointer-events:none}
+.g-ladder b{display:grid;place-items:center;min-width:52px;padding:6px 6px 4px;border-radius:12px;background:rgba(255,255,255,.7);color:#5b2a18;font:800 13px/1 system-ui;border:2px solid transparent}
+.g-ladder b small{font:600 9px/1.4 system-ui;opacity:.7}
+.g-ladder b.now{background:#fff;border-color:#c1272d;transform:scale(1.08);box-shadow:0 4px 12px rgba(193,39,45,.3)}
+.g-ladder b.gone{opacity:.35;text-decoration:line-through}
+.game-frame .g-hint{color:#5b2a18}.g-arrows span{background:rgba(91,42,24,.18)}.g-arrows span.on{background:#c1272d}.g-timer{background:rgba(91,42,24,.12)}.g-timer i{background:#c1272d}
+.game-result{background:rgba(48,18,12,.88)!important}.game-result .primary-btn{background:#c1272d!important;color:#fff!important}
+.g-ladder b{min-width:0;padding:8px 16px;font-size:13px}.g-ladder b.now{transform:none}
