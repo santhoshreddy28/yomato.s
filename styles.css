@@ -522,3 +522,6 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 .game-frame .g-hint{color:#5b2a18}.g-arrows span{background:rgba(91,42,24,.18)}.g-arrows span.on{background:#c1272d}.g-timer{background:rgba(91,42,24,.12)}.g-timer i{background:#c1272d}
 .game-result{background:rgba(48,18,12,.88)!important}.game-result .primary-btn{background:#c1272d!important;color:#fff!important}
 .g-ladder b{min-width:0;padding:8px 16px;font-size:13px}.g-ladder b.now{transform:none}
+
+.g-ladder{left:14px;right:auto;top:14px;justify-content:flex-start;padding-left:52px}
+.g-ladder b{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;font:900 30px/1 system-ui!important;padding:0!important;-webkit-text-stroke:2px #1a0d08;paint-order:stroke fill;text-shadow:0 2px 0 #1a0d08;text-decoration:none!important;opacity:1!important}

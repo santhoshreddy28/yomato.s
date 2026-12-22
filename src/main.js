@@ -967,7 +967,7 @@ async function launchGame() {
     else earned = submitGameResult(state.challengeId, result);
     frame.querySelector('.game-back').remove();
     const rTitle = result.hit ? 'Smashed it! 🔨' : 'The roach got away 😂';
-    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${rTitle}</p><p class="r-sub">${result.hit ? 'Your reward is added to your order.' : 'All 5 swings used. Better luck next time!'}</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
+    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">${rTitle}</p><p class="r-sub">${result.hit ? 'Your reward is added to your order.' : 'No chances left. Better luck next time!'}</p><button class="primary-btn full" id="apply-reward">Continue</button></div></div>`);
     frame.querySelector('#apply-reward').addEventListener('click', () => { leave(); confirmOrderAutomatically(); });
   }, { targetSpeed: state.gameConfig.targetSpeed });
   layer.querySelector('.game-back').addEventListener('click', () => { leave(); state.challengeId = null; state.cloudGame = null; confirmOrderAutomatically(); });
@@ -981,7 +981,7 @@ function launchTrialGame() {
   const leave = () => { game.destroy(); layer.remove(); };
   const game = mountGame(layer.querySelector('.game-stage'), result => {
     frame.querySelector('.game-back').remove();
-    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">Trial complete</p><p class="r-sub">${result.hit ? `Roach smashed on swing ${result.shots}` : 'The roach escaped'} · No student reward was saved</p><button class="primary-btn full" id="finish-trial">Finish trial</button></div></div>`);
+    frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">Trial complete</p><p class="r-sub">${result.hit ? `Roach smashed on try ${result.shots}` : 'The roach escaped'} · No student reward was saved</p><button class="primary-btn full" id="finish-trial">Finish trial</button></div></div>`);
     frame.querySelector('#finish-trial').addEventListener('click', leave);
   }, { targetSpeed: config.targetSpeed });
   layer.querySelector('.game-back').addEventListener('click', leave);
