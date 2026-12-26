@@ -10,7 +10,7 @@ const IST = 19800000;
 export function xmasActive() {
   try { const q = new URLSearchParams(location.search); if (q.has('xmas')) return true; if (q.has('doom')) return false; } catch { /* ignore */ }
   const d = new Date(Date.now() + IST), m = d.getUTCMonth() + 1, day = d.getUTCDate();
-  return m === 12 && day >= 12 && day <= 31;
+  return false;   // Christmas theme switched off (preview with ?xmas). Previously: m === 12 && day >= 12 && day <= 31
 }
 
 function untilChristmas() {
