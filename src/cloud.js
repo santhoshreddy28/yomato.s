@@ -113,7 +113,7 @@ export async function refreshData() {
   // must not prevent the student or staff dashboard from starting.
   const reviewMap = Object.fromEntries((reviewsResult?.error ? [] : (reviewsResult.data || [])).map(r => [r.order_id, { rating: r.rating, improvement: r.improvement, createdAt: r.created_at }]));
   state.orders = fail(orders).map(o => mapOrder(o, otpMap, reviewMap));
-  state.gameConfig = { ...fail(gameConfigResult), enabled: false };   // game paused (GAME_PAUSED in store.js)
+  state.gameConfig = fail(gameConfigResult);
   state.portalNotice = noticeResult?.error ? { enabled: false, text: '' } : (noticeResult.data || { enabled: false, text: '' });
   state.profitTotals = profitResult?.error ? [] : (profitResult.data || []);
   // Ledger totals are permanent. Until the migration is applied the old calculation keeps working (ledger = null).

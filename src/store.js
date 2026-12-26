@@ -68,7 +68,7 @@ export const state = {
   get gamePlayed() { return !!this.gamePlayedBySection[this.section]; },
   set gamePlayed(value) { this.gamePlayedBySection[this.section] = !!value; },
   gameCycleKey: initialGameCycleKey,
-  gameConfig: { ...(saved.gameConfig ? { ...saved.gameConfig, minDiscount: savedGameMin, maxDiscount: savedGameMax } : { enabled: true, minDiscount: 4, maxDiscount: 9, targetSpeed: 2.4 }), enabled: false },
+  gameConfig: saved.gameConfig ? { ...saved.gameConfig, minDiscount: savedGameMin, maxDiscount: savedGameMax } : { enabled: true, minDiscount: 4, maxDiscount: 9, targetSpeed: 2.4 },
   portalNotice: saved.portalNotice || { enabled: false, text: 'Some parts of the website are being updated — you can still order your snacks and get them delivered to your room.' },
   pendingGameRewards: saved.pendingGameRewards || {},
   get pendingGameReward() { return this.pendingGameRewards[this.section] || null; },
