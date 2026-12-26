@@ -525,3 +525,6 @@ button,a,.chip,.dish,.pill{-webkit-user-select:none;user-select:none}
 
 .g-ladder{left:14px;right:auto;top:14px;justify-content:flex-start;padding-left:52px}
 .g-ladder b{background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;font:900 30px/1 system-ui!important;padding:0!important;-webkit-text-stroke:2px #1a0d08;paint-order:stroke fill;text-shadow:0 2px 0 #1a0d08;text-decoration:none!important;opacity:1!important}
+
+html.in-game,html.in-game body{overscroll-behavior:none!important;overflow:hidden!important;touch-action:none}
+.game-screen{touch-action:none;overscroll-behavior:none}

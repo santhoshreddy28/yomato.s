@@ -952,6 +952,15 @@ function confirmOrderAutomatically() {
   const button = document.querySelector('#place-order');
   if (button) submitOrder(button);
 }
+/** While a game is on screen: no pull-to-refresh, no F5 / Ctrl+R, and the browser asks before a reload or close. */
+function lockRefresh() {
+  document.documentElement.classList.add('in-game');
+  const beforeUnload = e => { e.preventDefault(); e.returnValue = ''; };
+  const keys = e => { if (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r')) { e.preventDefault(); e.stopPropagation(); } };
+  const touch = e => { if (e.touches.length > 1 || e.cancelable) e.preventDefault(); };
+  window.addEventListener('beforeunload', beforeUnload); window.addEventListener('keydown', keys, true); document.addEventListener('touchmove', touch, { passive: false });
+  return () => { document.documentElement.classList.remove('in-game'); window.removeEventListener('beforeunload', beforeUnload); window.removeEventListener('keydown', keys, true); document.removeEventListener('touchmove', touch); };
+}
 async function launchGame() {
   if (!state.gameConfig.enabled) { showToast('The game is temporarily unavailable.'); confirmOrderAutomatically(); return; }
   closeModal(); state.cloudGame = null;
@@ -959,8 +968,9 @@ async function launchGame() {
   const layer = document.createElement('div'); layer.className = 'game-screen';
   layer.innerHTML = `<div class="game-frame"><div class="game-stage"></div><button class="game-back" aria-label="Exit game">${ico('back')}</button></div>`;
   document.body.append(layer);
+  const unlock = lockRefresh();
   const frame = layer.querySelector('.game-frame');
-  const leave = () => { game.destroy(); layer.remove(); };
+  const leave = () => { unlock(); game.destroy(); layer.remove(); };
   const game = mountGame(layer.querySelector('.game-stage'), async result => {
     let earned;
     if (CLOUD) { try { const r = await cloud.submitGame(state.challengeId, result); state.cloudGame = r.hit == null ? null : { hit: r.hit, bullseye: r.bullseye, accuracy: r.accuracy, arrows: r.arrows, ringScores: result.ringScores, arrowRewards: (r.arrow_rewards || []).map(Number), discount: Number(r.reward_amount), minDiscount: state.challengeMinDiscount ?? state.gameConfig.minDiscount, maxDiscount: state.challengeMaxDiscount ?? state.gameConfig.maxDiscount }; } catch { state.cloudGame = null; } earned = discountNow(); }
@@ -977,8 +987,9 @@ function launchTrialGame() {
   const layer = document.createElement('div'); layer.className = 'game-screen';
   layer.innerHTML = `<div class="game-frame"><div class="game-stage"></div><button class="game-back" aria-label="Exit trial game">${ico('back')}</button></div>`;
   document.body.append(layer);
+  const unlock = lockRefresh();
   const frame = layer.querySelector('.game-frame');
-  const leave = () => { game.destroy(); layer.remove(); };
+  const leave = () => { unlock(); game.destroy(); layer.remove(); };
   const game = mountGame(layer.querySelector('.game-stage'), result => {
     frame.querySelector('.game-back').remove();
     frame.insertAdjacentHTML('beforeend', `<div class="game-result"><div><p class="r-title">Trial complete</p><p class="r-sub">${result.hit ? `Roach smashed on try ${result.shots}` : 'The roach escaped'} · No student reward was saved</p><button class="primary-btn full" id="finish-trial">Finish trial</button></div></div>`);
